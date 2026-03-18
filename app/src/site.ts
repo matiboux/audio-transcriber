@@ -24,11 +24,8 @@ export interface Site
 
 export const site: Site = {
 	lang: 'en',
-	title: 'Astro Template',
-	description: {
-		'en': 'Template project for an Astro web application',
-		'fr': 'Modèle de projet pour une application web Astro',
-	},
+	title: 'Audio Transcriber',
+	description: 'Online conversion tool for environment files.',
 	version: GITHUB_SHA || VERSION_TAG || 'dev',
 	author: 'Matiboux',
 	themeColor: '#ffffff',

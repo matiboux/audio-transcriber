@@ -1,6 +1,6 @@
 # Services overrides for testing
 
-name: astro-template-test-e2e
+name: audio-transcriber-test-e2e
 
 x-common:
 
