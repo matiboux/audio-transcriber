@@ -36,5 +36,5 @@ export const site: Site = {
 
 export const githubRepositoryUrl: string = (
 	GITHUB_REPOSITORY_URL
-	|| 'https://github.com/matiboux/astro-template'
+	|| 'https://github.com/matiboux/audio-transcriber'
 )

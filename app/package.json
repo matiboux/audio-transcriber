@@ -19,12 +19,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/matiboux/astro-template.git"
+    "url": "git+https://github.com/matiboux/audio-transcriber.git"
   },
   "bugs": {
-    "url": "https://github.com/matiboux/astro-template/issues"
+    "url": "https://github.com/matiboux/audio-transcriber/issues"
   },
-  "homepage": "https://github.com/matiboux/astro-template#readme",
+  "homepage": "https://github.com/matiboux/audio-transcriber#readme",
   "dependencies": {
     "@astrojs/check": "^0.9.6",
     "@iconify-json/mdi": "^1.2.3",
