@@ -59,6 +59,8 @@ let recordingDate: Date | null = null
 let logMessage: string | null = null
 let errorMessage: string | null = null
 
+let inputFileElement: HTMLInputElement | null = null
+
 const RECORDING_TIMESLICE_MS = 500
 
 onMount(() =>
@@ -98,6 +100,22 @@ function resetState()
 	combinedChunksSize = 0
 
 	recordingDate = null
+
+	logMessage = null
+	errorMessage = null
+}
+
+function uploadRecording()
+{
+	if (!inputFileElement)
+	{
+		appError('File input element not available.')
+		return
+	}
+
+	appLog('Opening file picker for audio recording upload...')
+	inputFileElement.value = ''
+	inputFileElement.click()
 }
 
 async function startCapture()
@@ -206,6 +224,25 @@ function stopCapture()
 	appState = APP_STATES.done
 }
 
+function handleUpdoadedRecording(event: Event)
+{
+	const files = (event.currentTarget as HTMLInputElement | null)?.files
+	const file = files?.[0]
+	if (!file)
+	{
+		appError('No file selected for upload.')
+		return
+	}
+
+	resetState()
+
+	combinedChunks = [file]
+	combinedChunksSize = file.size
+	recordingDate = new Date(file.lastModified)
+	appLog(`Audio recording uploaded (${sizeToString(file.size)}).`)
+	appState = APP_STATES.done
+}
+
 function sizeToString(size: number)
 {
 	if (size < 1024)
@@ -274,14 +311,24 @@ function downloadCombinedRecording()
 	<!-- Two columns for input & output -->
 	<div class="grid grid-cols-2 gap-4">
 
+		<!-- Input file -->
+		<input
+			type="file"
+			accept="audio/*"
+			class="hidden"
+			bind:this={inputFileElement}
+			on:change|preventDefault={handleUpdoadedRecording}
+		/>
+
 		<!-- Input type -->
 		<div class="space-y-4 col-span-2 sm:col-auto">
 			<div class="block space-y-2">
 				<div class="text-gray-700">
-					{_('Input type')}
+					{_('Audio capture source')}
 				</div>
 				<InputRadio
 					options={sourceTypes}
+					disabled={appState >= APP_STATES.recording}
 					bind:selectedOption={$selectedSource}
 				/>
 			</div>
@@ -303,7 +350,7 @@ function downloadCombinedRecording()
 							disabled
 							on:change|preventDefault
 						/>
-						<span class="ml-2">{_('Combined recording')}</span>
+						<span class="ml-2">{_('Combined recording (when capturing)')}</span>
 					</label>
 				</div>
 
@@ -313,10 +360,10 @@ function downloadCombinedRecording()
 							type="checkbox"
 							class="form-checkbox text-indigo-600 h-4 w-4"
 							bind:checked={individualRecordings}
-							disabled={$selectedSource !== 'both'}
+							disabled={appState >= APP_STATES.recording || $selectedSource !== 'both'}
 							on:change|preventDefault
 						/>
-						<span class="ml-2">{_('Individual recording')}</span>
+						<span class="ml-2">{_('Individual recordings (when capturing)')}</span>
 					</label>
 				</div>
 
@@ -326,6 +373,7 @@ function downloadCombinedRecording()
 							type="checkbox"
 							class="form-checkbox text-indigo-600 h-4 w-4"
 							bind:checked={transcription}
+							disabled={appState >= APP_STATES.recording}
 							on:change|preventDefault
 						/>
 						<span class="ml-2">{_('Transcription')}</span>
@@ -351,19 +399,33 @@ function downloadCombinedRecording()
 		<!-- Input value -->
 		<div class="space-y-4 col-span-2">
 			<div class="flex justify-start items-center gap-4">
+				{#if appState < APP_STATES.recording}
+					<button
+						class="btn btn-primary"
+						on:click|preventDefault={uploadRecording}
+					>
+						<span class="icon icon-[mdi--upload] icon-align"></span>
+						{_('Upload Recording')}
+					</button>
+				{/if}
 				<div class="flex justify-start items-center gap-2">
-					<button
-						class={['btn', appState < APP_STATES.recording ? 'btn-primary' : 'btn-secondary'].join(' ')}
-						on:click|preventDefault={startCapture}
-					>
-						{_('Start Capture')}
-					</button>
-					<button
-						class={['btn', appState === APP_STATES.recording ? 'btn-primary' : 'btn-secondary'].join(' ')}
-						on:click|preventDefault={stopCapture}
-					>
-						{_('Stop Capture')}
-					</button>
+					{#if appState < APP_STATES.recording}
+						<button
+							class="btn btn-primary"
+							on:click|preventDefault={startCapture}
+						>
+							<span class="icon icon-[mdi--record] icon-align"></span>
+							{_('Start Capture')}
+						</button>
+					{:else if appState === APP_STATES.recording}
+						<button
+							class="btn btn-danger"
+							on:click|preventDefault={stopCapture}
+						>
+							<span class="icon icon-[mdi--stop] icon-align"></span>
+							{_('Stop Capture')}
+						</button>
+					{/if}
 					<button
 						class="btn btn-secondary"
 						on:click|preventDefault={resetState}
@@ -385,7 +447,7 @@ function downloadCombinedRecording()
 								{sizeToString(speakersChunksSize)}
 							</div>
 						{/if}
-						{#if combinedChunksSize !== null}
+						{#if combinedRecorder !== null}
 							<div class="text-sm text-gray-600">
 								<span class="icon icon-[mdi--speakerphone] icon-align"></span>
 								{sizeToString(combinedChunksSize)}
@@ -400,11 +462,13 @@ function downloadCombinedRecording()
 		<div class="col-span-2 flex flex-col gap-4">
 			{#if logMessage}
 				<div id="log" class="text-sm text-gray-600">
+					<span class="icon icon-[mdi--information] icon-align"></span>
 					{logMessage}
 				</div>
 			{/if}
 			{#if errorMessage}
 				<div id="error" class="text-sm text-red-600">
+					<span class="icon icon-[mdi--alert] icon-align"></span>
 					{errorMessage}
 				</div>
 			{/if}
@@ -461,6 +525,14 @@ function downloadCombinedRecording()
 			bg-blue-500
 			enabled:hover:bg-blue-600
 			disabled:bg-blue-300
+			;
+	}
+
+	&.btn-danger {
+		@apply
+			bg-red-600
+			enabled:hover:bg-red-700
+			disabled:bg-red-300
 			;
 	}
 }
