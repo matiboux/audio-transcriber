@@ -4,6 +4,8 @@ import type { DefaultLocaleKeys } from './types.d.ts'
 
 const locale = {
 	'Welcome!': 'Bienvenue !',
+	// Index
+	'Online audio transcription tool for recordings and meetings.': 'Outil de transcription audio en ligne pour les enregistrements et les réunions.',
 } as const
 
 export default locale satisfies
