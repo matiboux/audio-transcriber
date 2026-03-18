@@ -28,7 +28,7 @@ let appState: typeof APP_STATES[keyof typeof APP_STATES] = APP_STATES.idle
 // State types
 const sourceTypes = {
 	microphone: 'Microphone',
-	screen_audio: 'Screen Audio',
+	speakers: 'Speakers (screen audio)',
 	both: 'Both',
 }
 type SourceType = keyof typeof sourceTypes
@@ -48,9 +48,9 @@ let diarization: DiarizationType = false
 let microphoneRecorder: MediaRecorder | null = null
 let microphoneChunks: Blob[] = []
 let microphoneChunksSize = 0
-let screenAudioRecorder: MediaRecorder | null = null
-let screenAudioChunks: Blob[] = []
-let screenAudioChunksSize = 0
+let speakersRecorder: MediaRecorder | null = null
+let speakersChunks: Blob[] = []
+let speakersChunksSize = 0
 let combinedRecorder: MediaRecorder | null = null
 let combinedChunks: Blob[] = []
 let combinedChunksSize = 0
@@ -87,10 +87,10 @@ function resetState()
 	microphoneChunks = []
 	microphoneChunksSize = 0
 
-	screenAudioRecorder?.stop()
-	screenAudioRecorder = null
-	screenAudioChunks = []
-	screenAudioChunksSize = 0
+	speakersRecorder?.stop()
+	speakersRecorder = null
+	speakersChunks = []
+	speakersChunksSize = 0
 
 	combinedRecorder?.stop()
 	combinedRecorder = null
@@ -100,98 +100,95 @@ function resetState()
 	recordingDate = null
 }
 
-function startCapture()
+async function startCapture()
 {
 	resetState()
 
-	if ($selectedSource === 'microphone')
-	{		navigator.mediaDevices.getUserMedia({ audio: true })
-		.then(microphoneStream => {
-			microphoneRecorder = new MediaRecorder(microphoneStream)
-			microphoneChunks = []
-			microphoneChunksSize = 0
-			microphoneRecorder.ondataavailable = e => {
-				microphoneChunks.push(e.data)
-				microphoneChunksSize += e.data.size
-			}
-			microphoneRecorder.start(RECORDING_TIMESLICE_MS)
-			appLog('Microphone audio capture started.')
-			appState = APP_STATES.recording
-		})
-		.catch(err => {
-			appError(`Error: ${err.message}`)
-		})
-	}
-	else if ($selectedSource === 'screen_audio')
+	let microphoneStream: MediaStream | null = null
+	let speakersStream: MediaStream | null = null
+
+	if ($selectedSource === 'microphone' || $selectedSource === 'both')
 	{
-		navigator.mediaDevices.getDisplayMedia({ audio: true, video: true })
-		.then(screenAudioStream => {
-			screenAudioRecorder = new MediaRecorder(screenAudioStream)
-			screenAudioChunks = []
-			screenAudioChunksSize = 0
-			screenAudioRecorder.ondataavailable = e => {
-				screenAudioChunks.push(e.data)
-				screenAudioChunksSize += e.data.size
-			}
-			screenAudioRecorder.start(RECORDING_TIMESLICE_MS)
-			appLog('Screen audio capture started.')
-			appState = APP_STATES.recording
-		})
-		.catch(err => {
-			appError(`Error: ${err.message}`)
-		})
+		try
+		{
+			microphoneStream = await navigator.mediaDevices.getUserMedia({ audio: true })
+		}
+		catch (error)
+		{
+			appError(`Error accessing microphone: ${error instanceof Error ? error.message : String(error)}`)
+			return
+		}
 	}
-	else if ($selectedSource === 'both')
+
+	if ($selectedSource === 'speakers' || $selectedSource === 'both')
 	{
-		Promise.all([
-			navigator.mediaDevices.getUserMedia({ audio: true }),
-			navigator.mediaDevices.getDisplayMedia({ audio: true, video: true })
-		])
-		.then(([microphoneStream, screenAudioStream]) => {
-			const audioContext = new AudioContext()
-			const microphoneAudio = audioContext.createMediaStreamSource(microphoneStream)
-			const screenAudio = audioContext.createMediaStreamSource(screenAudioStream)
-			const combinedAudio = audioContext.createMediaStreamDestination()
-
-			microphoneAudio.connect(combinedAudio)
-			screenAudio.connect(combinedAudio)
-
-			if (individualRecordings)
-			{
-				microphoneRecorder = new MediaRecorder(microphoneStream)
-				microphoneChunks = []
-				microphoneChunksSize = 0
-				microphoneRecorder.ondataavailable = e => {
-					microphoneChunks.push(e.data)
-					microphoneChunksSize += e.data.size
-				}
-				microphoneRecorder.start(RECORDING_TIMESLICE_MS)
-
-				screenAudioRecorder = new MediaRecorder(screenAudioStream)
-				screenAudioChunks = []
-				screenAudioChunksSize = 0
-				screenAudioRecorder.ondataavailable = e => {
-					screenAudioChunks.push(e.data)
-					screenAudioChunksSize += e.data.size
-				}
-				screenAudioRecorder.start(RECORDING_TIMESLICE_MS)
-			}
-
-			combinedRecorder = new MediaRecorder(combinedAudio.stream)
-			combinedChunks = []
-			combinedChunksSize = 0
-			combinedRecorder.ondataavailable = e => {
-				combinedChunks.push(e.data)
-				combinedChunksSize += e.data.size
-			}
-			combinedRecorder.start(RECORDING_TIMESLICE_MS)
-			appLog('Combined audio capture started.')
-			appState = APP_STATES.recording
-		})
-		.catch(err => {
-			appError(`Error: ${err.message}`)
-		})
+		try
+		{
+			speakersStream = await navigator.mediaDevices.getDisplayMedia({ audio: true, video: true })
+		}
+		catch (error)
+		{
+			appError(`Error accessing screen audio: ${error instanceof Error ? error.message : String(error)}`)
+			return
+		}
 	}
+
+	if (microphoneStream && ($selectedSource !== 'both' || individualRecordings))
+	{
+		microphoneRecorder = new MediaRecorder(microphoneStream)
+		microphoneChunks = []
+		microphoneChunksSize = 0
+		microphoneRecorder.ondataavailable = e => {
+			microphoneChunks.push(e.data)
+			microphoneChunksSize += e.data.size
+		}
+		microphoneRecorder.start(RECORDING_TIMESLICE_MS)
+		appLog('Microphone audio capture started.')
+	}
+
+	if (speakersStream && ($selectedSource !== 'both' || individualRecordings))
+	{
+		const audioContext = new AudioContext()
+		const speakersSource = audioContext.createMediaStreamSource(speakersStream)
+		const speakersDestination = audioContext.createMediaStreamDestination()
+		speakersSource.connect(speakersDestination)
+		speakersRecorder = new MediaRecorder(speakersDestination.stream)
+		speakersChunks = []
+		speakersChunksSize = 0
+		speakersRecorder.ondataavailable = e => {
+			speakersChunks.push(e.data)
+			speakersChunksSize += e.data.size
+		}
+		speakersRecorder.start(RECORDING_TIMESLICE_MS)
+		appLog('Speakers audio capture started.')
+	}
+
+	if (microphoneStream && speakersStream && $selectedSource === 'both')
+	{
+		const audioContext = new AudioContext()
+		const microphoneSource = audioContext.createMediaStreamSource(microphoneStream)
+		const speakersSource = audioContext.createMediaStreamSource(speakersStream)
+		const combinedDestination = audioContext.createMediaStreamDestination()
+		microphoneSource.connect(combinedDestination)
+		speakersSource.connect(combinedDestination)
+		combinedRecorder = new MediaRecorder(combinedDestination.stream)
+		combinedChunks = []
+		combinedChunksSize = 0
+		combinedRecorder.ondataavailable = e => {
+			combinedChunks.push(e.data)
+			combinedChunksSize += e.data.size
+		}
+		combinedRecorder.start(RECORDING_TIMESLICE_MS)
+		appLog('Combined audio capture started.')
+	}
+
+	if (!microphoneRecorder && !speakersRecorder && !combinedRecorder)
+	{
+		appError('Error starting audio capture: No valid audio source selected or available.')
+		return
+	}
+
+	appState = APP_STATES.recording
 }
 
 function stopCapture()
@@ -202,7 +199,7 @@ function stopCapture()
 	}
 
 	microphoneRecorder?.stop()
-	screenAudioRecorder?.stop()
+	speakersRecorder?.stop()
 	combinedRecorder?.stop()
 	recordingDate = new Date()
 	appLog('Audio capture done.')
@@ -262,14 +259,14 @@ function downloadMicrophoneRecording()
 	downloadRecording(microphoneChunks, basenameWithDate('microphone_recording'))
 }
 
-function downloadScreenAudioRecording()
+function downloadSpeakersRecording()
 {
-	downloadRecording(screenAudioChunks, basenameWithDate('screen_audio_recording'))
+	downloadRecording(speakersChunks, basenameWithDate('speakers_recording'))
 }
 
 function downloadCombinedRecording()
 {
-	downloadRecording(combinedChunks, basenameWithDate('combined_audio_recording'))
+	downloadRecording(combinedChunks, basenameWithDate('combined_recording'))
 }
 </script>
 
@@ -382,10 +379,10 @@ function downloadCombinedRecording()
 								{sizeToString(microphoneChunksSize)}
 							</div>
 						{/if}
-						{#if screenAudioRecorder !== null}
+						{#if speakersRecorder !== null}
 							<div class="text-sm text-gray-600">
 								<span class="icon icon-[mdi--speaker] icon-align"></span>
-								{sizeToString(screenAudioChunksSize)}
+								{sizeToString(speakersChunksSize)}
 							</div>
 						{/if}
 						{#if combinedChunksSize !== null}
@@ -423,8 +420,8 @@ function downloadCombinedRecording()
 							{_('Microphone Recording')}
 						</button>
 					{/if}
-					{#if screenAudioRecorder}
-						<button class="btn btn-primary" on:click={downloadScreenAudioRecording}>
+					{#if speakersRecorder}
+						<button class="btn btn-primary" on:click={downloadSpeakersRecording}>
 							<span class="icon icon-[mdi--download] icon-align"></span>
 							{_('Screen Audio Recording')}
 						</button>
