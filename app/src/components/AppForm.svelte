@@ -2,7 +2,7 @@
 import { onMount } from 'svelte'
 import { persistentAtom } from '@nanostores/persistent'
 
-import InputSelect from '~/components/InputSelect.svelte'
+import InputRadio from '/src/components/InputRadio.svelte'
 
 // Props
 let userClass: string | undefined = undefined
@@ -280,7 +280,7 @@ function downloadCombinedRecording()
 				<div class="text-gray-700">
 					{_('Input type')}
 				</div>
-				<InputSelect
+				<InputRadio
 					options={sourceTypes}
 					bind:selectedOption={$selectedSource}
 				/>
