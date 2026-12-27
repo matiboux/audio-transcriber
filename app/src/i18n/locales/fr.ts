@@ -12,6 +12,17 @@ const locale = {
 	'Noticeably more accurate, needs a recent computer.': 'Nettement plus précis, nécessite un ordinateur récent.',
 	'Most accurate, for powerful computers with a graphics card.': 'Le plus précis, pour les ordinateurs puissants avec une carte graphique.',
 	'Small and quick, English speech only.': 'Petit et rapide, pour l’anglais uniquement.',
+	// Model picker
+	'English only': 'Anglais uniquement',
+	'Multilingual': 'Multilingue',
+	'{0} download': '{0} à télécharger',
+	'~{0} GB memory': '~{0} Go de mémoire',
+	'Speed': 'Vitesse',
+	'Accuracy': 'Précision',
+	'Choose a model': 'Choisir un modèle',
+	'Close': 'Fermer',
+	'Selected': 'Sélectionné',
+	'Use this model': 'Utiliser ce modèle',
 } as const
 
 export default locale satisfies
