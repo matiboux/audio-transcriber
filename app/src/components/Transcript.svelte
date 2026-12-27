@@ -13,6 +13,7 @@ import { diarizer } from '~/diarization/diarizer'
 import { DIARIZATION_VERSION } from '~/diarization/pipeline'
 import { savedSpeakerCounts } from '~/diarization/saved'
 import { CancelledError, engine } from '~/engine/engine'
+import { countTranscription } from '~/funding/funding'
 import type { EngineState, TranscriptionProgress } from '~/engine/engine'
 import { activeJob } from '~/engine/job'
 import { i18nFactory } from '~/i18n'
@@ -133,6 +134,8 @@ export async function transcribe()
 	loadsFirst = modelId !== model.id || status === 'loading'
 	phase = findsSpeakers ? 'speakers' : loadsFirst ? 'model' : 'transcription'
 	activeJob.set(recording.url)
+	const uncount = countTranscription()
+	let completed = false
 	element.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 
 	try
@@ -234,6 +237,7 @@ export async function transcribe()
 		else
 		{
 			took = (performance.now() - startedAt) / 1000
+			completed = true
 		}
 	}
 	catch (error)
@@ -246,6 +250,11 @@ export async function transcribe()
 	}
 	finally
 	{
+		// Cancelled or failed
+		if (!completed)
+		{
+			uncount()
+		}
 		if (current === run)
 		{
 			activeJob.set(null)
