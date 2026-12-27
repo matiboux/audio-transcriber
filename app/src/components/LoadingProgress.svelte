@@ -1,4 +1,6 @@
 <script lang="ts">
+import TaskTime from './TaskTime.svelte'
+
 import { i18nFactory } from '~/i18n'
 
 interface Props
@@ -10,9 +12,15 @@ interface Props
 	title?: string | undefined
 	/** Position among the steps to go through, such as `1/2` */
 	step?: string | undefined
+	/** Change it when what follows goes at another speed */
+	stage?: string | undefined
+	/** Whether to guess the time left */
+	timed?: boolean
+	/** `performance.now()` the time elapsed counts from, when not from being shown */
+	since?: number | undefined
 }
 
-let { locale, progress, title, step }: Props = $props()
+let { locale, progress, title, step, stage, timed = true, since }: Props = $props()
 
 const _ = $derived(i18nFactory(locale))
 const percent = $derived(Math.round(progress * 100))
@@ -21,12 +29,15 @@ const label = $derived(step ? `${name} (${step})` : name)
 </script>
 
 <div class="flex flex-col gap-2 rounded-lg bg-blue-50 p-3 text-sm text-blue-900">
-	<p class="flex items-center justify-between gap-2">
+	<p class="flex flex-wrap items-center justify-between gap-2">
 		<span class="flex items-center gap-2">
 			<span class="icon icon-[mdi--loading] animate-spin"></span>
 			{label}
 		</span>
-		<span class="font-semibold tabular-nums">{percent}%</span>
+		<span class="ml-auto flex items-center gap-2">
+			<TaskTime {locale} {progress} {stage} {since} estimate={timed} />
+			<span class="font-semibold tabular-nums">{percent}%</span>
+		</span>
 	</p>
 	<div
 		class="h-2 overflow-hidden rounded-full bg-blue-200"

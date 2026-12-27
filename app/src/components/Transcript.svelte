@@ -2,8 +2,10 @@
 import { onMount } from 'svelte'
 
 import LoadingProgress from './LoadingProgress.svelte'
+import TaskTime from './TaskTime.svelte'
 
 import { decodeAudio } from '~/audio/decode'
+import { formatTimeSpan } from '~/audio/format'
 import { fingerprint, loadSavedSpeakerCounts, loadSpeakerTurns, saveSpeakerTurns } from '~/audio/store'
 import type { Recording } from '~/audio/capture'
 import { diarizer } from '~/diarization/diarizer'
@@ -39,6 +41,10 @@ let copied = $state(false)
 // Which ones there are is settled at the start, so that the numbering holds.
 let phase = $state<'speakers' | 'model' | 'transcription'>('transcription')
 let speakersProgress = $state(0)
+let speakersStep = $state<'loading' | 'analysing'>('loading')
+// From the click to the finished text, in seconds
+let took = $state<number | null>(null)
+let startedAt = $state(0)
 let findsSpeakers = $state(false)
 let loadsFirst = $state(false)
 // The component is made anew for each recording
@@ -96,11 +102,14 @@ let element: HTMLDivElement
 export async function transcribe()
 {
 	const current = ++run
+	startedAt = performance.now()
+	took = null
 	errorMessage = null
 	progress = null
 	text = ''
 	copied = false
 	speakersProgress = 0
+	speakersStep = 'loading'
 	// Finding the speakers takes a while, so it is only done once per recording and setting
 	const diarize = diarization.get()
 	const speakers = speakerCount.get()
@@ -152,6 +161,7 @@ export async function transcribe()
 					if (current === run)
 					{
 						// Its own models take the start of the bar, the recording the rest
+						speakersStep = update.step
 						speakersProgress = update.step === 'loading' ? update.progress * 0.3 : 0.3 + update.progress * 0.7
 					}
 				})
@@ -211,6 +221,10 @@ export async function transcribe()
 		{
 			errorMessage = _('No speech was found.')
 		}
+		else
+		{
+			took = (performance.now() - startedAt) / 1000
+		}
 	}
 	catch (error)
 	{
@@ -256,6 +270,9 @@ function download()
 						title={_('Identifying speakers…')}
 						progress={speakersProgress}
 						step={`1/${steps}`}
+						stage={speakersStep}
+						timed={speakersStep === 'analysing'}
+						since={startedAt}
 					/>
 				</div>
 			{:else if phase === 'model'}
@@ -264,6 +281,7 @@ function download()
 						{locale}
 						progress={engineState.status === 'loading' ? engineState.progress : 0}
 						step={`${steps - 1}/${steps}`}
+						since={startedAt}
 					/>
 				</div>
 			{:else}
@@ -273,6 +291,9 @@ function download()
 						? _('Transcribing (part {0} of {1})…', Math.min(progress.done + 1, progress.total), progress.total)
 						: _('Transcribing (preparing)…')}
 					{steps > 1 ? `(${steps}/${steps})` : ''}
+					<span class="ml-2 text-gray-500">
+						<TaskTime {locale} progress={progress?.progress ?? 0} since={startedAt} />
+					</span>
 				</span>
 			{/if}
 			<button type="button" class="btn btn-secondary text-sm" onclick={cancel}>{_('Cancel')}</button>
@@ -285,7 +306,7 @@ function download()
 
 	{#if text}
 		<p class="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-lg bg-gray-100 p-3 text-gray-900">{text}</p>
-		<div class="flex gap-2">
+		<div class="flex flex-wrap items-center gap-2">
 			<button type="button" class="btn btn-secondary text-sm" onclick={copy}>
 				<span class="icon icon-[mdi--content-copy]"></span>
 				{copied ? _('Copied') : _('Copy')}
@@ -294,6 +315,12 @@ function download()
 				<span class="icon icon-[mdi--download]"></span>
 				{_('Download text')}
 			</button>
+			{#if took !== null}
+				<span class="ml-auto text-sm text-gray-500">
+					<span class="icon icon-[mdi--timer-outline] icon-align"></span>
+					{_('Transcribed in {0}', formatTimeSpan(took))}
+				</span>
+			{/if}
 		</div>
 	{/if}
 </div>
