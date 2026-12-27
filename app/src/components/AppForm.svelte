@@ -32,6 +32,8 @@ const _ = $derived(i18nFactory(locale))
 const errorMessages: Record<CaptureErrorCode, string> = {
 	'unsupported': 'This browser cannot record audio. You can still upload a file.',
 	'microphone': 'Could not access the microphone. Check the browser permissions.',
+	'microphone-missing': 'No microphone was found.',
+	'microphone-busy': 'The microphone is unavailable. Check that no other app is using it and that your system allows the browser to use it.',
 	'screen': 'Screen sharing was cancelled or refused.',
 	'screen-audio': 'No audio was shared. Enable audio sharing in the screen sharing dialog.',
 }
@@ -56,6 +58,7 @@ let job = $state<string | null>(null)
 let phase = $state<'idle' | 'starting' | 'recording' | 'stopping' | 'done'>('idle')
 let recordings = $state.raw<(Recording & { url: string })[]>([])
 let errorMessage = $state<string | null>(null)
+let errorDetail = $state('')
 let elapsed = $state(0)
 let size = $state(0)
 let level = $state(0)
@@ -115,6 +118,7 @@ function reset()
 {
 	clearRecordings()
 	errorMessage = null
+	errorDetail = ''
 	elapsed = 0
 	size = 0
 	phase = 'idle'
@@ -145,7 +149,8 @@ async function start()
 		console.error(error)
 		errorMessage = error instanceof CaptureError
 			? errorMessages[error.code]
-			: 'Audio capture failed.'
+			: 'Audio capture failed: {0}'
+		errorDetail = error instanceof Error ? error.message : String(error)
 		if (screenSupport === 'unlikely' && error instanceof CaptureError && error.code === 'screen-audio')
 		{
 			errorMessage = 'This browser still does not share screen audio.'
@@ -338,7 +343,7 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 		{#if errorMessage}
 			<p id="error" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">
 				<span class="icon icon-[mdi--alert] icon-align"></span>
-				{_(errorMessage)}
+				{_(errorMessage, errorDetail)}
 			</p>
 		{/if}
 	</div>

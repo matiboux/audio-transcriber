@@ -35,6 +35,7 @@ class FakeAudioContext
 	createAnalyser() { return { fftSize: 0, getByteTimeDomainData: vi.fn() } }
 	createMediaStreamDestination() { return { stream: new FakeStream() } }
 	createMediaStreamSource() { return node() }
+	async resume() {}
 	async close() {}
 }
 
@@ -81,6 +82,23 @@ describe('startCapture', () =>
 
 		await expect(startCapture('both', false, () => {})).rejects.toMatchObject({ code: 'screen' })
 		expect(microphone.getTracks()[0]!.stop).toHaveBeenCalled()
+	})
+
+	test('releases the microphone when recording cannot start', async () =>
+	{
+		vi.stubGlobal('MediaRecorder', class { constructor() { throw new Error('no encoder') } })
+
+		await expect(startCapture('microphone', false, () => {})).rejects.toThrow('no encoder')
+		expect(microphone.getTracks()[0]!.stop).toHaveBeenCalled()
+	})
+
+	test('tells apart a busy microphone from a refused one', async () =>
+	{
+		vi.stubGlobal('navigator', {
+			mediaDevices: { getUserMedia: async () => { throw new DOMException('', 'NotReadableError') } },
+		})
+
+		await expect(startCapture('microphone', false, () => {})).rejects.toMatchObject({ code: 'microphone-busy' })
 	})
 
 	test('rejects a screen share without audio', async () =>

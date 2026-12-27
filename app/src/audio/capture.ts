@@ -10,7 +10,13 @@ export interface Recording
 	filename: string
 }
 
-export type CaptureErrorCode = 'unsupported' | 'microphone' | 'screen' | 'screen-audio'
+export type CaptureErrorCode =
+	| 'unsupported'
+	| 'microphone'
+	| 'microphone-missing'
+	| 'microphone-busy'
+	| 'screen'
+	| 'screen-audio'
 
 export class CaptureError extends Error
 {
@@ -32,6 +38,17 @@ export interface CaptureSession
 }
 
 const TIMESLICE_MS = 500
+
+function microphoneErrorCode(error: unknown): CaptureErrorCode
+{
+	const name = error instanceof Error ? error.name : ''
+	if (name === 'NotFoundError' || name === 'OverconstrainedError')
+	{
+		return 'microphone-missing'
+	}
+	// Permission was given but the system or another app holds the device
+	return name === 'NotReadableError' || name === 'AbortError' ? 'microphone-busy' : 'microphone'
+}
 
 function stopTracks(streams: MediaStream[])
 {
@@ -58,7 +75,7 @@ async function openStreams(source: SourceType)
 			}
 			catch (error)
 			{
-				throw new CaptureError('microphone', error)
+				throw new CaptureError(microphoneErrorCode(error), error)
 			}
 		}
 
@@ -102,10 +119,31 @@ export async function startCapture(
 	}
 
 	const streams = await openStreams(source)
+	try
+	{
+		return await record(streams, source, keepIndividual, onSourceEnded)
+	}
+	catch (error)
+	{
+		stopTracks(Object.values(streams))
+		throw error
+	}
+}
+
+async function record(
+	streams: Awaited<ReturnType<typeof openStreams>>,
+	source: SourceType,
+	keepIndividual: boolean,
+	onSourceEnded: () => void,
+): Promise<CaptureSession>
+{
 	const audioContext = new AudioContext()
 	const analyser = audioContext.createAnalyser()
 	analyser.fftSize = 512
 	const mix = audioContext.createMediaStreamDestination()
+	// May start paused when the permission prompt delayed it past the click.
+	// Not awaited: it never resolves if the browser refuses.
+	audioContext.resume().catch(error => console.warn(error))
 
 	const targets: { kind: RecordingKind, stream: MediaStream }[] = []
 	for (const [ kind, stream ] of Object.entries(streams))

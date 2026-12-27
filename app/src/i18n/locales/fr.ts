@@ -28,7 +28,7 @@ const locale = {
 	'Could not access the microphone. Check the browser permissions.': 'Impossible d’accéder au microphone. Vérifiez les autorisations du navigateur.',
 	'Screen sharing was cancelled or refused.': 'Le partage d’écran a été annulé ou refusé.',
 	'No audio was shared. Enable audio sharing in the screen sharing dialog.': 'Aucun son n’a été partagé. Activez le partage audio dans la fenêtre de partage d’écran.',
-	'Audio capture failed.': 'La capture audio a échoué.',
+	'Audio capture failed: {0}': 'La capture audio a échoué : {0}',
 	'This file is not an audio file.': 'Ce fichier n’est pas un fichier audio.',
 	'Microphone': 'Microphone',
 	'Screen audio': 'Son de l’écran',
@@ -142,6 +142,9 @@ const locale = {
 	'Try anyway': 'Essayer quand même',
 	'This browser cannot share the screen.': 'Ce navigateur ne peut pas partager l’écran.',
 	'This browser still does not share screen audio.': 'Ce navigateur ne partage toujours pas le son de l’écran.',
+	// Microphone errors
+	'No microphone was found.': 'Aucun microphone trouvé.',
+	'The microphone is unavailable. Check that no other app is using it and that your system allows the browser to use it.': 'Le microphone est indisponible. Vérifiez qu’aucune autre application ne l’utilise et que votre système autorise le navigateur à l’utiliser.',
 } as const
 
 export default locale satisfies
