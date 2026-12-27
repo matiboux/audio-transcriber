@@ -107,8 +107,8 @@ const statuses = {
 		<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
 			<ModelRating label={_('Speed')} icon="icon-[mdi--speedometer]" value={model.speed} />
 			<ModelRating label={_('Accuracy')} icon="icon-[mdi--target]" value={model.accuracy} />
-			<div class="ml-auto flex items-center gap-1 font-semibold" role="img" aria-label={score} title={score}>
-				<span class="icon icon-[mdi--star] text-base text-amber-500"></span>
+			<div class="ml-auto flex items-center gap-1 font-semibold text-gray-500" role="img" aria-label={score} title={score}>
+				<span class="icon icon-[mdi--chart-box-outline] text-base"></span>
 				{scoreModel(model)}
 			</div>
 		</div>
