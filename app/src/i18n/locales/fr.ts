@@ -178,6 +178,8 @@ const locale = {
 	'Capabilities': 'Fonctionnalités',
 	'Language detection': 'Détection de langue',
 	'Clean mode': 'Mode épuré',
+	// Model
+	'Downloading model…': 'Téléchargement du modèle…',
 } as const
 
 export default locale satisfies

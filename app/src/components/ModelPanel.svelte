@@ -196,6 +196,9 @@ async function openPicker()
 				<LoadingProgress {locale} progress={engineState.progress} />
 			{/if}
 		{/if}
+		{#if downloading}
+			<LoadingProgress {locale} title={_('Downloading model…')} progress={download!.progress} />
+		{/if}
 		{#if download?.error && download.modelId === model.id}
 			<p class="rounded-lg bg-red-50 p-3 text-red-700">{_('The download failed: {0}', download.error)}</p>
 		{/if}

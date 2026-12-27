@@ -54,10 +54,12 @@ function toggle()
 >
 	{#if running}
 		<span class="icon icon-[mdi--close] text-lg"></span>
+		<!-- A button with text comes with a progress bar -->
 		{#if withText}
 			{_('Cancel')}
+		{:else}
+			<span class="text-xs tabular-nums">{percent}%</span>
 		{/if}
-		<span class="text-xs tabular-nums">{percent}%</span>
 	{:else}
 		<span class="icon icon-[mdi--download] text-lg"></span>
 		{#if withText}

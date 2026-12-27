@@ -6,15 +6,18 @@ interface Props
 	locale?: string | undefined
 	/** From 0 to 1 */
 	progress: number
+	/** What is in progress, loading the model when not set */
+	title?: string | undefined
 	/** Position among the steps to go through, such as `1/2` */
 	step?: string | undefined
 }
 
-let { locale, progress, step }: Props = $props()
+let { locale, progress, title, step }: Props = $props()
 
 const _ = $derived(i18nFactory(locale))
 const percent = $derived(Math.round(progress * 100))
-const label = $derived(step ? `${_('Loading model…')} (${step})` : _('Loading model…'))
+const name = $derived(title ?? _('Loading model…'))
+const label = $derived(step ? `${name} (${step})` : name)
 </script>
 
 <div class="flex flex-col gap-2 rounded-lg bg-blue-50 p-3 text-sm text-blue-900">
