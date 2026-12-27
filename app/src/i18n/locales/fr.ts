@@ -84,7 +84,7 @@ const locale = {
 	'Could not read this audio file.': 'Impossible de lire ce fichier audio.',
 	'No speech was found.': 'Aucune parole détectée.',
 	'Transcription failed: {0}': 'La transcription a échoué : {0}',
-	'Transcribing… part {0} of {1}': 'Transcription… partie {0} sur {1}',
+	'Transcribing (part {0} of {1})…': 'Transcription (partie {0} sur {1})…',
 	'Preparing transcription…': 'Préparation de la transcription…',
 	'Transcribe': 'Transcrire',
 	'Copied': 'Copié',
@@ -128,8 +128,6 @@ const locale = {
 	// Automatic deletion
 	'Downloads unused for {0} days are deleted.': 'Les téléchargements inutilisés depuis {0} jours sont supprimés.',
 	// Feature options
-	'Diarization (future feature)': 'Diarisation (fonctionnalité future)',
-	'Not available with this model': 'Indisponible avec ce modèle',
 	// Screen audio support
 	'Firefox does not share screen audio yet.': 'Firefox ne partage pas encore le son de l’écran.',
 	'Try anyway': 'Essayer quand même',
@@ -182,6 +180,12 @@ const locale = {
 	'Downloading model…': 'Téléchargement du modèle…',
 	// Confirmation
 	'Delete': 'Supprimer',
+	// Diarization
+	'Diarization': 'Diarisation',
+	'Speakers': 'Intervenants',
+	'Speaker {0}': 'Intervenant {0}',
+	'Identifying speakers…': 'Identification des intervenants…',
+	'Diarization downloads {0} more.': 'La diarisation télécharge {0} de plus.',
 } as const
 
 export default locale satisfies

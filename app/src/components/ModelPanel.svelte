@@ -18,7 +18,8 @@ import type { DeviceInfo } from '~/models/compatibility'
 import { cachedModelIds, device, refreshDevice } from '~/models/device'
 import { defaultModelId, getSpeechModel } from '~/models/ranking'
 import { markModelUsed } from '~/models/expiry'
-import { selectedLanguage, selectedModelId, transcriptMode, showTimestamps } from '~/models/selection'
+import { DIARIZATION_MB } from '~/diarization/pipeline'
+import { diarization, selectedLanguage, selectedModelId, showTimestamps, speakerCount, transcriptMode } from '~/models/selection'
 
 interface Props
 {
@@ -39,6 +40,8 @@ let modelId = $state<string>(defaultModelId)
 let language = $state('')
 let mode = $state<'verbatim' | 'clean'>('verbatim')
 let timestamps = $state(false)
+let diarize = $state(false)
+let speakers = $state(0)
 let deviceInfo = $state.raw<DeviceInfo | null>(null)
 let cachedIds = $state.raw<string[]>([])
 let engineState = $state.raw<EngineState>(engine.state.get())
@@ -56,7 +59,6 @@ const loadedOn = $derived(
 		? engineState.backend
 		: null,
 )
-const canDiarize = $derived('diarization' in model && !!model.diarization)
 const compatibility = $derived(deviceInfo ? assessModel(model, deviceInfo, cached) : undefined)
 
 onMount(() =>
@@ -66,6 +68,8 @@ onMount(() =>
 		selectedLanguage.subscribe(value => language = value),
 		transcriptMode.subscribe(value => mode = value),
 		showTimestamps.subscribe(value => timestamps = value),
+		diarization.subscribe(value => diarize = value),
+		speakerCount.subscribe(value => speakers = value),
 		device.subscribe(value => deviceInfo = value),
 		cachedModelIds.subscribe(value => cachedIds = value),
 		activeJob.subscribe(value => job = value),
@@ -261,17 +265,37 @@ async function openPicker()
 			</label>
 		{/if}
 
-		<label
-			class={['flex items-center gap-2', !canDiarize && 'opacity-50']}
-			title={canDiarize ? undefined : _('Not available with this model')}
-		>
-			<input type="checkbox" class="h-4 w-4 accent-blue-600" disabled={!canDiarize} />
-			{_('Diarization (future feature)')}
+		<label class="flex items-center gap-2">
+			<input
+				type="checkbox"
+				class="h-4 w-4 accent-blue-600"
+				checked={diarize}
+				onchange={event => diarization.set(event.currentTarget.checked)}
+			/>
+			{_('Diarization')}
 		</label>
+		{#if diarize}
+			<label class="flex items-center gap-2">
+				{_('Speakers')}
+				<select
+					class="rounded-lg border border-gray-300 bg-white px-2 py-1"
+					value={speakers}
+					onchange={event => speakerCount.set(Number(event.currentTarget.value))}
+				>
+					<option value={0}>{_('Auto')}</option>
+					{#each [ 2, 3, 4, 5, 6 ] as count (count)}
+						<option value={count}>{count}</option>
+					{/each}
+				</select>
+			</label>
+		{/if}
 	</div>
 
 	<p class="text-xs text-gray-500">
 		{_('The model is downloaded once from Hugging Face.')}
+		{#if diarize}
+			{_('Diarization downloads {0} more.', formatSize(DIARIZATION_MB * 1e6))}
+		{/if}
 		{#if deviceInfo?.freeStorageMB != null}
 			{_('Free space for models: {0}.', formatSize(deviceInfo.freeStorageMB * 1e6))}
 		{/if}

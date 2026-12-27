@@ -82,7 +82,7 @@ export const localeKeys = [
 	'Could not read this audio file.',
 	'No speech was found.',
 	'Transcription failed: {0}',
-	'Transcribing… part {0} of {1}',
+	'Transcribing (part {0} of {1})…',
 	'Preparing transcription…',
 	'Transcribe',
 	'Copied',
@@ -126,8 +126,6 @@ export const localeKeys = [
 	// Automatic deletion
 	'Downloads unused for {0} days are deleted.',
 	// Feature options
-	'Diarization (future feature)',
-	'Not available with this model',
 	// Screen audio support
 	'Firefox does not share screen audio yet.',
 	'Try anyway',
@@ -180,6 +178,12 @@ export const localeKeys = [
 	'Downloading model…',
 	// Confirmation
 	'Delete',
+	// Diarization
+	'Diarization',
+	'Speakers',
+	'Speaker {0}',
+	'Identifying speakers…',
+	'Diarization downloads {0} more.',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

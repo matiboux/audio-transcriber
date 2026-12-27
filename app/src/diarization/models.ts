@@ -8,8 +8,6 @@ const SEGMENTATION = 'onnx-community/pyannote-segmentation-3.0'
 /** Compares voices, about 27 MB */
 const EMBEDDING = 'onnx-community/wespeaker-voxceleb-resnet34-LM'
 
-export const DIARIZATION_MB = 33
-
 export async function loadDiarizationModels(
 	progress_callback?: (repo: number, info: Parameters<ProgressCallback>[0]) => void,
 ): Promise<DiarizationModels>

@@ -31,8 +31,6 @@ export interface SpeechModel
 	transcriptOptions?: boolean
 	/** Whether the model times the phrases it writes, but not each word */
 	segmentTimestamps?: boolean
-	/** Whether the model can tell speakers apart. No model does yet. */
-	diarization?: boolean
 	/** Ratings from 1 to 5, relative to the other models of the catalog */
 	speed: number
 	accuracy: number

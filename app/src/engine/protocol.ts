@@ -1,5 +1,14 @@
 import type { Backend, Weights } from '~/models/catalog'
 
+export interface SpeakerTurn
+{
+	/** In seconds */
+	start: number
+	end: number
+	/** Name of the speaker */
+	label: string
+}
+
 /** Only what the model offers is set */
 export interface TranscriptionOptions
 {
@@ -7,6 +16,8 @@ export interface TranscriptionOptions
 	mode?: 'verbatim' | 'clean'
 	/** Time each word, or each phrase */
 	timestamps?: 'word' | 'segment'
+	/** Transcribe these parts one by one, each on its own line. Takes over `timestamps`. */
+	turns?: readonly SpeakerTurn[]
 }
 
 export type EngineRequest =

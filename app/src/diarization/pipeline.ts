@@ -10,6 +10,9 @@ export interface DiarizationModels
 	embed: (samples: Float32Array) => Promise<Float32Array>
 }
 
+/** Approximate download of both models */
+export const DIARIZATION_MB = 33
+
 /** The segmentation model works on windows of this length */
 const WINDOW_SECONDS = 10
 /**

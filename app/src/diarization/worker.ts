@@ -1,8 +1,8 @@
 // Finds the speakers of one recording. The page terminates the worker afterwards.
 import { SAMPLE_RATE } from '~/audio/decode'
 import '~/engine/runtime'
-import { DIARIZATION_MB, loadDiarizationModels } from './models'
-import { diarize } from './pipeline'
+import { loadDiarizationModels } from './models'
+import { DIARIZATION_MB, diarize } from './pipeline'
 import type { DiarizationRequest, DiarizationResponse } from './diarizer'
 
 function send(response: DiarizationResponse)

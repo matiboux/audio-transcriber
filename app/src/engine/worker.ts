@@ -3,6 +3,7 @@ import { InterruptableStoppingCriteria, pipeline } from '@huggingface/transforme
 import type { AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers'
 
 import { SAMPLE_RATE } from '~/audio/decode'
+import { formatDuration } from '~/audio/format'
 import { splitAudio } from '~/audio/split'
 import { formatTimestamps } from '~/audio/timestamps'
 import type { Word } from '~/audio/timestamps'
@@ -49,18 +50,36 @@ async function handle(request: EngineRequest)
 	}
 
 	stopping.reset()
-	const { language, options: { mode, timestamps } } = request
-	const segments = splitAudio(request.audio, SAMPLE_RATE)
+	const { audio, language, options: { mode, timestamps, turns } } = request
+	// Speaker turns are transcribed apart, the whole recording is a single part without them
+	const parts = (turns ?? [ { start: 0, end: audio.length / SAMPLE_RATE, label: null } ]).flatMap(turn =>
+		{
+			let offset = turn.start
+			const slice = audio.subarray(Math.round(turn.start * SAMPLE_RATE), Math.round(turn.end * SAMPLE_RATE))
+			return splitAudio(slice, SAMPLE_RATE).map(segment =>
+				{
+					const part = { segment, offset, turn }
+					offset += segment.length / SAMPLE_RATE
+					return part
+				})
+		})
+	const wordTimes = turns ? undefined : timestamps
 	const words: Word[] = []
-	let offset = 0
+	const lines: { turn: object, start: string, label: string, text: string }[] = []
 	let text = ''
-	for (const [ index, segment ] of segments.entries())
+	for (const [ index, { segment, offset, turn } ] of parts.entries())
 	{
-		const output = await transcriber(segment, {
+		// Some models write nothing at all for less than a second
+		const input = segment.length < SAMPLE_RATE ? new Float32Array(SAMPLE_RATE) : segment
+		if (input !== segment)
+		{
+			input.set(segment)
+		}
+		const output = await transcriber(input, {
 			stopping_criteria: stopping,
 			...language && { language },
 			...mode && { transcript_mode: mode },
-			...timestamps && { return_timestamps: timestamps === 'word' ? 'word' as const : true },
+			...wordTimes && { return_timestamps: wordTimes === 'word' ? 'word' as const : true },
 		})
 		// Lets a pending cancel message in, the processor can run without ever pausing
 		await new Promise(resolve => setTimeout(resolve))
@@ -70,10 +89,24 @@ async function handle(request: EngineRequest)
 			return
 		}
 		const result = Array.isArray(output) ? output[0]! : output
+		const said = result.text.trim()
 
-		const duration = segment.length / SAMPLE_RATE
-		if (timestamps)
+		if (turn.label !== null)
 		{
+			const last = lines.at(-1)
+			if (last?.turn === turn)
+			{
+				last.text = `${last.text} ${said}`.trim()
+			}
+			else if (said)
+			{
+				lines.push({ turn, start: formatDuration(turn.start), label: turn.label, text: said })
+			}
+			text = lines.map(line => `[${line.start}] ${line.label}: ${line.text}`).join('\n')
+		}
+		else if (wordTimes)
+		{
+			const duration = segment.length / SAMPLE_RATE
 			// Times are relative to the segment
 			// Words or phrases, the last phrase of a segment may have no end
 			for (const { text: word, timestamp: [ start, end ] } of result.chunks ?? [])
@@ -84,10 +117,9 @@ async function handle(request: EngineRequest)
 		}
 		else
 		{
-			text = `${text} ${result.text.trim()}`.trim()
+			text = `${text} ${said}`.trim()
 		}
-		offset += duration
-		send({ type: 'partial', text, done: index + 1, total: segments.length })
+		send({ type: 'partial', text, done: index + 1, total: parts.length })
 	}
 	send({ type: 'done', text })
 }
