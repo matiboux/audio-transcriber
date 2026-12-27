@@ -2,6 +2,7 @@
 import { onMount } from 'svelte'
 
 import DownloadButton from './DownloadButton.svelte'
+import InfoTooltip from './InfoTooltip.svelte'
 import LoadingProgress from './LoadingProgress.svelte'
 import ModelCard from './ModelCard.svelte'
 import ModelPicker from './ModelPicker.svelte'
@@ -220,65 +221,70 @@ async function openPicker()
 		{/if}
 	</div>
 
-	<div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-gray-700">
-		{#if model.languages === 'multilingual'}
-			<label class="flex flex-wrap items-center gap-2">
-				{_('Spoken language')}
-				<select
-					class="rounded-lg border border-gray-300 bg-white px-2 py-1"
-					value={resolveLanguage(model, language, locale) ?? ''}
-					onchange={event => selectedLanguage.set(event.currentTarget.value)}
-				>
-					{#if 'detectsLanguage' in model}
-						<option value="">{_('Auto')}</option>
-					{/if}
-					{#each ('languageCodes' in model ? model.languageCodes : commonLanguages) as code (code)}
-						<option value={code}>{languageNames.of(code)}</option>
-					{/each}
-				</select>
-			</label>
-		{/if}
+	<!-- Settings of the model on the left, speakers are told apart by others -->
+	<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm text-gray-700">
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+			{#if model.languages === 'multilingual'}
+				<label class="flex flex-wrap items-center gap-2">
+					{_('Spoken language')}
+					<select
+						class="rounded-lg border border-gray-300 bg-white px-2 py-1"
+						value={resolveLanguage(model, language, locale) ?? ''}
+						onchange={event => selectedLanguage.set(event.currentTarget.value)}
+					>
+						{#if 'detectsLanguage' in model}
+							<option value="">{_('Auto')}</option>
+						{/if}
+						{#each ('languageCodes' in model ? model.languageCodes : commonLanguages) as code (code)}
+							<option value={code}>{languageNames.of(code)}</option>
+						{/each}
+					</select>
+				</label>
+			{/if}
 
-		{#if 'transcriptOptions' in model}
-			<label class="flex items-center gap-2" title={_('Clean removes hesitations and repetitions.')}>
-				{_('Mode')}
-				<select
-					class="rounded-lg border border-gray-300 bg-white px-2 py-1"
-					value={mode}
-					onchange={event => transcriptMode.set(event.currentTarget.value as 'verbatim' | 'clean')}
-				>
-					<option value="verbatim">{_('Verbatim')}</option>
-					<option value="clean">{_('Clean')}</option>
-				</select>
-			</label>
-		{/if}
+			{#if 'transcriptOptions' in model}
+				<label class="flex items-center gap-2" title={_('Clean removes hesitations and repetitions.')}>
+					{_('Mode')}
+					<select
+						class="rounded-lg border border-gray-300 bg-white px-2 py-1"
+						value={mode}
+						onchange={event => transcriptMode.set(event.currentTarget.value as 'verbatim' | 'clean')}
+					>
+						<option value="verbatim">{_('Verbatim')}</option>
+						<option value="clean">{_('Clean')}</option>
+					</select>
+				</label>
+			{/if}
 
-		{#if 'transcriptOptions' in model || 'segmentTimestamps' in model}
+			{#if 'transcriptOptions' in model || 'segmentTimestamps' in model}
+				<label class="flex items-center gap-2">
+					<input
+						type="checkbox"
+						class="h-4 w-4 accent-blue-600"
+						checked={timestamps}
+						onchange={event => showTimestamps.set(event.currentTarget.checked)}
+					/>
+					{_('Timestamps')}
+				</label>
+			{/if}
+		</div>
+
+		<div class="relative ml-auto flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-gray-200 bg-white px-4 py-2">
 			<label class="flex items-center gap-2">
 				<input
 					type="checkbox"
 					class="h-4 w-4 accent-blue-600"
-					checked={timestamps}
-					onchange={event => showTimestamps.set(event.currentTarget.checked)}
+					checked={diarize}
+					onchange={event => diarization.set(event.currentTarget.checked)}
 				/>
-				{_('Timestamps')}
+				{_('Diarization')}
 			</label>
-		{/if}
-
-		<label class="flex items-center gap-2">
-			<input
-				type="checkbox"
-				class="h-4 w-4 accent-blue-600"
-				checked={diarize}
-				onchange={event => diarization.set(event.currentTarget.checked)}
-			/>
-			{_('Diarization')}
-		</label>
-		{#if diarize}
-			<label class="flex items-center gap-2">
+			<!-- Disabled rather than hidden, so that nothing moves -->
+			<label class={['flex items-center gap-2', !diarize && 'opacity-50']}>
 				{_('Speakers')}
 				<select
 					class="rounded-lg border border-gray-300 bg-white px-2 py-1"
+					disabled={!diarize}
 					value={speakers}
 					onchange={event => speakerCount.set(Number(event.currentTarget.value))}
 				>
@@ -288,14 +294,12 @@ async function openPicker()
 					{/each}
 				</select>
 			</label>
-		{/if}
+			<InfoTooltip align="right" text={_('Diarization downloads {0} more.', formatSize(DIARIZATION_MB * 1e6))} />
+		</div>
 	</div>
 
 	<p class="text-xs text-gray-500">
 		{_('The model is downloaded once from Hugging Face.')}
-		{#if diarize}
-			{_('Diarization downloads {0} more.', formatSize(DIARIZATION_MB * 1e6))}
-		{/if}
 		{#if deviceInfo?.freeStorageMB != null}
 			{_('Free space for models: {0}.', formatSize(deviceInfo.freeStorageMB * 1e6))}
 		{/if}
