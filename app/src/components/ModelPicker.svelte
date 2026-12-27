@@ -12,7 +12,7 @@ import { engine } from '~/engine/engine'
 import type { EngineState } from '~/engine/engine'
 import { activeJob } from '~/engine/job'
 import { deleteModelFiles } from '~/models/cache'
-import { commonLanguages, modelFamilies, speechModels } from '~/models/catalog'
+import { capabilities, capabilityIds, commonLanguages, modelFamilies, speechModels } from '~/models/catalog'
 import { assessModel } from '~/models/compatibility'
 import type { DeviceInfo } from '~/models/compatibility'
 import { refreshDevice } from '~/models/device'
@@ -81,6 +81,7 @@ const matches = $derived(searchItems(filterModels(speechModels, filters, cachedI
 	model.languages === 'english' ? _('English only') : _('Multilingual'),
 	_(model.description),
 	cachedIds.includes(model.id) ? _('Downloaded') : '',
+	...capabilityIds.filter(id => capabilities[id].has(model)).map(id => _(capabilities[id].label)),
 ].join(' ')))
 // Sorts by the download shown on the cards, which depends on the device
 const sorted = $derived(sortModels(matches, sortKey, model =>
@@ -223,6 +224,21 @@ function select(id: string)
 						onclick={() => modelFilters.set({ ...filters, families: toggle(filters.families, family) })}
 					>
 						{family}
+					</button>
+				{/each}
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2" role="group" aria-label={_('Capabilities')}>
+				<span class="font-semibold">{_('Capabilities')}</span>
+				{#each capabilityIds as id (id)}
+					<button
+						type="button"
+						class={tagClass}
+						aria-pressed={filters.capabilities.includes(id)}
+						onclick={() => modelFilters.set({ ...filters, capabilities: toggle(filters.capabilities, id) })}
+					>
+						<span class={['icon', capabilities[id].icon]}></span>
+						{_(capabilities[id].label)}
 					</button>
 				{/each}
 			</div>

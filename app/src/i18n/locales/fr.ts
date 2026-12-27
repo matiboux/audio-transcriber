@@ -174,6 +174,10 @@ const locale = {
 	// Loaded indicator
 	// Load beside transcribe
 	'Load': 'Charger',
+	// Capabilities
+	'Capabilities': 'Fonctionnalités',
+	'Language detection': 'Détection de langue',
+	'Clean mode': 'Mode épuré',
 } as const
 
 export default locale satisfies

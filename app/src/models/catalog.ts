@@ -43,6 +43,29 @@ const quantized = { encoder_model: 'q4', decoder_model_merged: 'q4' } as const
 
 const single = (type: Dtype) => ({ model: type })
 
+export type Capability = 'timestamps' | 'language-detection' | 'clean-mode'
+
+/** What the app can do with some models only */
+export const capabilities: Record<Capability, { label: string, icon: string, has: (model: SpeechModel) => boolean }> = {
+	'timestamps': {
+		label: 'Timestamps',
+		icon: 'icon-[mdi--clock-outline]',
+		has: model => !!model.transcriptOptions,
+	},
+	'language-detection': {
+		label: 'Language detection',
+		icon: 'icon-[mdi--earth]',
+		has: model => !!model.detectsLanguage,
+	},
+	'clean-mode': {
+		label: 'Clean mode',
+		icon: 'icon-[mdi--broom]',
+		has: model => !!model.transcriptOptions,
+	},
+}
+
+export const capabilityIds = Object.keys(capabilities) as Capability[]
+
 /** Languages offered for the models not limited to a few */
 export const commonLanguages = [ 'ar', 'de', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'ru', 'tr', 'uk', 'zh' ]
 

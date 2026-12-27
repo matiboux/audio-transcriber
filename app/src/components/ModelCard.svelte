@@ -5,6 +5,7 @@ import InfoTooltip from './InfoTooltip.svelte'
 import ModelRating from './ModelRating.svelte'
 import { formatSize } from '~/audio/format'
 import { i18nFactory } from '~/i18n'
+import { capabilities, capabilityIds } from '~/models/catalog'
 import type { Backend, SpeechModel } from '~/models/catalog'
 import type { Compatibility } from '~/models/compatibility'
 import { getWeights, scoreModel } from '~/models/ranking'
@@ -104,6 +105,12 @@ const statuses = {
 				<span class="icon icon-[mdi--memory] icon-align"></span>
 				{_('~{0} GB RAM', model.memoryGB)}
 			</li>
+			{#each capabilityIds.filter(id => capabilities[id].has(model)) as id (id)}
+				<li class="rounded-full bg-blue-100 px-2 py-1 text-blue-800">
+					<span class={['icon icon-align', capabilities[id].icon]}></span>
+					{_(capabilities[id].label)}
+				</li>
+			{/each}
 		</ul>
 		{#if compact}
 			{@render warnings()}

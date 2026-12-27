@@ -172,6 +172,10 @@ export const localeKeys = [
 	// Loaded indicator
 	// Load beside transcribe
 	'Load',
+	// Capabilities
+	'Capabilities',
+	'Language detection',
+	'Clean mode',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

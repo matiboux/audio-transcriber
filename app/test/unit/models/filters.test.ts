@@ -36,6 +36,12 @@ describe('filterModels', () =>
 		expect(countFilters(filters, [])).toBe(0)
 	})
 
+	test('requires every chosen capability', () =>
+	{
+		const found = filterModels(speechModels, { ...noFilters, capabilities: [ 'timestamps', 'language-detection' ] })
+		expect(found.map(model => model.family)).toEqual([ 'Cohere', 'Cohere' ])
+	})
+
 	test('combines filters', () =>
 	{
 		const filters = { ...noFilters, families: [ 'Whisper' ], language: 'fr', memory: [ 'heavy' as const ] }
@@ -48,7 +54,7 @@ describe('parseFilters', () =>
 {
 	test('reads stored filters back', () =>
 	{
-		const filters = { families: [ 'Whisper' ], language: 'fr', memory: [ 'light' as const ], downloadedOnly: true }
+		const filters = { ...noFilters, families: [ 'Whisper' ], language: 'fr', memory: [ 'light' as const ], downloadedOnly: true }
 		expect(parseFilters(JSON.stringify(filters))).toEqual(filters)
 	})
 
