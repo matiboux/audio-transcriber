@@ -1,6 +1,8 @@
 <script lang="ts">
 import { onMount } from 'svelte'
 
+import TaskTime from './TaskTime.svelte'
+
 import { downloader } from '~/engine/download'
 import type { DownloadState } from '~/engine/download'
 import { i18nFactory } from '~/i18n'
@@ -58,7 +60,10 @@ function toggle()
 		{#if withText}
 			{_('Cancel')}
 		{:else}
-			<span class="text-xs tabular-nums">{percent}%</span>
+			<span class="flex items-center gap-2 text-xs tabular-nums">
+				{percent}%
+				<TaskTime {locale} progress={own!.progress} elapsed={false} />
+			</span>
 		{/if}
 	{:else}
 		<span class="icon icon-[mdi--download] text-lg"></span>

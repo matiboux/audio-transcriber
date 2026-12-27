@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { formatDuration, formatSize, recordingFilename } from '~/audio/format'
+import { formatDuration, formatTimeSpan, formatSize, recordingFilename } from '~/audio/format'
 
 describe('formatSize', () =>
 {
@@ -30,5 +30,16 @@ describe('recordingFilename', () =>
 			.toBe('2026-01-02_03-04-05_combined_recording.webm')
 		expect(recordingFilename('microphone', date, 'audio/mp4'))
 			.toBe('2026-01-02_03-04-05_microphone_recording.m4a')
+	})
+})
+
+describe('time span', () =>
+{
+	test('names the units that matter', () =>
+	{
+		expect(formatTimeSpan(8.4)).toBe('8 s')
+		expect(formatTimeSpan(120)).toBe('2 min')
+		expect(formatTimeSpan(245)).toBe('4 min 5 s')
+		expect(formatTimeSpan(7190)).toBe('2 h 0 min')
 	})
 })

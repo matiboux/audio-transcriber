@@ -85,7 +85,7 @@ const locale = {
 	'No speech was found.': 'Aucune parole détectée.',
 	'Transcription failed: {0}': 'La transcription a échoué : {0}',
 	'Transcribing (part {0} of {1})…': 'Transcription (partie {0} sur {1})…',
-	'Preparing transcription…': 'Préparation de la transcription…',
+	'Transcribing (preparing)…': 'Transcription (préparation)…',
 	'Transcribe': 'Transcrire',
 	'Copied': 'Copié',
 	'Copy': 'Copier',
@@ -188,6 +188,9 @@ const locale = {
 	'Diarization downloads {0} more.': 'La diarisation télécharge {0} de plus.',
 	// Saved speakers
 	'Speakers already identified for this recording.': 'Intervenants déjà identifiés pour cet enregistrement.',
+	// Time
+	'~{0} left': 'reste ~{0}',
+	'Transcribed in {0}': 'Transcrit en {0}',
 } as const
 
 export default locale satisfies
