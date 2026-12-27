@@ -64,11 +64,11 @@ const statuses = {
 <article
 	class={[
 		'relative flex rounded-xl border p-4',
-		compact ? 'flex-col gap-3 sm:flex-row sm:items-center sm:justify-between' : 'h-full flex-col gap-2',
+		compact ? 'flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between' : 'h-full flex-col gap-2',
 		selected && !compact ? 'border-blue-600 bg-blue-50' : 'border-gray-200',
 	]}
 >
-	<div class={['flex flex-col gap-2', compact && 'min-w-0 flex-1']}>
+	<div class={['flex flex-col gap-2', compact && 'min-w-0 sm:flex-1 sm:basis-80']}>
 		<div class={['flex flex-wrap items-center gap-x-3', !compact && 'justify-between']}>
 			<h3 class="font-semibold text-gray-900">{model.name}</h3>
 			{@render statusLabel()}
@@ -140,7 +140,8 @@ const statuses = {
 	{/if}
 
 	{#if compact}
-		<div class="shrink-0 self-end sm:self-center">
+		<!-- Goes below, where it can wrap, rather than crushing the description of the model -->
+		<div class="max-w-full self-end sm:ml-auto sm:self-center">
 			{@render actions?.()}
 		</div>
 	{:else}
