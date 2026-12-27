@@ -6,6 +6,9 @@ import { logInfo, since } from '~/debug/log'
 import { cacheModelFiles, weightFiles } from '~/models/cache'
 import type { DownloadRequest, DownloadResponse } from './protocol'
 
+/** Least time between two reports of progress */
+const PROGRESS_MS = 250
+
 function send(response: DownloadResponse)
 {
 	self.postMessage(response)
@@ -26,10 +29,16 @@ self.onmessage = async ({ data }: MessageEvent<DownloadRequest>) =>
 		logInfo(`Downloading ${repo} for ${backend}: ${files.length} files`)
 		const started = performance.now()
 		let loaded = 0
+		let reportedAt = 0
 		const fetched = await cacheModelFiles(repo, files, bytes =>
 		{
 			loaded += bytes
-			send({ type: 'progress', loaded })
+			// Chunks arrive far more often than the page needs to hear of them
+			if (performance.now() - reportedAt >= PROGRESS_MS)
+			{
+				reportedAt = performance.now()
+				send({ type: 'progress', loaded })
+			}
 		})
 		logInfo(`Downloaded ${repo} in ${since(started)}: ${fetched} files fetched (${formatSize(loaded)}),`
 			+ ` ${files.length - fetched} already stored or not offered`)
