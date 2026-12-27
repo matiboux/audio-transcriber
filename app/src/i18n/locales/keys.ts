@@ -61,6 +61,14 @@ export const localeKeys = [
 	'No data is collected or processed over the network or on any server.',
 	'All data is processed locally in your browser, and stays on your own device.',
 	'This website uses no cookies and does no tracking.',
+	// Compatibility
+	'This browser cannot run models (WebAssembly is missing).',
+	'Needs WebGPU, which this browser or device does not provide.',
+	'Your device may not have enough memory.',
+	'Probably too large for a phone or tablet.',
+	'The download may not fit in the browser storage.',
+	'Will run on the processor, expect it to be slow.',
+	'Your browser does not report memory, so this is a guess.',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

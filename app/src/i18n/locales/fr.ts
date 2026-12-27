@@ -63,6 +63,14 @@ const locale = {
 	'No data is collected or processed over the network or on any server.': 'Aucune donnée n’est collectée ni traitée sur le réseau ou sur un serveur.',
 	'All data is processed locally in your browser, and stays on your own device.': 'Toutes les données sont traitées localement dans votre navigateur et restent sur votre appareil.',
 	'This website uses no cookies and does no tracking.': 'Ce site n’utilise aucun cookie et ne fait aucun suivi.',
+	// Compatibility
+	'This browser cannot run models (WebAssembly is missing).': 'Ce navigateur ne peut pas exécuter de modèles (WebAssembly est absent).',
+	'Needs WebGPU, which this browser or device does not provide.': 'Nécessite WebGPU, que ce navigateur ou cet appareil ne fournit pas.',
+	'Your device may not have enough memory.': 'Votre appareil n’a peut-être pas assez de mémoire.',
+	'Probably too large for a phone or tablet.': 'Probablement trop gros pour un téléphone ou une tablette.',
+	'The download may not fit in the browser storage.': 'Le téléchargement risque de ne pas tenir dans le stockage du navigateur.',
+	'Will run on the processor, expect it to be slow.': 'S’exécutera sur le processeur, ce qui sera lent.',
+	'Your browser does not report memory, so this is a guess.': 'Votre navigateur n’indique pas la mémoire, ceci est une estimation.',
 } as const
 
 export default locale satisfies

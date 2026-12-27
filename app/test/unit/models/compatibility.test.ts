@@ -1,0 +1,56 @@
+import { describe, expect, test } from 'vitest'
+
+import { i18n } from '~/config'
+import { getSpeechModel } from '~/models/catalog'
+import { assessModel } from '~/models/compatibility'
+import type { DeviceInfo } from '~/models/compatibility'
+
+const desktop: DeviceInfo = { wasm: true, webgpu: true, memoryGB: 8, cores: 8, mobile: false, freeStorageMB: 10_000 }
+const phone: DeviceInfo = { wasm: true, webgpu: false, memoryGB: 4, cores: 8, mobile: true, freeStorageMB: 100 }
+
+const turbo = getSpeechModel('whisper-large-v3-turbo')
+const small = getSpeechModel('whisper-small')
+const tiny = getSpeechModel('whisper-tiny')
+
+describe('assessModel', () =>
+{
+	test('prefers WebGPU on a capable computer', () =>
+	{
+		expect(assessModel(small, desktop)).toEqual({ status: 'ok', backends: [ 'webgpu', 'wasm' ], reasons: [] })
+	})
+
+	test('rejects WebGPU models without a graphics adapter', () =>
+	{
+		expect(assessModel(turbo, { ...desktop, webgpu: false }).status).toBe('unsupported')
+	})
+
+	test('accepts a small model on a phone', () =>
+	{
+		expect(assessModel(tiny, phone).status).toBe('ok')
+	})
+
+	test('warns about memory and storage', () =>
+	{
+		const { status, reasons } = assessModel(small, phone)
+		expect(status).toBe('warning')
+		expect(reasons).toContain('Probably too large for a phone or tablet.')
+		expect(reasons).toContain('The download may not fit in the browser storage.')
+	})
+
+	test('ignores storage for downloaded models', () =>
+	{
+		expect(assessModel(small, phone, true).reasons).not.toContain('The download may not fit in the browser storage.')
+	})
+
+	test('only gives translatable reasons', () =>
+	{
+		const devices = [ desktop, phone, { ...phone, wasm: false }, { ...phone, memoryGB: null } ]
+		for (const device of devices)
+		{
+			for (const reason of assessModel(turbo, device).reasons.concat(assessModel(small, device).reasons))
+			{
+				expect(Object.keys(i18n.localeKeys.fr)).toContain(reason)
+			}
+		}
+	})
+})
