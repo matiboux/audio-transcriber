@@ -4,9 +4,15 @@ import { onMount } from 'svelte'
 import InfoTooltip from './InfoTooltip.svelte'
 import ModelCard from './ModelCard.svelte'
 import { i18nFactory } from '~/i18n'
+import { formatSize } from '~/audio/format'
+import { engine } from '~/engine/engine'
+import { activeJob } from '~/engine/job'
+import { deleteModelFiles } from '~/models/cache'
 import { commonLanguages, modelFamilies, speechModels } from '~/models/catalog'
 import { assessModel } from '~/models/compatibility'
 import type { DeviceInfo } from '~/models/compatibility'
+import { refreshDevice } from '~/models/device'
+import { UNUSED_DAYS_BEFORE_DELETION } from '~/models/expiry'
 import { countFilters, filterModels, memoryRanges, noFilters } from '~/models/filters'
 import type { MemoryRange, ModelFilters } from '~/models/filters'
 import { getWeights, groupModels, sortModels } from '~/models/ranking'
@@ -36,6 +42,7 @@ let filters = $state.raw<ModelFilters>(noFilters)
 let filtersOpen = $state(false)
 let sortKey = $state<SortKey>('score')
 let grouped = $state(true)
+let job = $state<string | null>(null)
 let dialog: HTMLDialogElement
 let searchInput: HTMLInputElement
 
@@ -45,6 +52,7 @@ onMount(() =>
 		modelFilters.subscribe(value => filters = value),
 		modelSort.subscribe(value => sortKey = value),
 		groupDownloaded.subscribe(value => grouped = value),
+		activeJob.subscribe(value => job = value),
 	]
 	return () => unsubscribers.forEach(unsubscribe => unsubscribe())
 })
@@ -85,6 +93,21 @@ function toggle<T>(values: readonly T[], value: T): T[]
 	return values.includes(value)
 		? values.filter(other => other !== value)
 		: [ ...values, value ]
+}
+
+async function remove(model: typeof speechModels[number], downloadMB: number)
+{
+	if (!confirm(_('Delete {0}? Using it again will download {1}.', model.name, formatSize(downloadMB * 1e6))))
+	{
+		return
+	}
+
+	if (engine.state.get().modelId === model.id)
+	{
+		engine.unload()
+	}
+	await deleteModelFiles(model)
+	await refreshDevice()
 }
 
 function select(id: string)
@@ -239,19 +262,39 @@ function select(id: string)
 				<li>
 					<ModelCard {model} {locale} {selected} {cached} {compatibility}>
 						{#snippet actions()}
-							<button
-								type="button"
-								class={['btn', selected ? 'btn-secondary' : 'btn-primary']}
-								aria-pressed={selected}
-								disabled={compatibility?.status === 'unsupported'}
-								onclick={() => select(model.id)}
-							>
-								{selected ? _('Selected') : _('Use this model')}
-							</button>
+							<div class="flex gap-2">
+								<button
+									type="button"
+									class={['btn flex-1', selected ? 'btn-secondary' : 'btn-primary']}
+									aria-pressed={selected}
+									disabled={compatibility?.status === 'unsupported'}
+									onclick={() => select(model.id)}
+								>
+									{selected ? _('Selected') : _('Use this model')}
+								</button>
+								{#if cached}
+									<button
+										type="button"
+										class="btn btn-secondary px-2.5 text-red-700"
+										aria-label={_('Delete download')}
+										title={_('Delete download')}
+										disabled={job !== null && selected}
+										onclick={() => remove(model, getWeights(model, compatibility?.backends[0]).downloadMB)}
+									>
+										<span class="icon icon-[mdi--delete-outline] text-lg"></span>
+									</button>
+								{/if}
+							</div>
 						{/snippet}
 					</ModelCard>
 				</li>
 			{/each}
 		</ul>
+
+		{#if cachedIds.length > 0}
+			<p class="text-center text-xs text-gray-500">
+				{_('Downloads unused for {0} days are deleted.', UNUSED_DAYS_BEFORE_DELETION)}
+			</p>
+		{/if}
 	</div>
 </dialog>

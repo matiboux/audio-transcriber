@@ -22,3 +22,19 @@ export const groupDownloaded = persistentAtom<boolean>('modelGroupDownloaded', t
 	encode: String,
 	decode: stored => stored !== 'false',
 })
+
+/** When each model was last used, in milliseconds since the epoch */
+export const modelLastUsed = persistentAtom<Record<string, number>>('modelLastUsed', {}, {
+	encode: JSON.stringify,
+	decode: stored =>
+	{
+		try
+		{
+			return JSON.parse(stored) ?? {}
+		}
+		catch
+		{
+			return {}
+		}
+	},
+})
