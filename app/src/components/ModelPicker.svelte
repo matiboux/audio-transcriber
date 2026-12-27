@@ -96,7 +96,7 @@ function select(id: string)
 			</button>
 		</div>
 
-		<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-6">
+		<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
 			<input
 				type="search"
 				class="w-full rounded-lg sm:w-auto sm:flex-1 border border-gray-300 px-3 py-1.5"
@@ -106,17 +106,29 @@ function select(id: string)
 				bind:value={query}
 			/>
 
-			<button
-				type="button"
-				class="btn btn-secondary text-sm"
-				aria-expanded={filtersOpen}
-				aria-controls="model-filters"
-				onclick={() => filtersOpen = !filtersOpen}
-			>
-				<span class="icon icon-[mdi--filter-variant]"></span>
-				{filterCount > 0 ? _('Filters ({0})', filterCount) : _('Filters')}
-				<span class={['icon', filtersOpen ? 'icon-[mdi--chevron-up]' : 'icon-[mdi--chevron-down]']}></span>
-			</button>
+			<div class="flex gap-1">
+				<button
+					type="button"
+					class="btn btn-secondary text-sm"
+					aria-expanded={filtersOpen}
+					aria-controls="model-filters"
+					onclick={() => filtersOpen = !filtersOpen}
+				>
+					<span class="icon icon-[mdi--filter-variant]"></span>
+					{filterCount > 0 ? _('Filters ({0})', filterCount) : _('Filters')}
+					<span class={['icon', filtersOpen ? 'icon-[mdi--chevron-up]' : 'icon-[mdi--chevron-down]']}></span>
+				</button>
+				<button
+					type="button"
+					class="btn btn-secondary px-2.5 text-sm"
+					aria-label={_('Clear filters')}
+					title={_('Clear filters')}
+					disabled={filterCount === 0}
+					onclick={() => filters = noFilters}
+				>
+					<span class="icon icon-[mdi--filter-remove-outline] text-base"></span>
+				</button>
+			</div>
 
 			<div class="relative flex items-center gap-2 text-sm text-gray-700">
 				<label class="flex items-center gap-2">
@@ -160,7 +172,7 @@ function select(id: string)
 				{/each}
 			</div>
 
-			<div class="flex flex-wrap items-center justify-between gap-2">
+			<div class="flex flex-wrap items-center gap-2">
 				<label class="flex items-center gap-2">
 					<span class="font-semibold">{_('Language')}</span>
 					<select
@@ -174,11 +186,6 @@ function select(id: string)
 						{/each}
 					</select>
 				</label>
-				{#if filterCount > 0}
-					<button type="button" class="btn btn-secondary text-sm" onclick={() => filters = noFilters}>
-						{_('Clear filters')}
-					</button>
-				{/if}
 			</div>
 		</div>
 
