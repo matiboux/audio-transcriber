@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Snippet } from 'svelte'
 
+import InfoTooltip from './InfoTooltip.svelte'
 import ModelRating from './ModelRating.svelte'
 import { formatSize } from '~/audio/format'
 import { i18nFactory } from '~/i18n'
@@ -39,11 +40,20 @@ const statuses = {
 {#snippet statusLabel()}
 	{#if compatibility}
 		{@const status = statuses[compatibility.status]}
-		<p class={['text-xs font-semibold', status.style]}>
-			<span class={['icon icon-align', status.icon]}></span>
+		<div class={['flex items-center gap-1 text-xs font-semibold', status.style]}>
+			<span class={['icon', status.icon]}></span>
 			{_(status.label)}
-		</p>
+			{#if compatibility.notes.length > 0}
+				<InfoTooltip text={compatibility.notes.map(note => _(note)).join(' ')} align={compact ? 'left' : 'right'} />
+			{/if}
+		</div>
 	{/if}
+{/snippet}
+
+{#snippet warnings()}
+	{#each compatibility?.reasons ?? [] as reason (reason)}
+		<p class="text-xs text-amber-700">{_(reason)}</p>
+	{/each}
 {/snippet}
 
 <article
@@ -84,14 +94,16 @@ const statuses = {
 		</ul>
 		{#if compact}
 			{@render statusLabel()}
+			{@render warnings()}
 		{/if}
-		{#each compatibility?.reasons ?? [] as reason (reason)}
-			<p class="text-xs text-gray-600">{_(reason)}</p>
-		{/each}
 	</div>
 
 	{#if !compact}
-		<p class="grow text-sm text-gray-600">{_(model.description)}</p>
+		<!-- Warnings come after the description, to keep descriptions aligned between cards -->
+		<div class="flex grow flex-col gap-2">
+			<p class="text-sm text-gray-600">{_(model.description)}</p>
+			{@render warnings()}
+		</div>
 		<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
 			<ModelRating label={_('Speed')} icon="icon-[mdi--speedometer]" value={model.speed} />
 			<ModelRating label={_('Accuracy')} icon="icon-[mdi--target]" value={model.accuracy} />

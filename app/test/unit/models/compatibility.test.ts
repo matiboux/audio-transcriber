@@ -16,7 +16,7 @@ describe('assessModel', () =>
 {
 	test('prefers WebGPU on a capable computer', () =>
 	{
-		expect(assessModel(small, desktop)).toEqual({ status: 'ok', backends: [ 'webgpu', 'wasm' ], reasons: [] })
+		expect(assessModel(small, desktop)).toEqual({ status: 'ok', backends: [ 'webgpu', 'wasm' ], reasons: [], notes: [] })
 	})
 
 	test('rejects WebGPU models without a graphics adapter', () =>
@@ -42,14 +42,25 @@ describe('assessModel', () =>
 		expect(assessModel(small, phone, true).reasons).not.toContain('The download may not fit in the browser storage.')
 	})
 
+	test('keeps unknown memory as a note, not a warning', () =>
+	{
+		const { status, reasons, notes } = assessModel(small, { ...desktop, memoryGB: null })
+		expect(status).toBe('ok')
+		expect(reasons).toEqual([])
+		expect(notes).toEqual([ 'Your browser does not report memory, so this is a guess.' ])
+	})
+
 	test('only gives translatable reasons', () =>
 	{
 		const devices = [ desktop, phone, { ...phone, wasm: false }, { ...phone, memoryGB: null } ]
 		for (const device of devices)
 		{
-			for (const reason of assessModel(turbo, device).reasons.concat(assessModel(small, device).reasons))
+			for (const { reasons, notes } of [ assessModel(turbo, device), assessModel(small, device) ])
 			{
-				expect(Object.keys(i18n.localeKeys.fr)).toContain(reason)
+				for (const key of [ ...reasons, ...notes ])
+				{
+					expect(Object.keys(i18n.localeKeys.fr)).toContain(key)
+				}
 			}
 		}
 	})
