@@ -130,6 +130,8 @@ const locale = {
 	// Delete downloads
 	'Delete {0}? Using it again will download {1}.': 'Supprimer {0} ? Le réutiliser téléchargera {1}.',
 	'Delete download': 'Supprimer le téléchargement',
+	// Automatic deletion
+	'Downloads unused for {0} days are deleted.': 'Les téléchargements inutilisés depuis {0} jours sont supprimés.',
 } as const
 
 export default locale satisfies

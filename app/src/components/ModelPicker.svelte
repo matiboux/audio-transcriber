@@ -12,6 +12,7 @@ import { commonLanguages, modelFamilies, speechModels } from '~/models/catalog'
 import { assessModel } from '~/models/compatibility'
 import type { DeviceInfo } from '~/models/compatibility'
 import { refreshDevice } from '~/models/device'
+import { UNUSED_DAYS_BEFORE_DELETION } from '~/models/expiry'
 import { countFilters, filterModels, memoryRanges, noFilters } from '~/models/filters'
 import type { MemoryRange, ModelFilters } from '~/models/filters'
 import { getWeights, groupModels, sortModels } from '~/models/ranking'
@@ -289,5 +290,11 @@ function select(id: string)
 				</li>
 			{/each}
 		</ul>
+
+		{#if cachedIds.length > 0}
+			<p class="text-center text-xs text-gray-500">
+				{_('Downloads unused for {0} days are deleted.', UNUSED_DAYS_BEFORE_DELETION)}
+			</p>
+		{/if}
 	</div>
 </dialog>

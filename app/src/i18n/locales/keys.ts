@@ -128,6 +128,8 @@ export const localeKeys = [
 	// Delete downloads
 	'Delete {0}? Using it again will download {1}.',
 	'Delete download',
+	// Automatic deletion
+	'Downloads unused for {0} days are deleted.',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

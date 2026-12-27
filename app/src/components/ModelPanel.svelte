@@ -13,6 +13,7 @@ import { assessModel } from '~/models/compatibility'
 import type { DeviceInfo } from '~/models/compatibility'
 import { cachedModelIds, device, refreshDevice } from '~/models/device'
 import { defaultModelId, getSpeechModel } from '~/models/ranking'
+import { deleteUnusedModels, markModelUsed } from '~/models/expiry'
 import { selectedLanguage, selectedModelId } from '~/models/selection'
 
 let { locale }: { locale?: string | undefined } = $props()
@@ -44,6 +45,11 @@ onMount(() =>
 		activeJob.subscribe(value => job = value),
 		engine.state.subscribe(value =>
 			{
+				// Loading and transcribing count as uses, both change the status
+				if (value.modelId && value.status !== 'loading' && value.status !== engineState.status)
+				{
+					markModelUsed(value.modelId)
+				}
 				// A model that just loaded is now stored by the browser
 				if (value.status === 'ready' && engineState.status === 'loading')
 				{
@@ -52,7 +58,9 @@ onMount(() =>
 				engineState = value
 			}),
 	]
-	refreshDevice()
+	deleteUnusedModels(engine.state.get().modelId)
+		.catch(error => console.error(error))
+		.finally(refreshDevice)
 
 	return () =>
 	{
