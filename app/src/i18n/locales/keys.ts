@@ -73,7 +73,7 @@ export const localeKeys = [
 	'Load anyway',
 	'Cancel',
 	'Unload',
-	'Loading model… {0}%',
+	'Loading model…',
 	'Model ready, running on the graphics card.',
 	'Model ready, running on the processor.',
 	'The model could not be loaded: {0}',

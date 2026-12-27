@@ -75,7 +75,7 @@ const locale = {
 	'Load anyway': 'Charger quand même',
 	'Cancel': 'Annuler',
 	'Unload': 'Décharger',
-	'Loading model… {0}%': 'Chargement du modèle… {0} %',
+	'Loading model…': 'Chargement du modèle…',
 	'Model ready, running on the graphics card.': 'Modèle prêt, exécuté sur la carte graphique.',
 	'Model ready, running on the processor.': 'Modèle prêt, exécuté sur le processeur.',
 	'The model could not be loaded: {0}': 'Impossible de charger le modèle : {0}',
