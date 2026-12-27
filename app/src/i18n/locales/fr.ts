@@ -52,6 +52,17 @@ const locale = {
 	'Recordings': 'Enregistrements',
 	'Reset': 'Réinitialiser',
 	'Download': 'Télécharger',
+	// Footer
+	'Open source project': 'Projet open source',
+	'See the source code on': 'Voir le code source sur',
+	'Built with': 'Construit avec',
+	'served by': 'servi par',
+	'Made with love by': 'Créé avec amour par',
+	'and': 'et',
+	'Data privacy': 'Confidentialité des données',
+	'No data is collected or processed over the network or on any server.': 'Aucune donnée n’est collectée ni traitée sur le réseau ou sur un serveur.',
+	'All data is processed locally in your browser, and stays on your own device.': 'Toutes les données sont traitées localement dans votre navigateur et restent sur votre appareil.',
+	'This website uses no cookies and does no tracking.': 'Ce site n’utilise aucun cookie et ne fait aucun suivi.',
 } as const
 
 export default locale satisfies

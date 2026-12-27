@@ -50,6 +50,17 @@ export const localeKeys = [
 	'Recordings',
 	'Reset',
 	'Download',
+	// Footer
+	'Open source project',
+	'See the source code on',
+	'Built with',
+	'served by',
+	'Made with love by',
+	'and',
+	'Data privacy',
+	'No data is collected or processed over the network or on any server.',
+	'All data is processed locally in your browser, and stays on your own device.',
+	'This website uses no cookies and does no tracking.',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys
