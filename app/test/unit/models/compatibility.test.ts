@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { i18n } from '~/config'
-import { getSpeechModel } from '~/models/catalog'
+import { getSpeechModel } from '~/models/ranking'
 import { assessModel } from '~/models/compatibility'
 import type { DeviceInfo } from '~/models/compatibility'
 

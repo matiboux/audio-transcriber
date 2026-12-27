@@ -8,10 +8,11 @@ import { CancelledError, engine } from '~/engine/engine'
 import type { EngineState } from '~/engine/engine'
 import { activeJob } from '~/engine/job'
 import { i18nFactory } from '~/i18n'
-import { defaultModelId, getSpeechModel, resolveLanguage } from '~/models/catalog'
+import { resolveLanguage } from '~/models/catalog'
 import { assessModel } from '~/models/compatibility'
 import type { DeviceInfo } from '~/models/compatibility'
 import { cachedModelIds, device, refreshDevice } from '~/models/device'
+import { defaultModelId, getSpeechModel } from '~/models/ranking'
 import { selectedLanguage, selectedModelId } from '~/models/selection'
 
 let { locale }: { locale?: string | undefined } = $props()

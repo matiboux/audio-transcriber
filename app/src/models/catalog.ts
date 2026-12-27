@@ -204,8 +204,6 @@ export const speechModels = [
 
 export type SpeechModelId = typeof speechModels[number]['id']
 
-export const defaultModelId: SpeechModelId = 'whisper-base'
-
 /** Language to transcribe in, `null` when the model only knows one */
 export function resolveLanguage(model: SpeechModel, chosen: string, pageLocale = 'en'): string | null
 {
@@ -218,9 +216,3 @@ export function resolveLanguage(model: SpeechModel, chosen: string, pageLocale =
 }
 
 export const modelFamilies = [ ...new Set(speechModels.map(model => model.family)) ]
-
-export function getSpeechModel(id: string): typeof speechModels[number]
-{
-	return speechModels.find(model => model.id === id)
-		?? speechModels.find(model => model.id === defaultModelId)!
-}

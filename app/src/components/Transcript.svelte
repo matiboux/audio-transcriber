@@ -7,9 +7,10 @@ import { CancelledError, engine } from '~/engine/engine'
 import type { TranscriptionProgress } from '~/engine/engine'
 import { activeJob } from '~/engine/job'
 import { i18nFactory } from '~/i18n'
-import { getSpeechModel, resolveLanguage } from '~/models/catalog'
+import { resolveLanguage } from '~/models/catalog'
 import { assessModel } from '~/models/compatibility'
 import { device, refreshDevice } from '~/models/device'
+import { getSpeechModel } from '~/models/ranking'
 import { selectedLanguage, selectedModelId } from '~/models/selection'
 
 interface Props

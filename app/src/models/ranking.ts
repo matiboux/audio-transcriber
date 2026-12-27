@@ -1,0 +1,73 @@
+import { speechModels } from './catalog'
+import type { Backend, SpeechModel, Weights } from './catalog'
+
+/** Share of each criterion in the score, adding up to 1 */
+const SCORE_WEIGHTS = { accuracy: 0.5, speed: 0.25, size: 0.125, memory: 0.125 }
+
+/** The default model is the best one that needs no more than this */
+export const DEFAULT_MEMORY_BUDGET_GB = 2
+
+/** Weights a model uses on a backend, or the ones for the processor when unknown */
+export function getWeights(model: SpeechModel, backend?: Backend): Weights
+{
+	return model.backends[backend ?? 'wasm'] ?? model.backends.webgpu!
+}
+
+const smallestDownload = (model: SpeechModel) =>
+	Math.min(...Object.values(model.backends).map(({ downloadMB }) => downloadMB))
+
+const downloads = speechModels.map(smallestDownload)
+const memories = speechModels.map(model => model.memoryGB)
+
+/** 1 for the smallest value of the catalog, 0 for the largest, on a logarithmic scale */
+function lightness(value: number, values: number[])
+{
+	const min = Math.min(...values)
+	const range = Math.log(Math.max(...values) / min)
+	return range === 0 ? 1 : 1 - Math.log(value / min) / range
+}
+
+/** Overall score out of 100, independent from the device */
+export function scoreModel(model: SpeechModel): number
+{
+	return Math.round(100 * (
+		SCORE_WEIGHTS.accuracy * (model.accuracy - 1) / 4
+		+ SCORE_WEIGHTS.speed * (model.speed - 1) / 4
+		+ SCORE_WEIGHTS.size * lightness(smallestDownload(model), downloads)
+		+ SCORE_WEIGHTS.memory * lightness(model.memoryGB, memories)
+	))
+}
+
+export type SortKey = 'score' | 'speed' | 'accuracy' | 'size' | 'memory'
+
+/** Best first: highest ratings, or lightest. Ties go to the best score. */
+export function sortModels<T extends SpeechModel>(
+	models: readonly T[],
+	key: SortKey,
+	getDownloadMB: (model: T) => number = smallestDownload,
+): T[]
+{
+	const rank: Record<SortKey, (model: T) => number> = {
+		score: model => -scoreModel(model),
+		speed: model => -model.speed,
+		accuracy: model => -model.accuracy,
+		size: getDownloadMB,
+		memory: model => model.memoryGB,
+	}
+
+	return [ ...models ].sort((a, b) =>
+		rank[key](a) - rank[key](b) || scoreModel(b) - scoreModel(a),
+	)
+}
+
+// English-only models are left out, the app is used in several languages
+export const defaultModelId = sortModels(
+	speechModels.filter(model => model.languages === 'multilingual' && model.memoryGB <= DEFAULT_MEMORY_BUDGET_GB),
+	'score',
+)[0]!.id
+
+export function getSpeechModel(id: string): typeof speechModels[number]
+{
+	return speechModels.find(model => model.id === id)
+		?? speechModels.find(model => model.id === defaultModelId)!
+}

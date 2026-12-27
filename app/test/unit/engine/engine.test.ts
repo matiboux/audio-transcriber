@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest'
 
 import { CancelledError, createEngine } from '~/engine/engine'
 import type { EngineRequest, EngineResponse } from '~/engine/protocol'
-import { getSpeechModel } from '~/models/catalog'
+import { getSpeechModel } from '~/models/ranking'
 
 const tiny = getSpeechModel('whisper-tiny')
 const base = getSpeechModel('whisper-base')

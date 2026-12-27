@@ -1,6 +1,6 @@
 import { persistentAtom } from '@nanostores/persistent'
 
-import { defaultModelId } from './catalog'
+import { defaultModelId } from './ranking'
 
 export const selectedModelId = persistentAtom<string>('selectedModel', defaultModelId)
 
