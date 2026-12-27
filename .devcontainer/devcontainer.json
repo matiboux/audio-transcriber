@@ -1,9 +1,17 @@
 {
   "name": "audio-transcriber",
-  "dockerComposeFile": ["docker-compose.yml"],
-  "service": "devcontainer",
+  "image": "ghcr.io/matiboux/devbox-node-docker:26-pnpm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {
+      "moby": false
+    }
+  },
+  "workspaceMount": "type=bind,source=${localWorkspaceFolder},target=/workdir,consistency=cached",
+  "runArgs": ["--workdir=/workdir"],
   "workspaceFolder": "/workdir",
-  "shutdownAction": "stopCompose",
+  "overrideCommand": true,
+  "postCreateCommand": "git config --global --add safe.directory /workdir",
+  "shutdownAction": "stopContainer",
   "forwardPorts": [4321],
   "portsAttributes": {
     "4321": { "label": "app" }
@@ -12,7 +20,6 @@
     "vscode": {
       "extensions": [
         "astro-build.astro-vscode",
-        "mhutchie.git-graph",
         "svelte.svelte-vscode"
       ]
     }
