@@ -99,6 +99,8 @@ const locale = {
 	'Search models': 'Rechercher un modèle',
 	'Models found: {0}': 'Modèles trouvés : {0}',
 	'No model matches your search.': 'Aucun modèle ne correspond à votre recherche.',
+	// Model family filter
+	'Model family': 'Famille de modèles',
 } as const
 
 export default locale satisfies

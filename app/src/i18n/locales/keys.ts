@@ -97,6 +97,8 @@ export const localeKeys = [
 	'Search models',
 	'Models found: {0}',
 	'No model matches your search.',
+	// Model family filter
+	'Model family',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

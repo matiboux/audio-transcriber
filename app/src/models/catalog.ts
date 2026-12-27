@@ -12,6 +12,7 @@ export interface SpeechModel
 {
 	id: string
 	name: string
+	family: 'Whisper' | 'Moonshine'
 	/** Hugging Face repository of the ONNX weights */
 	repo: string
 	languages: 'multilingual' | 'english'
@@ -33,6 +34,7 @@ export const speechModels = [
 	{
 		id: 'whisper-tiny',
 		name: 'Whisper Tiny',
+		family: 'Whisper',
 		repo: 'onnx-community/whisper-tiny',
 		languages: 'multilingual',
 		backends: {
@@ -47,6 +49,7 @@ export const speechModels = [
 	{
 		id: 'whisper-base',
 		name: 'Whisper Base',
+		family: 'Whisper',
 		repo: 'onnx-community/whisper-base',
 		languages: 'multilingual',
 		backends: {
@@ -61,6 +64,7 @@ export const speechModels = [
 	{
 		id: 'whisper-small',
 		name: 'Whisper Small',
+		family: 'Whisper',
 		repo: 'onnx-community/whisper-small',
 		languages: 'multilingual',
 		backends: {
@@ -75,6 +79,7 @@ export const speechModels = [
 	{
 		id: 'whisper-large-v3-turbo',
 		name: 'Whisper Large v3 Turbo',
+		family: 'Whisper',
 		repo: 'onnx-community/whisper-large-v3-turbo',
 		languages: 'multilingual',
 		backends: {
@@ -88,6 +93,7 @@ export const speechModels = [
 	{
 		id: 'moonshine-base',
 		name: 'Moonshine Base',
+		family: 'Moonshine',
 		repo: 'onnx-community/moonshine-base-ONNX',
 		languages: 'english',
 		backends: {
@@ -103,6 +109,8 @@ export const speechModels = [
 export type SpeechModelId = typeof speechModels[number]['id']
 
 export const defaultModelId: SpeechModelId = 'whisper-base'
+
+export const modelFamilies = [ ...new Set(speechModels.map(model => model.family)) ]
 
 export function getSpeechModel(id: string): typeof speechModels[number]
 {
