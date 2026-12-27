@@ -166,7 +166,7 @@ async function openPicker()
 	<p class="text-xs text-gray-500">
 		{_('The model is downloaded once from Hugging Face. Your audio never leaves your device.')}
 		{#if deviceInfo?.freeStorageMB != null}
-			{_('Free browser storage: {0}.', formatSize(deviceInfo.freeStorageMB * 1e6))}
+			{_('Free space for models: {0}.', formatSize(deviceInfo.freeStorageMB * 1e6))}
 		{/if}
 	</p>
 </section>

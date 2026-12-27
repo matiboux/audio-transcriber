@@ -34,12 +34,12 @@ describe('assessModel', () =>
 		const { status, reasons } = assessModel(small, phone)
 		expect(status).toBe('warning')
 		expect(reasons).toContain('Probably too large for a phone or tablet.')
-		expect(reasons).toContain('The download may not fit in the browser storage.')
+		expect(reasons).toContain('There may not be enough free space to download it.')
 	})
 
 	test('ignores storage for downloaded models', () =>
 	{
-		expect(assessModel(small, phone, true).reasons).not.toContain('The download may not fit in the browser storage.')
+		expect(assessModel(small, phone, true).reasons).not.toContain('There may not be enough free space to download it.')
 	})
 
 	test('keeps unknown memory as a note, not a warning', () =>
@@ -47,7 +47,7 @@ describe('assessModel', () =>
 		const { status, reasons, notes } = assessModel(small, { ...desktop, memoryGB: null })
 		expect(status).toBe('ok')
 		expect(reasons).toEqual([])
-		expect(notes).toEqual([ 'Device memory unknown, not checked.' ])
+		expect(notes).toEqual([ 'Device RAM unknown: compatibility is estimated without it.' ])
 	})
 
 	test('only gives translatable reasons', () =>
