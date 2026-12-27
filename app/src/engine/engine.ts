@@ -48,6 +48,8 @@ export function createEngine(spawn: () => EngineWorker = createWorker)
 	let abort: ((error: Error) => void) | null = null
 	// Incremented on unload, to stop a load from trying its next backend
 	let generation = 0
+	// Resolves once the worker is done with the last transcription, even a cancelled one
+	let settled: Promise<unknown> = Promise.resolve()
 
 	/** Sends a request and waits for the response that completes it */
 	function request(
@@ -62,7 +64,11 @@ export function createEngine(spawn: () => EngineWorker = createWorker)
 				abort = reject
 				worker!.onmessage = ({ data }: MessageEvent<EngineResponse>) =>
 				{
-					if (data.type === 'error')
+					if (data.type === 'cancelled')
+					{
+						reject(new CancelledError())
+					}
+					else if (data.type === 'error')
 					{
 						reject(new Error(data.message))
 					}
@@ -164,30 +170,56 @@ export function createEngine(spawn: () => EngineWorker = createWorker)
 			throw new Error('The model is not ready')
 		}
 
+		const current = generation
+		const ready = () =>
+		{
+			// Unloading already reset the state
+			if (current === generation)
+			{
+				state.set({ ...state.get(), status: 'ready' })
+			}
+		}
+
 		state.set({ ...state.get(), status: 'transcribing' })
+		const response = request(
+			{ type: 'transcribe', audio, language, options },
+			'done',
+			update => update.type === 'partial' && onProgress(update),
+			[ audio.buffer as ArrayBuffer ],
+		)
+		settled = response.then(ready, error =>
+			{
+				if (error instanceof CancelledError)
+				{
+					ready()
+				}
+				// The model may be left in a broken state, start over next time
+				else
+				{
+					unload()
+				}
+			})
+
 		try
 		{
-			const response = await request(
-				{ type: 'transcribe', audio, language, options },
-				'done',
-				update => update.type === 'partial' && onProgress(update),
-				[ audio.buffer as ArrayBuffer ],
-			)
-			state.set({ ...state.get(), status: 'ready' })
-			return (response as { text: string }).text
+			return (await response as { text: string }).text
 		}
-		catch (error)
+		finally
 		{
-			// The model may be left in a broken state, start over next time
-			if (!(error instanceof CancelledError))
-			{
-				unload()
-			}
-			throw error
+			await settled
 		}
 	}
 
-	return { state, load, unload, transcribe }
+	/** Asks the worker to give up, the model stays loaded */
+	function cancelTranscription()
+	{
+		if (state.get().status === 'transcribing')
+		{
+			worker?.postMessage({ type: 'cancel' } satisfies EngineRequest)
+		}
+	}
+
+	return { state, load, unload, transcribe, cancelTranscription, settled: () => settled }
 }
 
 export const engine = createEngine()

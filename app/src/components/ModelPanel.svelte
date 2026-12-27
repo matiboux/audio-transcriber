@@ -2,6 +2,7 @@
 import { onMount } from 'svelte'
 
 import DownloadButton from './DownloadButton.svelte'
+import LoadingProgress from './LoadingProgress.svelte'
 import ModelCard from './ModelCard.svelte'
 import ModelPicker from './ModelPicker.svelte'
 import { formatSize } from '~/audio/format'
@@ -24,9 +25,11 @@ interface Props
 	locale?: string | undefined
 	/** Set when a recording is ready to be transcribed */
 	onTranscribe?: (() => void) | undefined
+	/** Stops the transcription in progress */
+	onCancel: () => void
 }
 
-let { locale, onTranscribe }: Props = $props()
+let { locale, onTranscribe, onCancel }: Props = $props()
 
 const _ = $derived(i18nFactory(locale))
 
@@ -48,6 +51,11 @@ const model = $derived(getSpeechModel(modelId))
 const cached = $derived(cachedIds.includes(model.id))
 // Loading it now would fetch the same files twice
 const downloading = $derived(download?.modelId === model.id && download.error === null)
+const loadedOn = $derived(
+	engineState.modelId === model.id && (engineState.status === 'ready' || engineState.status === 'transcribing')
+		? engineState.backend
+		: null,
+)
 const canDiarize = $derived('diarization' in model && !!model.diarization)
 const compatibility = $derived(deviceInfo ? assessModel(model, deviceInfo, cached) : undefined)
 
@@ -128,7 +136,7 @@ async function openPicker()
 
 <section class="flex flex-col gap-2" aria-label={_('Transcription model')}>
 	<h2 class="text-sm font-semibold text-gray-700">{_('Transcription model')}</h2>
-	<ModelCard {model} {locale} {compatibility} {cached} compact>
+	<ModelCard {model} {locale} {compatibility} {cached} {loadedOn} compact>
 		{#snippet actions()}
 			<div class="flex flex-wrap gap-2">
 				{#if onTranscribe}
@@ -145,19 +153,23 @@ async function openPicker()
 				{#if !cached && engineState.status === 'idle'}
 					<DownloadButton {locale} {model} backends={compatibility?.backends ?? []} />
 				{/if}
-				{#if engineState.status === 'idle'}
-					{#if !onTranscribe}
-						<button
-							type="button"
-							class="btn btn-primary"
-							disabled={downloading || !compatibility || compatibility.status === 'unsupported'}
-							onclick={load}
-						>
+				{#if job !== null}
+					<button type="button" class="btn btn-secondary" onclick={onCancel}>{_('Cancel')}</button>
+				{:else if engineState.status === 'idle'}
+					<button
+						type="button"
+						class={['btn', onTranscribe ? 'btn-secondary' : 'btn-primary']}
+						disabled={downloading || !compatibility || compatibility.status === 'unsupported'}
+						onclick={load}
+					>
+						{#if onTranscribe}
+							{_('Load')}
+						{:else}
 							{compatibility?.status === 'warning' ? _('Load anyway') : _('Load model')}
-						</button>
-					{/if}
+						{/if}
+					</button>
 				{:else}
-					<button type="button" class="btn btn-secondary" disabled={job !== null} onclick={() => engine.unload()}>
+					<button type="button" class="btn btn-secondary" onclick={() => engine.unload()}>
 						{engineState.status === 'loading' ? _('Cancel') : _('Unload')}
 					</button>
 				{/if}
@@ -169,35 +181,12 @@ async function openPicker()
 		{/snippet}
 	</ModelCard>
 
-	<div aria-live="polite" class="text-sm">
+	<div aria-live="polite" class="text-sm [&:not(:has(*))]:-mt-2">
 		{#if engineState.status === 'loading'}
-			{@const percent = Math.round(engineState.progress * 100)}
-			<div class="flex flex-col gap-2 rounded-lg bg-blue-50 p-3 text-blue-900">
-				<p class="flex items-center justify-between gap-2">
-					<span class="flex items-center gap-2">
-						<span class="icon icon-[mdi--loading] animate-spin"></span>
-						{_('Loading model…')}
-					</span>
-					<span class="font-semibold tabular-nums">{percent}%</span>
-				</p>
-				<div
-					class="h-2 overflow-hidden rounded-full bg-blue-200"
-					role="progressbar"
-					aria-label={_('Loading model…')}
-					aria-valuemin="0"
-					aria-valuemax="100"
-					aria-valuenow={percent}
-				>
-					<div class="h-full rounded-full bg-blue-600 transition-[width] duration-300" style={`width: ${percent}%`}></div>
-				</div>
-			</div>
-		{:else if engineState.status !== 'idle'}
-			<p class="text-green-700">
-				<span class="icon icon-[mdi--check-circle] icon-align"></span>
-				{engineState.backend === 'webgpu'
-					? _('Model ready, running on the graphics card.')
-					: _('Model ready, running on the processor.')}
-			</p>
+			<!-- A transcription shows the progress itself -->
+			{#if job === null}
+				<LoadingProgress {locale} progress={engineState.progress} />
+			{/if}
 		{/if}
 		{#if download?.error && download.modelId === model.id}
 			<p class="rounded-lg bg-red-50 p-3 text-red-700">{_('The download failed: {0}', download.error)}</p>

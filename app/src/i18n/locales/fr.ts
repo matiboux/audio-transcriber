@@ -171,6 +171,9 @@ const locale = {
 	'Clean': 'Épuré',
 	'Clean removes hesitations and repetitions.': 'Épuré retire les hésitations et les répétitions.',
 	'Timestamps': 'Horodatage',
+	// Loaded indicator
+	// Load beside transcribe
+	'Load': 'Charger',
 } as const
 
 export default locale satisfies

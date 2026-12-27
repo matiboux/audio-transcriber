@@ -5,7 +5,7 @@ import InfoTooltip from './InfoTooltip.svelte'
 import ModelRating from './ModelRating.svelte'
 import { formatSize } from '~/audio/format'
 import { i18nFactory } from '~/i18n'
-import type { SpeechModel } from '~/models/catalog'
+import type { Backend, SpeechModel } from '~/models/catalog'
 import type { Compatibility } from '~/models/compatibility'
 import { getWeights, scoreModel } from '~/models/ranking'
 
@@ -20,14 +20,17 @@ interface Props
 	compatibility?: Compatibility | undefined
 	/** Whether the weights are already stored by the browser */
 	cached?: boolean
+	/** Set when the model is in memory, ready to run */
+	loadedOn?: Backend | null
 	actions?: Snippet
 }
 
-let { model, locale, selected = false, compact = false, compatibility, cached = false, actions }: Props = $props()
+let { model, locale, selected = false, compact = false, compatibility, cached = false, loadedOn = null, actions }: Props = $props()
 
 const _ = $derived(i18nFactory(locale))
 
-const weights = $derived(getWeights(model, compatibility?.backends[0]))
+const weights = $derived(getWeights(model, loadedOn ?? compatibility?.backends[0]))
+const size = $derived(formatSize(weights.downloadMB * 1e6))
 const score = $derived(`${_('Score')}: ${scoreModel(model)}/100`)
 
 const statuses = {
@@ -44,7 +47,7 @@ const statuses = {
 			<span class={['icon', status.icon]}></span>
 			{_(status.label)}
 			{#if compatibility.notes.length > 0}
-				<InfoTooltip text={compatibility.notes.map(note => _(note)).join(' ')} />
+				<InfoTooltip text={compatibility.notes.map(note => _(note)).join(' ')} align={compact ? 'left' : 'right'} />
 			{/if}
 		</div>
 	{/if}
@@ -68,21 +71,35 @@ const statuses = {
 			<h3 class="font-semibold text-gray-900">{model.name}</h3>
 			{@render statusLabel()}
 		</div>
-		<ul class="flex flex-wrap gap-1.5 text-xs text-gray-700">
+		<ul class="flex flex-wrap gap-1.5 text-xs text-gray-700 [&_li_.icon]:text-[1.1em]">
 			<li class="rounded-full bg-gray-100 px-2 py-1">
 				<span class="icon icon-[mdi--translate] icon-align"></span>
 				{model.languages === 'english' ? _('English only') : _('Multilingual')}
 			</li>
-			<li
-				class={['rounded-full px-2 py-1', cached ? 'bg-green-100 font-semibold text-green-800' : 'bg-gray-100']}
-				title={cached ? _('Downloaded') : _('{0} download', formatSize(weights.downloadMB * 1e6))}
-			>
-				<span class={['icon icon-align', cached ? 'icon-[mdi--check-circle]' : 'icon-[mdi--download]']}></span>
-				{#if cached}
-					<span class="sr-only">{_('Downloaded')}</span>
-				{/if}
-				{formatSize(weights.downloadMB * 1e6)}
-			</li>
+			{#if loadedOn}
+				<li class="rounded-full bg-green-700 font-semibold text-white">
+					<InfoTooltip
+						class="px-2 py-1"
+						text={loadedOn === 'webgpu'
+							? _('Model ready, running on the graphics card.')
+							: _('Model ready, running on the processor.')}
+					>
+						<span class="icon icon-[mdi--lightning-bolt]"></span>
+						{size} {loadedOn === 'webgpu' ? 'GPU' : 'CPU'}
+					</InfoTooltip>
+				</li>
+			{:else}
+				<li
+					class={['rounded-full px-2 py-1', cached ? 'bg-green-100 font-semibold text-green-800' : 'bg-gray-100']}
+					title={cached ? _('Downloaded') : _('{0} download', size)}
+				>
+					<span class={['icon icon-align', cached ? 'icon-[mdi--check-circle]' : 'icon-[mdi--download]']}></span>
+					{#if cached}
+						<span class="sr-only">{_('Downloaded')}</span>
+					{/if}
+					{size}
+				</li>
+			{/if}
 			<li class="rounded-full bg-gray-100 px-2 py-1">
 				<span class="icon icon-[mdi--memory] icon-align"></span>
 				{_('~{0} GB RAM', model.memoryGB)}

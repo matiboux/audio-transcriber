@@ -169,6 +169,9 @@ export const localeKeys = [
 	'Clean',
 	'Clean removes hesitations and repetitions.',
 	'Timestamps',
+	// Loaded indicator
+	// Load beside transcribe
+	'Load',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys
