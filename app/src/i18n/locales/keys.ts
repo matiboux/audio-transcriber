@@ -121,6 +121,8 @@ export const localeKeys = [
 	'Clear filters',
 	// Downloaded models
 	'Downloaded only',
+	// Model grouping
+	'Selected and downloaded first',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

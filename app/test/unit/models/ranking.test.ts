@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { speechModels } from '~/models/catalog'
-import { defaultModelId, getSpeechModel, scoreModel, sortModels } from '~/models/ranking'
+import { defaultModelId, getSpeechModel, groupModels, scoreModel, sortModels } from '~/models/ranking'
 
 const ids = (models: { id: string }[]) => models.map(({ id }) => id)
 
@@ -37,6 +37,20 @@ describe('sortModels', () =>
 		const before = ids([ ...speechModels ])
 		sortModels(speechModels, 'score')
 		expect(ids([ ...speechModels ])).toEqual(before)
+	})
+})
+
+describe('groupModels', () =>
+{
+	test('puts the selected then the downloaded models first, in the sorted order', () =>
+	{
+		const sorted = sortModels(speechModels, 'score')
+		const downloaded = [ 'whisper-tiny', 'moonshine-base', 'whisper-base' ]
+		const grouped = ids(groupModels(sorted, 'whisper-tiny', downloaded))
+
+		expect(grouped[0]).toBe('whisper-tiny')
+		expect(grouped.slice(1, 3)).toEqual(ids(sorted).filter(id => id === 'moonshine-base' || id === 'whisper-base'))
+		expect(grouped.slice(3)).toEqual(ids(sorted).filter(id => !downloaded.includes(id)))
 	})
 })
 

@@ -61,6 +61,18 @@ export function sortModels<T extends SpeechModel>(
 	)
 }
 
+/** Moves the selected model first, then the downloaded ones, otherwise keeping the order */
+export function groupModels<T extends SpeechModel>(
+	models: readonly T[],
+	selectedId: string,
+	downloadedIds: readonly string[],
+): T[]
+{
+	const group = ({ id }: T) => id === selectedId ? 0 : downloadedIds.includes(id) ? 1 : 2
+
+	return [ ...models ].sort((a, b) => group(a) - group(b))
+}
+
 // English-only models are left out, the app is used in several languages
 export const defaultModelId = sortModels(
 	speechModels.filter(model => model.languages === 'multilingual' && model.memoryGB <= DEFAULT_MEMORY_BUDGET_GB),

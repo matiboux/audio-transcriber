@@ -9,10 +9,10 @@ import { assessModel } from '~/models/compatibility'
 import type { DeviceInfo } from '~/models/compatibility'
 import { countFilters, filterModels, memoryRanges, noFilters } from '~/models/filters'
 import type { MemoryRange, ModelFilters } from '~/models/filters'
-import { getWeights, sortModels } from '~/models/ranking'
+import { getWeights, groupModels, sortModels } from '~/models/ranking'
 import type { SortKey } from '~/models/ranking'
 import { searchItems } from '~/models/search'
-import { modelFilters, modelSort } from '~/models/selection'
+import { groupDownloaded, modelFilters, modelSort } from '~/models/selection'
 
 interface Props
 {
@@ -35,6 +35,7 @@ let query = $state('')
 let filters = $state.raw<ModelFilters>(noFilters)
 let filtersOpen = $state(false)
 let sortKey = $state<SortKey>('score')
+let grouped = $state(true)
 let dialog: HTMLDialogElement
 let searchInput: HTMLInputElement
 
@@ -43,6 +44,7 @@ onMount(() =>
 	const unsubscribers = [
 		modelFilters.subscribe(value => filters = value),
 		modelSort.subscribe(value => sortKey = value),
+		groupDownloaded.subscribe(value => grouped = value),
 	]
 	return () => unsubscribers.forEach(unsubscribe => unsubscribe())
 })
@@ -65,9 +67,10 @@ const matches = $derived(searchItems(filterModels(speechModels, filters, cachedI
 	cachedIds.includes(model.id) ? _('Downloaded') : '',
 ].join(' ')))
 // Sorts by the download shown on the cards, which depends on the device
-const results = $derived(sortModels(matches, sortKey, model =>
+const sorted = $derived(sortModels(matches, sortKey, model =>
 	getWeights(model, device ? assessModel(model, device).backends[0] : undefined).downloadMB,
 ))
+const results = $derived(grouped ? groupModels(sorted, selectedId, cachedIds) : sorted)
 
 export function open()
 {
@@ -153,6 +156,16 @@ function select(id: string)
 				<InfoTooltip text={_('The score combines accuracy (50%), speed (25%), download size and RAM (12.5% each).')} />
 			</div>
 		</div>
+
+		<label class="flex items-center gap-2 self-end text-sm text-gray-700">
+			<input
+				type="checkbox"
+				class="h-4 w-4 accent-blue-600"
+				checked={grouped}
+				onchange={event => groupDownloaded.set(event.currentTarget.checked)}
+			/>
+			{_('Selected and downloaded first')}
+		</label>
 
 		<div id="model-filters" class={['flex-col gap-3 rounded-lg bg-gray-50 p-3 text-sm text-gray-700', filtersOpen ? 'flex' : 'hidden']}>
 			{#if cachedIds.length > 0}

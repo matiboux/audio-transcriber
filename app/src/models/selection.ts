@@ -16,3 +16,9 @@ export const modelFilters = persistentAtom<ModelFilters>('modelFilters', noFilte
 })
 
 export const modelSort = persistentAtom<SortKey>('modelSort', 'score')
+
+/** Whether the selected and downloaded models are listed before the others */
+export const groupDownloaded = persistentAtom<boolean>('modelGroupDownloaded', true, {
+	encode: String,
+	decode: stored => stored !== 'false',
+})

@@ -123,6 +123,8 @@ const locale = {
 	'Clear filters': 'Effacer les filtres',
 	// Downloaded models
 	'Downloaded only': 'Téléchargés uniquement',
+	// Model grouping
+	'Selected and downloaded first': 'Sélectionné et téléchargés d’abord',
 } as const
 
 export default locale satisfies
