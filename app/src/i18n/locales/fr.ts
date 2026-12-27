@@ -13,7 +13,7 @@ const locale = {
 	'Most accurate, for powerful computers with a graphics card.': 'Le plus précis, pour les ordinateurs puissants avec une carte graphique.',
 	'Small and quick, English speech only.': 'Petit et rapide, pour l’anglais uniquement.',
 	// Model picker
-	'English only': 'Anglais uniquement',
+	'English only': 'Anglais',
 	'Multilingual': 'Multilingue',
 	'{0} download': '{0} à télécharger',
 	'~{0} GB RAM': '~{0} GB RAM',
