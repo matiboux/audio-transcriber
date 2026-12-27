@@ -177,7 +177,7 @@ function download()
 	{/if}
 
 	{#if text}
-		<p class="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-gray-900">{text}</p>
+		<p class="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-lg bg-gray-100 p-3 text-gray-900">{text}</p>
 		<div class="flex gap-2">
 			<button type="button" class="btn btn-secondary text-sm" onclick={copy}>
 				<span class="icon icon-[mdi--content-copy]"></span>
