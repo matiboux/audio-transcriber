@@ -147,6 +147,8 @@ const locale = {
 	'The microphone is unavailable. Check that no other app is using it and that your system allows the browser to use it.': 'Le microphone est indisponible. Vérifiez qu’aucune autre application ne l’utilise et que votre système autorise le navigateur à l’utiliser.',
 	// Silent microphone
 	'No sound from the microphone “{0}”. Check that it is not muted, or pick another one.': 'Aucun son du microphone « {0} ». Vérifiez qu’il n’est pas coupé, ou choisissez-en un autre.',
+	// Microphone picker
+	'Default microphone': 'Microphone par défaut',
 } as const
 
 export default locale satisfies

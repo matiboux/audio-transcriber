@@ -65,7 +65,28 @@ function stopTracks(streams: MediaStream[])
 	}
 }
 
-async function openStreams(source: SourceType)
+/** Falls back to the default device when the chosen one is gone */
+async function openMicrophone(deviceId: string)
+{
+	const { mediaDevices } = navigator
+	if (deviceId)
+	{
+		try
+		{
+			return await mediaDevices.getUserMedia({ audio: { deviceId: { exact: deviceId } } })
+		}
+		catch (error)
+		{
+			if (microphoneErrorCode(error) !== 'microphone-missing')
+			{
+				throw error
+			}
+		}
+	}
+	return mediaDevices.getUserMedia({ audio: true })
+}
+
+async function openStreams(source: SourceType, deviceId: string)
 {
 	const streams: Partial<Record<'microphone' | 'speakers', MediaStream>> = {}
 
@@ -75,7 +96,7 @@ async function openStreams(source: SourceType)
 		{
 			try
 			{
-				streams.microphone = await navigator.mediaDevices.getUserMedia({ audio: true })
+				streams.microphone = await openMicrophone(deviceId)
 			}
 			catch (error)
 			{
@@ -115,6 +136,7 @@ export async function startCapture(
 	source: SourceType,
 	keepIndividual: boolean,
 	onSourceEnded: () => void,
+	microphoneId = '',
 ): Promise<CaptureSession>
 {
 	if (!globalThis.navigator?.mediaDevices || !globalThis.MediaRecorder)
@@ -122,7 +144,7 @@ export async function startCapture(
 		throw new CaptureError('unsupported')
 	}
 
-	const streams = await openStreams(source)
+	const streams = await openStreams(source, microphoneId)
 	try
 	{
 		return await record(streams, source, keepIndividual, onSourceEnded)

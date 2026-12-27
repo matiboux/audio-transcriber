@@ -46,8 +46,11 @@ const recordingLabels: Record<RecordingKind, string> = {
 }
 
 const selectedSource = persistentAtom<SourceType>('selectedSource', 'both')
+const selectedMicrophone = persistentAtom<string>('selectedMicrophone', '')
 
 let source = $state<SourceType>('both')
+let microphoneId = $state('')
+let microphones = $state.raw<MediaDeviceInfo[]>([])
 let keepIndividual = $state(false)
 let screenSupport = $state<ScreenAudioSupport>('available')
 // Lets the user check whether an update added the missing support
@@ -83,6 +86,7 @@ onMount(() =>
 	// Read the stored preferences after hydration, the server only knows the defaults
 	const unsubscribers = [
 		selectedSource.subscribe(value => source = value),
+		selectedMicrophone.subscribe(value => microphoneId = value),
 		transcriptionEnabled.subscribe(value => transcription = value),
 		selectedModelId.subscribe(value => modelId = value),
 		activeJob.subscribe(value => job = value),
@@ -93,15 +97,26 @@ onMount(() =>
 		.catch(error => console.error(error))
 		.finally(refreshDevice)
 
+	listMicrophones()
+	navigator.mediaDevices?.addEventListener('devicechange', listMicrophones)
+
 	return () =>
 	{
 		destroyed = true
+		navigator.mediaDevices?.removeEventListener('devicechange', listMicrophones)
 		unsubscribers.forEach(unsubscribe => unsubscribe())
 		cancelAnimationFrame(frame)
 		session?.stop()
 		clearRecordings()
 	}
 })
+
+// Browsers only name the devices once microphone access was granted
+async function listMicrophones()
+{
+	const devices = await navigator.mediaDevices?.enumerateDevices().catch(() => []) ?? []
+	microphones = devices.filter(device => device.kind === 'audioinput' && device.deviceId && device.label)
+}
 
 function clearRecordings()
 {
@@ -135,7 +150,7 @@ async function start()
 
 	try
 	{
-		const started = await startCapture(requested, keepIndividual, stop)
+		const started = await startCapture(requested, keepIndividual, stop, microphoneId)
 		if (destroyed)
 		{
 			await started.stop()
@@ -164,6 +179,7 @@ async function start()
 	}
 
 	phase = 'recording'
+	listMicrophones()
 	const startedAt = performance.now()
 	const update = () =>
 	{
@@ -301,6 +317,23 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 					{_('This browser cannot share the screen.')}
 				{/if}
 			</p>
+		{/if}
+
+		{#if activeSource !== 'speakers' && microphones.length > 0}
+			<label class="flex items-center gap-2 text-sm text-gray-700">
+				{_('Microphone')}
+				<select
+					class="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-2 py-1"
+					disabled={busy}
+					value={microphones.some(device => device.deviceId === microphoneId) ? microphoneId : ''}
+					onchange={event => selectedMicrophone.set(event.currentTarget.value)}
+				>
+					<option value="">{_('Default microphone')}</option>
+					{#each microphones as device (device.deviceId)}
+						<option value={device.deviceId}>{device.label}</option>
+					{/each}
+				</select>
+			</label>
 		{/if}
 
 		{#if activeSource === 'both'}
