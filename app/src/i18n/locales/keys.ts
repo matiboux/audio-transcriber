@@ -14,7 +14,7 @@ export const localeKeys = [
 	'English only',
 	'Multilingual',
 	'{0} download',
-	'~{0} GB memory',
+	'~{0} GB RAM',
 	'Speed',
 	'Accuracy',
 	'Choose a model',

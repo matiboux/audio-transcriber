@@ -16,7 +16,7 @@ const locale = {
 	'English only': 'Anglais uniquement',
 	'Multilingual': 'Multilingue',
 	'{0} download': '{0} à télécharger',
-	'~{0} GB memory': '~{0} Go de mémoire',
+	'~{0} GB RAM': '~{0} GB RAM',
 	'Speed': 'Vitesse',
 	'Accuracy': 'Précision',
 	'Choose a model': 'Choisir un modèle',

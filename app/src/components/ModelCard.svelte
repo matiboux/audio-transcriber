@@ -65,18 +65,21 @@ const statuses = {
 				<span class="icon icon-[mdi--translate] icon-align"></span>
 				{model.languages === 'english' ? _('English only') : _('Multilingual')}
 			</li>
-			<li class="rounded-full bg-gray-100 px-2 py-1">
+			<li
+				class="rounded-full bg-gray-100 px-2 py-1"
+				title={cached ? undefined : _('{0} download', formatSize(weights.downloadMB * 1e6))}
+			>
 				{#if cached}
 					<span class="icon icon-[mdi--check] icon-align"></span>
 					{_('Downloaded')}
 				{:else}
 					<span class="icon icon-[mdi--download] icon-align"></span>
-					{_('{0} download', formatSize(weights.downloadMB * 1e6))}
+					{formatSize(weights.downloadMB * 1e6)}
 				{/if}
 			</li>
 			<li class="rounded-full bg-gray-100 px-2 py-1">
 				<span class="icon icon-[mdi--memory] icon-align"></span>
-				{_('~{0} GB memory', model.memoryGB)}
+				{_('~{0} GB RAM', model.memoryGB)}
 			</li>
 		</ul>
 		{#if compact}
