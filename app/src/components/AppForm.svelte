@@ -449,6 +449,7 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 	<ModelPanel
 		{locale}
 		onTranscribe={mainRecording ? () => transcript?.transcribe() : undefined}
+		onCancel={() => transcript?.cancel()}
 	/>
 
 	{#if mainRecording}

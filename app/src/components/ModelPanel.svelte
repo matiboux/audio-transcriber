@@ -24,9 +24,11 @@ interface Props
 	locale?: string | undefined
 	/** Set when a recording is ready to be transcribed */
 	onTranscribe?: (() => void) | undefined
+	/** Stops the transcription in progress */
+	onCancel: () => void
 }
 
-let { locale, onTranscribe }: Props = $props()
+let { locale, onTranscribe, onCancel }: Props = $props()
 
 const _ = $derived(i18nFactory(locale))
 
@@ -145,7 +147,9 @@ async function openPicker()
 				{#if !cached && engineState.status === 'idle'}
 					<DownloadButton {locale} {model} backends={compatibility?.backends ?? []} />
 				{/if}
-				{#if engineState.status === 'idle'}
+				{#if job !== null}
+					<button type="button" class="btn btn-secondary" onclick={onCancel}>{_('Cancel')}</button>
+				{:else if engineState.status === 'idle'}
 					{#if !onTranscribe}
 						<button
 							type="button"
@@ -157,7 +161,7 @@ async function openPicker()
 						</button>
 					{/if}
 				{:else}
-					<button type="button" class="btn btn-secondary" disabled={job !== null} onclick={() => engine.unload()}>
+					<button type="button" class="btn btn-secondary" onclick={() => engine.unload()}>
 						{engineState.status === 'loading' ? _('Cancel') : _('Unload')}
 					</button>
 				{/if}

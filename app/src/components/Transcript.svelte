@@ -46,7 +46,7 @@ onMount(() =>
 	}
 })
 
-function cancel()
+export function cancel()
 {
 	cancelled = true
 	activeJob.set(null)
