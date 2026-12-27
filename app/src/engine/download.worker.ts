@@ -1,7 +1,7 @@
 // Downloads one model. The page terminates the worker to cancel.
 import { ModelRegistry } from '@huggingface/transformers'
 
-import { cacheModelFiles } from '~/models/cache'
+import { cacheModelFiles, weightFiles } from '~/models/cache'
 import type { DownloadRequest, DownloadResponse } from './protocol'
 
 function send(response: DownloadResponse)
@@ -18,10 +18,11 @@ self.onmessage = async ({ data }: MessageEvent<DownloadRequest>) =>
 			device: backend,
 			dtype: { ...dtype },
 		})
-		const files = new Set([ ...listed, ...dataFiles.map(file => `onnx/${file}`) ])
+		// The library lists full precision encoders whatever is asked, so the weights are named here
+		const files = [ ...listed.filter(file => !file.startsWith('onnx/')), ...weightFiles({ dtype, dataFiles }) ]
 
 		let loaded = 0
-		await cacheModelFiles(repo, [ ...files ], bytes =>
+		await cacheModelFiles(repo, files, bytes =>
 		{
 			loaded += bytes
 			send({ type: 'progress', loaded })

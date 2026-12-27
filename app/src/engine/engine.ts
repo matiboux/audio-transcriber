@@ -114,9 +114,11 @@ export function createEngine(spawn: () => EngineWorker = createWorker)
 					'ready',
 					response =>
 					{
-						if (response.type === 'progress' && response.total > 0)
+						if (response.type === 'progress')
 						{
-							state.set({ ...state.get(), progress: response.loaded / response.total })
+							// The library total counts files it lists but never reads
+							const progress = Math.min(1, response.loaded / (weights.downloadMB * 1e6))
+							state.set({ ...state.get(), progress })
 						}
 					},
 				)

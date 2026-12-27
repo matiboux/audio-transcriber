@@ -16,7 +16,7 @@ export type EngineRequest =
 	| { type: 'cancel' }
 
 export type EngineResponse =
-	| { type: 'progress', loaded: number, total: number }
+	| { type: 'progress', loaded: number }
 	| { type: 'ready' }
 	| { type: 'partial', text: string, done: number, total: number }
 	| { type: 'done', text: string }

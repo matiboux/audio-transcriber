@@ -1,4 +1,4 @@
-import { deleteModelFiles, hasModelFiles } from './cache'
+import { deleteModelFiles, deleteUnusedWeights, hasModelFiles } from './cache'
 import { speechModels } from './catalog'
 import { modelLastUsed } from './selection'
 
@@ -19,7 +19,12 @@ export async function deleteUnusedModels(keptId: string | null = null, now = Dat
 {
 	for (const model of speechModels)
 	{
-		if (model.id === keptId || !await hasModelFiles(model))
+		if (!await hasModelFiles(model))
+		{
+			continue
+		}
+		await deleteUnusedWeights(model)
+		if (model.id === keptId)
 		{
 			continue
 		}

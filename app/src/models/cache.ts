@@ -1,9 +1,18 @@
-import type { Dtype, SpeechModel } from './catalog'
+import type { Dtype, SpeechModel, Weights } from './catalog'
 
 const suffixes: Record<Dtype, string> = { fp32: '', q4: '_q4', q8: '_quantized' }
 
 /** Cache filled by Transformers.js, read directly to avoid loading the library */
 const CACHE_NAME = 'transformers-cache'
+
+/** Weight files a backend needs, as paths in the repository */
+export function weightFiles({ dtype, dataFiles = [] }: Pick<Weights, 'dtype' | 'dataFiles'>): string[]
+{
+	return Object.entries(dtype)
+		.map(([ name, type ]) => `${name}${suffixes[type]}.onnx`)
+		.concat(dataFiles)
+		.map(file => `onnx/${file}`)
+}
 
 /** Stored files of a model, whatever the backend */
 async function modelRequests(model: SpeechModel)
@@ -20,14 +29,8 @@ export async function isModelCached(model: SpeechModel): Promise<boolean>
 {
 	const urls = (await modelRequests(model)).requests.map(request => request.url)
 
-	const isStored = (file: string) =>
-		urls.some(url => url.endsWith(`/onnx/${file}`))
-
-	return Object.values(model.backends).some(({ dtype, dataFiles = [] }) =>
-		Object.entries(dtype)
-			.map(([ name, type ]) => `${name}${suffixes[type]}.onnx`)
-			.concat(dataFiles)
-			.every(isStored),
+	return Object.values(model.backends).some(weights =>
+		weightFiles(weights).every(file => urls.some(url => url.endsWith(`/${file}`))),
 	)
 }
 
@@ -41,6 +44,16 @@ export async function deleteModelFiles(model: SpeechModel): Promise<void>
 {
 	const { cache, requests } = await modelRequests(model)
 	await Promise.all(requests.map(request => cache!.delete(request)))
+}
+
+/** Deletes the stored weights that no backend uses, which earlier downloads fetched by mistake */
+export async function deleteUnusedWeights(model: SpeechModel): Promise<void>
+{
+	const { cache, requests } = await modelRequests(model)
+	const used = Object.values(model.backends).flatMap(weightFiles)
+	await Promise.all(requests
+		.filter(({ url }) => url.includes('/onnx/') && !used.some(file => url.endsWith(`/${file}`)))
+		.map(request => cache!.delete(request)))
 }
 
 /**
