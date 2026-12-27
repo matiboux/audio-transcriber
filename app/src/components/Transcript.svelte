@@ -7,7 +7,7 @@ import { CancelledError, engine } from '~/engine/engine'
 import type { TranscriptionProgress } from '~/engine/engine'
 import { activeJob } from '~/engine/job'
 import { i18nFactory } from '~/i18n'
-import { getSpeechModel } from '~/models/catalog'
+import { getSpeechModel, resolveLanguage } from '~/models/catalog'
 import { assessModel } from '~/models/compatibility'
 import { device, refreshDevice } from '~/models/device'
 import { selectedLanguage, selectedModelId } from '~/models/selection'
@@ -89,9 +89,7 @@ async function transcribe()
 
 		await engine.load(model, compatibility.backends)
 
-		const language = model.languages === 'english'
-			? null
-			: selectedLanguage.get() || locale || 'en'
+		const language = resolveLanguage(model, selectedLanguage.get(), locale)
 		text = await engine.transcribe(audio, language, update =>
 			{
 				progress = update

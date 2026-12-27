@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { i18n } from '~/config'
-import { defaultModelId, getSpeechModel, speechModels } from '~/models/catalog'
+import { defaultModelId, getSpeechModel, resolveLanguage, speechModels } from '~/models/catalog'
 
 describe('speech model catalog', () =>
 {
@@ -13,6 +13,15 @@ describe('speech model catalog', () =>
 	test('falls back to the default model for unknown ids', () =>
 	{
 		expect(getSpeechModel('removed-model').id).toBe(defaultModelId)
+	})
+
+	test('only picks a language the model supports', () =>
+	{
+		const cohere = getSpeechModel('cohere-transcribe-2-nano')
+		expect(resolveLanguage(cohere, 'ja', 'fr')).toBe('ja')
+		expect(resolveLanguage(cohere, 'hi', 'fr')).toBe('fr')
+		expect(resolveLanguage(getSpeechModel('whisper-base'), '', 'fr')).toBe('fr')
+		expect(resolveLanguage(getSpeechModel('moonshine-tiny'), 'fr', 'fr')).toBeNull()
 	})
 
 	test('has translatable descriptions', () =>

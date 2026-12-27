@@ -3,7 +3,8 @@ export type Dtype = 'fp32' | 'q4' | 'q8'
 
 export interface Weights
 {
-	dtype: { encoder_model: Dtype, decoder_model_merged: Dtype }
+	/** Precision of each ONNX file of the model, by file name */
+	dtype: Readonly<Record<string, Dtype>>
 	/** Approximate download */
 	downloadMB: number
 }
@@ -12,10 +13,12 @@ export interface SpeechModel
 {
 	id: string
 	name: string
-	family: 'Whisper' | 'Moonshine'
+	family: 'Whisper' | 'Distil-Whisper' | 'Moonshine' | 'Parakeet' | 'Cohere'
 	/** Hugging Face repository of the ONNX weights */
 	repo: string
 	languages: 'multilingual' | 'english'
+	/** Languages of a multilingual model, when it covers only a few */
+	languageCodes?: readonly string[]
 	/** Weights to use on each backend the model can run on */
 	backends: Partial<Record<Backend, Weights>>
 	/** Approximate memory needed to run the model */
@@ -29,6 +32,10 @@ export interface SpeechModel
 const compact = { encoder_model: 'q8', decoder_model_merged: 'q8' } as const
 const hybrid = { encoder_model: 'fp32', decoder_model_merged: 'q4' } as const
 const quantized = { encoder_model: 'q4', decoder_model_merged: 'q4' } as const
+
+const single = (type: Dtype) => ({ model: type })
+
+const cohereLanguages = [ 'ar', 'de', 'el', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'vi', 'zh' ]
 
 export const speechModels = [
 	{
@@ -104,11 +111,111 @@ export const speechModels = [
 		accuracy: 3,
 		description: 'Small and quick, English speech only.',
 	},
+	{
+		id: 'distil-whisper-small-en',
+		name: 'Distil-Whisper Small',
+		family: 'Distil-Whisper',
+		repo: 'onnx-community/distil-small.en',
+		languages: 'english',
+		backends: {
+			webgpu: { dtype: hybrid, downloadMB: 538 },
+			wasm: { dtype: compact, downloadMB: 172 },
+		},
+		memoryGB: 2,
+		speed: 4,
+		accuracy: 3,
+		description: 'A lighter Whisper Small, English speech only.',
+	},
+	{
+		id: 'distil-whisper-large-v3.5',
+		name: 'Distil-Whisper Large v3.5',
+		family: 'Distil-Whisper',
+		repo: 'onnx-community/distil-large-v3.5-ONNX',
+		languages: 'english',
+		backends: {
+			webgpu: { dtype: quantized, downloadMB: 726 },
+		},
+		memoryGB: 6,
+		speed: 3,
+		accuracy: 4,
+		description: 'Near Large accuracy for English, at a higher speed.',
+	},
+	{
+		id: 'moonshine-tiny',
+		name: 'Moonshine Tiny',
+		family: 'Moonshine',
+		repo: 'onnx-community/moonshine-tiny-ONNX',
+		languages: 'english',
+		backends: {
+			wasm: { dtype: compact, downloadMB: 28 },
+		},
+		memoryGB: 1,
+		speed: 5,
+		accuracy: 2,
+		description: 'The smallest download, English speech only.',
+	},
+	{
+		id: 'parakeet-ctc-0.6b',
+		name: 'Parakeet CTC 0.6B',
+		family: 'Parakeet',
+		repo: 'onnx-community/parakeet-ctc-0.6b-ONNX',
+		languages: 'english',
+		backends: {
+			webgpu: { dtype: single('q4'), downloadMB: 643 },
+			wasm: { dtype: single('q8'), downloadMB: 612 },
+		},
+		memoryGB: 3,
+		speed: 4,
+		accuracy: 4,
+		description: 'Fast and accurate on English speech.',
+	},
+	{
+		id: 'cohere-transcribe-2-nano',
+		name: 'Cohere Transcribe 2 Nano',
+		family: 'Cohere',
+		repo: 'onnx-community/cohere-transcribe-2.0-nano-ONNX',
+		languages: 'multilingual',
+		languageCodes: cohereLanguages,
+		backends: {
+			webgpu: { dtype: quantized, downloadMB: 544 },
+			wasm: { dtype: quantized, downloadMB: 544 },
+		},
+		memoryGB: 3,
+		speed: 3,
+		accuracy: 4,
+		description: 'Accurate in 14 languages, in a mid-sized download.',
+	},
+	{
+		id: 'cohere-transcribe-2',
+		name: 'Cohere Transcribe 2',
+		family: 'Cohere',
+		repo: 'onnx-community/cohere-transcribe-2.0-ONNX',
+		languages: 'multilingual',
+		languageCodes: cohereLanguages,
+		backends: {
+			webgpu: { dtype: quantized, downloadMB: 2286 },
+		},
+		memoryGB: 8,
+		speed: 1,
+		accuracy: 5,
+		description: 'Very large and accurate, in 14 languages.',
+	},
 ] as const satisfies readonly SpeechModel[]
 
 export type SpeechModelId = typeof speechModels[number]['id']
 
 export const defaultModelId: SpeechModelId = 'whisper-base'
+
+/** Language to transcribe in, `null` when the model only knows one */
+export function resolveLanguage(model: SpeechModel, chosen: string, pageLocale = 'en'): string | null
+{
+	if (model.languages === 'english')
+	{
+		return null
+	}
+
+	return [ chosen, pageLocale ].find(code => code && (model.languageCodes?.includes(code) ?? true)) ?? 'en'
+}
 
 export const modelFamilies = [ ...new Set(speechModels.map(model => model.family)) ]
 
