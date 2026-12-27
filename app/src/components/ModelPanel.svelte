@@ -2,6 +2,7 @@
 import { onMount } from 'svelte'
 
 import DownloadButton from './DownloadButton.svelte'
+import LoadingProgress from './LoadingProgress.svelte'
 import ModelCard from './ModelCard.svelte'
 import ModelPicker from './ModelPicker.svelte'
 import { formatSize } from '~/audio/format'
@@ -175,26 +176,10 @@ async function openPicker()
 
 	<div aria-live="polite" class="text-sm">
 		{#if engineState.status === 'loading'}
-			{@const percent = Math.round(engineState.progress * 100)}
-			<div class="flex flex-col gap-2 rounded-lg bg-blue-50 p-3 text-blue-900">
-				<p class="flex items-center justify-between gap-2">
-					<span class="flex items-center gap-2">
-						<span class="icon icon-[mdi--loading] animate-spin"></span>
-						{_('Loading model…')}
-					</span>
-					<span class="font-semibold tabular-nums">{percent}%</span>
-				</p>
-				<div
-					class="h-2 overflow-hidden rounded-full bg-blue-200"
-					role="progressbar"
-					aria-label={_('Loading model…')}
-					aria-valuemin="0"
-					aria-valuemax="100"
-					aria-valuenow={percent}
-				>
-					<div class="h-full rounded-full bg-blue-600 transition-[width] duration-300" style={`width: ${percent}%`}></div>
-				</div>
-			</div>
+			<!-- A transcription shows the progress itself -->
+			{#if job === null}
+				<LoadingProgress {locale} progress={engineState.progress} />
+			{/if}
 		{:else if engineState.status !== 'idle'}
 			<p class="text-green-700">
 				<span class="icon icon-[mdi--check-circle] icon-align"></span>

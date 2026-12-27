@@ -1,10 +1,12 @@
 <script lang="ts">
 import { onMount } from 'svelte'
 
+import LoadingProgress from './LoadingProgress.svelte'
+
 import { decodeAudio } from '~/audio/decode'
 import type { Recording } from '~/audio/capture'
 import { CancelledError, engine } from '~/engine/engine'
-import type { TranscriptionProgress } from '~/engine/engine'
+import type { EngineState, TranscriptionProgress } from '~/engine/engine'
 import { activeJob } from '~/engine/job'
 import { i18nFactory } from '~/i18n'
 import { resolveLanguage } from '~/models/catalog'
@@ -27,6 +29,7 @@ let text = $state('')
 let progress = $state.raw<TranscriptionProgress | null>(null)
 let errorMessage = $state<string | null>(null)
 let job = $state<string | null>(null)
+let engineState = $state.raw<EngineState>(engine.state.get())
 let copied = $state(false)
 let cancelled = false
 
@@ -34,11 +37,14 @@ const running = $derived(job === recording.url)
 
 onMount(() =>
 {
-	const unsubscribe = activeJob.subscribe(value => job = value)
+	const unsubscribers = [
+		activeJob.subscribe(value => job = value),
+		engine.state.subscribe(value => engineState = value),
+	]
 
 	return () =>
 	{
-		unsubscribe()
+		unsubscribers.forEach(unsubscribe => unsubscribe())
 		if (activeJob.get() === recording.url)
 		{
 			cancel()
@@ -144,12 +150,18 @@ function download()
 <div bind:this={element} class={['flex flex-col gap-2', !running && !text && !errorMessage && 'hidden']}>
 	{#if running}
 		<div class="flex items-center justify-between gap-2 text-sm text-gray-700">
-			<span>
-				<span class="icon icon-[mdi--loading] icon-align animate-spin"></span>
-				{progress
-					? _('Transcribing… part {0} of {1}', progress.done, progress.total)
-					: _('Preparing transcription…')}
-			</span>
+			{#if engineState.status === 'loading'}
+				<div class="min-w-0 flex-1">
+					<LoadingProgress {locale} progress={engineState.progress} />
+				</div>
+			{:else}
+				<span>
+					<span class="icon icon-[mdi--loading] icon-align animate-spin"></span>
+					{progress
+						? _('Transcribing… part {0} of {1}', progress.done, progress.total)
+						: _('Preparing transcription…')}
+				</span>
+			{/if}
 			<button type="button" class="btn btn-secondary text-sm" onclick={cancel}>{_('Cancel')}</button>
 		</div>
 	{/if}
