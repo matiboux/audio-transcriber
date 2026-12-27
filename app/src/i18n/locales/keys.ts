@@ -129,8 +129,6 @@ export const localeKeys = [
 	// Automatic deletion
 	'Downloads unused for {0} days are deleted.',
 	// Feature options
-	'Options',
-	'Transcription',
 	'Diarization (future feature)',
 	'Not available with this model',
 	// Screen audio support

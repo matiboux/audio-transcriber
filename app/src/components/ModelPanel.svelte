@@ -40,6 +40,7 @@ let picker: ModelPicker
 
 const model = $derived(getSpeechModel(modelId))
 const cached = $derived(cachedIds.includes(model.id))
+const canDiarize = $derived('diarization' in model && !!model.diarization)
 const compatibility = $derived(deviceInfo ? assessModel(model, deviceInfo, cached) : undefined)
 
 onMount(() =>
@@ -173,20 +174,30 @@ async function openPicker()
 		{/if}
 	</div>
 
-	{#if model.languages === 'multilingual'}
-		<label class="flex flex-wrap items-center gap-2 text-sm text-gray-700">
-			{_('Spoken language')}
-			<select
-				class="rounded-lg border border-gray-300 bg-white px-2 py-1"
-				value={resolveLanguage(model, language, locale)}
-				onchange={event => selectedLanguage.set(event.currentTarget.value)}
-			>
-				{#each ('languageCodes' in model ? model.languageCodes : commonLanguages) as code (code)}
-					<option value={code}>{languageNames.of(code)}</option>
-				{/each}
-			</select>
+	<div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-gray-700">
+		{#if model.languages === 'multilingual'}
+			<label class="flex flex-wrap items-center gap-2">
+				{_('Spoken language')}
+				<select
+					class="rounded-lg border border-gray-300 bg-white px-2 py-1"
+					value={resolveLanguage(model, language, locale)}
+					onchange={event => selectedLanguage.set(event.currentTarget.value)}
+				>
+					{#each ('languageCodes' in model ? model.languageCodes : commonLanguages) as code (code)}
+						<option value={code}>{languageNames.of(code)}</option>
+					{/each}
+				</select>
+			</label>
+		{/if}
+
+		<label
+			class={['flex items-center gap-2', !canDiarize && 'opacity-50']}
+			title={canDiarize ? undefined : _('Not available with this model')}
+		>
+			<input type="checkbox" class="h-4 w-4 accent-blue-600" disabled={!canDiarize} />
+			{_('Diarization (future feature)')}
 		</label>
-	{/if}
+	</div>
 
 	<p class="text-xs text-gray-500">
 		{_('The model is downloaded once from Hugging Face. Your audio never leaves your device.')}

@@ -12,13 +12,9 @@ import { loadRecordings, saveRecordings } from '~/audio/store'
 import { getScreenAudioSupport, screenAudioConfirmed } from '~/audio/support'
 import type { ScreenAudioSupport } from '~/audio/support'
 import { engine } from '~/engine/engine'
-import { activeJob } from '~/engine/job'
 import { i18nFactory } from '~/i18n'
-import type { SpeechModel } from '~/models/catalog'
 import { refreshDevice } from '~/models/device'
 import { deleteUnusedModels } from '~/models/expiry'
-import { getSpeechModel } from '~/models/ranking'
-import { selectedModelId, transcriptionEnabled } from '~/models/selection'
 
 interface Props
 {
@@ -56,9 +52,6 @@ let keepIndividual = $state(false)
 let screenSupport = $state<ScreenAudioSupport>('available')
 // Lets the user check whether an update added the missing support
 let tryScreenAudio = $state(false)
-let transcription = $state(true)
-let modelId = $state('')
-let job = $state<string | null>(null)
 let phase = $state<'idle' | 'starting' | 'recording' | 'stopping' | 'done'>('idle')
 let recordings = $state.raw<(Recording & { url: string })[]>([])
 let errorMessage = $state<string | null>(null)
@@ -77,10 +70,8 @@ let session: CaptureSession | null = null
 let frame = 0
 let destroyed = false
 let fileInput: HTMLInputElement
-const transcripts: Record<string, Transcript | undefined> = {}
+let transcript = $state<Transcript>()
 
-const model = $derived<SpeechModel>(getSpeechModel(modelId))
-const canDiarize = $derived(transcription && !!model.diarization)
 const screenAudio = $derived(screenSupport === 'available' || (screenSupport === 'unlikely' && tryScreenAudio))
 // The stored preference is kept for the browsers able to follow it
 const activeSource = $derived<SourceType>(screenAudio ? source : 'microphone')
@@ -96,9 +87,6 @@ onMount(() =>
 	const unsubscribers = [
 		selectedSource.subscribe(value => source = value),
 		selectedMicrophone.subscribe(value => microphoneId = value),
-		transcriptionEnabled.subscribe(value => transcription = value),
-		selectedModelId.subscribe(value => modelId = value),
-		activeJob.subscribe(value => job = value),
 		screenAudioConfirmed.subscribe(value => screenSupport = getScreenAudioSupport(navigator, value)),
 	]
 	// Done here so downloads also expire while transcription is disabled
@@ -346,9 +334,6 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 							</a>
 						</div>
 						<audio class="w-full" controls src={recording.url}></audio>
-						<div class={[!transcription && 'hidden']}>
-							<Transcript bind:this={transcripts[recording.url]} {locale} {recording} />
-						</div>
 					</li>
 				{/each}
 			</ul>
@@ -460,33 +445,16 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 		{/if}
 	</div>
 
-	<fieldset disabled={job !== null}>
-		<legend class="mb-2 text-sm font-semibold text-gray-700">{_('Options')}</legend>
-		<div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-700">
-			<label class="flex items-center gap-2">
-				<input
-					type="checkbox"
-					class="h-4 w-4 accent-blue-600"
-					checked={transcription}
-					onchange={event => transcriptionEnabled.set(event.currentTarget.checked)}
-				/>
-				{_('Transcription')}
-			</label>
-			<label
-				class={['flex items-center gap-2', !canDiarize && 'opacity-50']}
-				title={canDiarize ? undefined : _('Not available with this model')}
-			>
-				<input type="checkbox" class="h-4 w-4 accent-blue-600" disabled={!canDiarize} />
-				{_('Diarization (future feature)')}
-			</label>
-		</div>
-	</fieldset>
+	<ModelPanel
+		{locale}
+		onTranscribe={mainRecording ? () => transcript?.transcribe() : undefined}
+	/>
 
-	{#if transcription}
-		<ModelPanel
-			{locale}
-			onTranscribe={mainRecording ? () => transcripts[mainRecording.url]?.transcribe() : undefined}
-		/>
+	{#if mainRecording}
+		<!-- A new recording starts with an empty transcription -->
+		{#key mainRecording.url}
+			<Transcript bind:this={transcript} {locale} recording={mainRecording} />
+		{/key}
 	{/if}
 
 </div>

@@ -38,9 +38,3 @@ export const modelLastUsed = persistentAtom<Record<string, number>>('modelLastUs
 		}
 	},
 })
-
-/** When disabled, the app only records audio */
-export const transcriptionEnabled = persistentAtom<boolean>('transcriptionEnabled', true, {
-	encode: String,
-	decode: stored => stored !== 'false',
-})
