@@ -33,11 +33,15 @@ export interface CaptureSession
 	size: () => number
 	/** Current input level, from 0 to 1 */
 	level: () => number
+	/** The device being recorded, and whether it has stayed silent so far */
+	microphone: () => { label: string, silent: boolean } | null
 	/** Stops recording, releases the devices and returns the recordings */
 	stop: () => Promise<Recording[]>
 }
 
 const TIMESLICE_MS = 500
+/** Even a quiet room is louder than this with a working microphone */
+const SILENCE_PEAK = 0.001
 
 function microphoneErrorCode(error: unknown): CaptureErrorCode
 {
@@ -145,6 +149,16 @@ async function record(
 	// Not awaited: it never resolves if the browser refuses.
 	audioContext.resume().catch(error => console.warn(error))
 
+	// Watched on its own, screen audio would hide a silent microphone
+	const track = streams.microphone?.getAudioTracks()[0]
+	const microphoneAnalyser = audioContext.createAnalyser()
+	const microphoneSamples = new Float32Array(microphoneAnalyser.fftSize)
+	let heard = false
+	if (streams.microphone)
+	{
+		audioContext.createMediaStreamSource(streams.microphone).connect(microphoneAnalyser)
+	}
+
 	const targets: { kind: RecordingKind, stream: MediaStream }[] = []
 	for (const [ kind, stream ] of Object.entries(streams))
 	{
@@ -219,6 +233,21 @@ async function record(
 				sum += ((sample - 128) / 128) ** 2
 			}
 			return Math.min(1, Math.sqrt(sum / samples.length) * 3)
+		},
+		microphone: () =>
+		{
+			if (!track)
+			{
+				return null
+			}
+			if (!heard)
+			{
+				microphoneAnalyser.getFloatTimeDomainData(microphoneSamples)
+				heard = microphoneSamples.some(sample => Math.abs(sample) > SILENCE_PEAK)
+			}
+			// A paused context only reads zeros, which proves nothing
+			const silent = !heard && (track.muted || audioContext.state === 'running')
+			return { label: track.label, silent }
 		},
 		stop: () => result ??= finish(),
 	}

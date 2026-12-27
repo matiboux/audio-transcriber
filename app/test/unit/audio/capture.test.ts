@@ -4,7 +4,7 @@ import { startCapture } from '~/audio/capture'
 
 function fakeTrack()
 {
-	return { stop: vi.fn(), addEventListener: vi.fn() }
+	return { stop: vi.fn(), addEventListener: vi.fn(), label: 'Built-in mic', muted: false }
 }
 
 class FakeStream
@@ -30,9 +30,19 @@ class FakeRecorder extends EventTarget
 
 const node = () => ({ connect: vi.fn() })
 
+let amplitude = 0
+
 class FakeAudioContext
 {
-	createAnalyser() { return { fftSize: 0, getByteTimeDomainData: vi.fn() } }
+	state = 'running'
+	createAnalyser()
+	{
+		return {
+			fftSize: 4,
+			getByteTimeDomainData: vi.fn(),
+			getFloatTimeDomainData: (samples: Float32Array) => samples.fill(amplitude),
+		}
+	}
 	createMediaStreamDestination() { return { stream: new FakeStream() } }
 	createMediaStreamSource() { return node() }
 	async resume() {}
@@ -99,6 +109,18 @@ describe('startCapture', () =>
 		})
 
 		await expect(startCapture('microphone', false, () => {})).rejects.toMatchObject({ code: 'microphone-busy' })
+	})
+
+	test('reports a silent microphone until it picks up sound', async () =>
+	{
+		amplitude = 0
+		const session = await startCapture('microphone', false, () => {})
+		expect(session.microphone()).toEqual({ label: 'Built-in mic', silent: true })
+
+		amplitude = 0.2
+		expect(session.microphone()!.silent).toBe(false)
+		amplitude = 0
+		expect(session.microphone()!.silent).toBe(false)
 	})
 
 	test('rejects a screen share without audio', async () =>

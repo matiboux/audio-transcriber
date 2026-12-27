@@ -62,6 +62,8 @@ let errorDetail = $state('')
 let elapsed = $state(0)
 let size = $state(0)
 let level = $state(0)
+// Name of a microphone that has picked up nothing
+let silentMicrophone = $state<string | null>(null)
 let dragging = $state(false)
 
 let session: CaptureSession | null = null
@@ -121,6 +123,7 @@ function reset()
 	errorDetail = ''
 	elapsed = 0
 	size = 0
+	silentMicrophone = null
 	phase = 'idle'
 }
 
@@ -167,6 +170,9 @@ async function start()
 		elapsed = (performance.now() - startedAt) / 1000
 		size = session?.size() ?? 0
 		level = session?.level() ?? 0
+		const microphone = session?.microphone()
+		// Leave the device a moment to wake up before warning
+		silentMicrophone = microphone?.silent && elapsed > 3 ? microphone.label : null
 		frame = requestAnimationFrame(update)
 	}
 	update()
@@ -340,6 +346,12 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 	</section>
 
 	<div aria-live="polite">
+		{#if silentMicrophone !== null}
+			<p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+				<span class="icon icon-[mdi--microphone-off] icon-align"></span>
+				{_('No sound from the microphone “{0}”. Check that it is not muted, or pick another one.', silentMicrophone || '?')}
+			</p>
+		{/if}
 		{#if errorMessage}
 			<p id="error" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">
 				<span class="icon icon-[mdi--alert] icon-align"></span>

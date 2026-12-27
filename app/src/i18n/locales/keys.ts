@@ -143,6 +143,8 @@ export const localeKeys = [
 	// Microphone errors
 	'No microphone was found.',
 	'The microphone is unavailable. Check that no other app is using it and that your system allows the browser to use it.',
+	// Silent microphone
+	'No sound from the microphone “{0}”. Check that it is not muted, or pick another one.',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys
