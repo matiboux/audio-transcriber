@@ -90,8 +90,8 @@ const statuses = {
 	{#if !compact}
 		<p class="grow text-sm text-gray-600">{_(model.description)}</p>
 		<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
-			<ModelRating label={_('Speed')} value={model.speed} />
-			<ModelRating label={_('Accuracy')} value={model.accuracy} />
+			<ModelRating label={_('Speed')} icon="icon-[mdi--speedometer]" value={model.speed} />
+			<ModelRating label={_('Accuracy')} icon="icon-[mdi--target]" value={model.accuracy} />
 		</div>
 	{/if}
 
