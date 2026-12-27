@@ -93,6 +93,10 @@ export const localeKeys = [
 	'Copied',
 	'Copy',
 	'Download text',
+	// Model search
+	'Search models',
+	'Models found: {0}',
+	'No model matches your search.',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

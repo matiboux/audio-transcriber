@@ -95,6 +95,10 @@ const locale = {
 	'Copied': 'Copié',
 	'Copy': 'Copier',
 	'Download text': 'Télécharger le texte',
+	// Model search
+	'Search models': 'Rechercher un modèle',
+	'Models found: {0}': 'Modèles trouvés : {0}',
+	'No model matches your search.': 'Aucun modèle ne correspond à votre recherche.',
 } as const
 
 export default locale satisfies
