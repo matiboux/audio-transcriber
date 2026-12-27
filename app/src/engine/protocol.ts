@@ -1,8 +1,16 @@
 import type { Backend, Weights } from '~/models/catalog'
 
+/** For the models with `transcriptOptions` */
+export interface TranscriptionOptions
+{
+	/** `clean` removes hesitations and repetitions */
+	mode?: 'verbatim' | 'clean'
+	timestamps?: boolean
+}
+
 export type EngineRequest =
 	| { type: 'load', repo: string, backend: Backend, dtype: Weights['dtype'] }
-	| { type: 'transcribe', audio: Float32Array, language: string | null }
+	| { type: 'transcribe', audio: Float32Array, language: string | null, options: TranscriptionOptions }
 
 export type EngineResponse =
 	| { type: 'progress', loaded: number, total: number }

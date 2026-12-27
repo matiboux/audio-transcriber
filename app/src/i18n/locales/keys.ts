@@ -163,6 +163,12 @@ export const localeKeys = [
 	'Mute',
 	// Volume
 	'Volume',
+	// Transcript options
+	'Mode',
+	'Verbatim',
+	'Clean',
+	'Clean removes hesitations and repetitions.',
+	'Timestamps',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

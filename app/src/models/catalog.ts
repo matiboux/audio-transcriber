@@ -27,6 +27,8 @@ export interface SpeechModel
 	backends: Partial<Record<Backend, Weights>>
 	/** Approximate memory needed to run the model */
 	memoryGB: number
+	/** Whether the model offers transcript modes and word timestamps */
+	transcriptOptions?: boolean
 	/** Whether the model can tell speakers apart. No model does yet. */
 	diarization?: boolean
 	/** Ratings from 1 to 5, relative to the other models of the catalog */
@@ -186,6 +188,7 @@ export const speechModels = [
 		languages: 'multilingual',
 		languageCodes: cohereLanguages,
 		detectsLanguage: true,
+		transcriptOptions: true,
 		backends: {
 			webgpu: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 544 },
 			wasm: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 544 },
@@ -203,6 +206,7 @@ export const speechModels = [
 		languages: 'multilingual',
 		languageCodes: cohereLanguages,
 		detectsLanguage: true,
+		transcriptOptions: true,
 		backends: {
 			webgpu: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'encoder_model_q4.onnx_data_1', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 2286 },
 		},

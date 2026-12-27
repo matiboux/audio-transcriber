@@ -17,7 +17,7 @@ import type { DeviceInfo } from '~/models/compatibility'
 import { cachedModelIds, device, refreshDevice } from '~/models/device'
 import { defaultModelId, getSpeechModel } from '~/models/ranking'
 import { markModelUsed } from '~/models/expiry'
-import { selectedLanguage, selectedModelId } from '~/models/selection'
+import { selectedLanguage, selectedModelId, transcriptMode, wordTimestamps } from '~/models/selection'
 
 interface Props
 {
@@ -34,6 +34,8 @@ const languageNames = $derived(new Intl.DisplayNames([ locale ?? 'en' ], { type:
 
 let modelId = $state<string>(defaultModelId)
 let language = $state('')
+let mode = $state<'verbatim' | 'clean'>('verbatim')
+let timestamps = $state(false)
 let deviceInfo = $state.raw<DeviceInfo | null>(null)
 let cachedIds = $state.raw<string[]>([])
 let engineState = $state.raw<EngineState>(engine.state.get())
@@ -54,6 +56,8 @@ onMount(() =>
 	const unsubscribers = [
 		selectedModelId.subscribe(value => modelId = value),
 		selectedLanguage.subscribe(value => language = value),
+		transcriptMode.subscribe(value => mode = value),
+		wordTimestamps.subscribe(value => timestamps = value),
 		device.subscribe(value => deviceInfo = value),
 		cachedModelIds.subscribe(value => cachedIds = value),
 		activeJob.subscribe(value => job = value),
@@ -219,6 +223,29 @@ async function openPicker()
 						<option value={code}>{languageNames.of(code)}</option>
 					{/each}
 				</select>
+			</label>
+		{/if}
+
+		{#if 'transcriptOptions' in model}
+			<label class="flex items-center gap-2" title={_('Clean removes hesitations and repetitions.')}>
+				{_('Mode')}
+				<select
+					class="rounded-lg border border-gray-300 bg-white px-2 py-1"
+					value={mode}
+					onchange={event => transcriptMode.set(event.currentTarget.value as 'verbatim' | 'clean')}
+				>
+					<option value="verbatim">{_('Verbatim')}</option>
+					<option value="clean">{_('Clean')}</option>
+				</select>
+			</label>
+			<label class="flex items-center gap-2">
+				<input
+					type="checkbox"
+					class="h-4 w-4 accent-blue-600"
+					checked={timestamps}
+					onchange={event => wordTimestamps.set(event.currentTarget.checked)}
+				/>
+				{_('Timestamps')}
 			</label>
 		{/if}
 

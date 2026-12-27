@@ -1,7 +1,7 @@
 import { atom } from 'nanostores'
 
 import type { Backend, SpeechModel } from '~/models/catalog'
-import type { EngineRequest, EngineResponse } from './protocol'
+import type { EngineRequest, EngineResponse, TranscriptionOptions } from './protocol'
 
 export interface EngineState
 {
@@ -156,6 +156,7 @@ export function createEngine(spawn: () => EngineWorker = createWorker)
 		audio: Float32Array,
 		language: string | null,
 		onProgress: (progress: TranscriptionProgress) => void,
+		options: TranscriptionOptions = {},
 	): Promise<string>
 	{
 		if (state.get().status !== 'ready')
@@ -167,7 +168,7 @@ export function createEngine(spawn: () => EngineWorker = createWorker)
 		try
 		{
 			const response = await request(
-				{ type: 'transcribe', audio, language },
+				{ type: 'transcribe', audio, language, options },
 				'done',
 				update => update.type === 'partial' && onProgress(update),
 				[ audio.buffer as ArrayBuffer ],

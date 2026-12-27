@@ -165,6 +165,12 @@ const locale = {
 	'Mute': 'Couper le son',
 	// Volume
 	'Volume': 'Volume',
+	// Transcript options
+	'Mode': 'Mode',
+	'Verbatim': 'Mot à mot',
+	'Clean': 'Épuré',
+	'Clean removes hesitations and repetitions.': 'Épuré retire les hésitations et les répétitions.',
+	'Timestamps': 'Horodatage',
 } as const
 
 export default locale satisfies
