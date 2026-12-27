@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { speechModels } from '~/models/catalog'
-import { countFilters, filterModels, noFilters } from '~/models/filters'
+import { countFilters, filterModels, noFilters, parseFilters } from '~/models/filters'
 
 describe('filterModels', () =>
 {
@@ -33,5 +33,21 @@ describe('filterModels', () =>
 		const filters = { families: [ 'Whisper' ], language: 'fr', memory: [ 'heavy' as const ] }
 		expect(filterModels(speechModels, filters).map(model => model.id)).toEqual([ 'whisper-large-v3-turbo' ])
 		expect(countFilters(filters)).toBe(3)
+	})
+})
+
+describe('parseFilters', () =>
+{
+	test('reads stored filters back', () =>
+	{
+		const filters = { families: [ 'Whisper' ], language: 'fr', memory: [ 'light' as const ] }
+		expect(parseFilters(JSON.stringify(filters))).toEqual(filters)
+	})
+
+	test('ignores invalid values', () =>
+	{
+		expect(parseFilters('not json')).toEqual(noFilters)
+		expect(parseFilters('null')).toEqual(noFilters)
+		expect(parseFilters('{"families":"Whisper","memory":["huge"]}')).toEqual(noFilters)
 	})
 })

@@ -1,4 +1,6 @@
 <script lang="ts">
+import { onMount } from 'svelte'
+
 import InfoTooltip from './InfoTooltip.svelte'
 import ModelCard from './ModelCard.svelte'
 import { i18nFactory } from '~/i18n'
@@ -10,6 +12,7 @@ import type { MemoryRange, ModelFilters } from '~/models/filters'
 import { getWeights, sortModels } from '~/models/ranking'
 import type { SortKey } from '~/models/ranking'
 import { searchItems } from '~/models/search'
+import { modelFilters, modelSort } from '~/models/selection'
 
 interface Props
 {
@@ -34,6 +37,15 @@ let filtersOpen = $state(false)
 let sortKey = $state<SortKey>('score')
 let dialog: HTMLDialogElement
 let searchInput: HTMLInputElement
+
+onMount(() =>
+{
+	const unsubscribers = [
+		modelFilters.subscribe(value => filters = value),
+		modelSort.subscribe(value => sortKey = value),
+	]
+	return () => unsubscribers.forEach(unsubscribe => unsubscribe())
+})
 
 // Matches what the cards show, in the page language
 const filterCount = $derived(countFilters(filters))
@@ -60,7 +72,6 @@ const results = $derived(sortModels(matches, sortKey, model =>
 export function open()
 {
 	query = ''
-	filters = noFilters
 	filtersOpen = false
 	dialog.showModal()
 	searchInput.focus()
@@ -124,7 +135,7 @@ function select(id: string)
 					aria-label={_('Clear filters')}
 					title={_('Clear filters')}
 					disabled={filterCount === 0}
-					onclick={() => filters = noFilters}
+					onclick={() => modelFilters.set(noFilters)}
 				>
 					<span class="icon icon-[mdi--filter-remove-outline] text-base"></span>
 				</button>
@@ -133,7 +144,7 @@ function select(id: string)
 			<div class="relative flex items-center gap-2 text-sm text-gray-700">
 				<label class="flex items-center gap-2">
 					{_('Sort by')}
-					<select class="rounded-lg border border-gray-300 bg-white px-2 py-1" bind:value={sortKey}>
+					<select class="rounded-lg border border-gray-300 bg-white px-2 py-1" value={sortKey} onchange={event => modelSort.set(event.currentTarget.value as SortKey)}>
 						{#each sorts as sort (sort.key)}
 							<option value={sort.key}>{_(sort.label)}</option>
 						{/each}
@@ -151,7 +162,7 @@ function select(id: string)
 						type="button"
 						class={tagClass}
 						aria-pressed={filters.families.includes(family)}
-						onclick={() => filters = { ...filters, families: toggle(filters.families, family) }}
+						onclick={() => modelFilters.set({ ...filters, families: toggle(filters.families, family) })}
 					>
 						{family}
 					</button>
@@ -165,7 +176,7 @@ function select(id: string)
 						type="button"
 						class={tagClass}
 						aria-pressed={filters.memory.includes(range)}
-						onclick={() => filters = { ...filters, memory: toggle(filters.memory, range) }}
+						onclick={() => modelFilters.set({ ...filters, memory: toggle(filters.memory, range) })}
 					>
 						{memoryRanges[range].label}
 					</button>
@@ -178,7 +189,7 @@ function select(id: string)
 					<select
 						class="rounded-lg border border-gray-300 bg-white px-2 py-1"
 						value={filters.language}
-						onchange={event => filters = { ...filters, language: event.currentTarget.value }}
+						onchange={event => modelFilters.set({ ...filters, language: event.currentTarget.value })}
 					>
 						<option value="">{_('Any language')}</option>
 						{#each commonLanguages as code (code)}

@@ -56,7 +56,8 @@ export function sortModels<T extends SpeechModel>(
 	}
 
 	return [ ...models ].sort((a, b) =>
-		rank[key](a) - rank[key](b) || scoreModel(b) - scoreModel(a),
+		// A stored sort key may not exist anymore
+		(rank[key] ?? rank.score)(a) - (rank[key] ?? rank.score)(b) || scoreModel(b) - scoreModel(a),
 	)
 }
 

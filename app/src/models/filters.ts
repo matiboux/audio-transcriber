@@ -40,3 +40,26 @@ export function countFilters({ families, language, memory }: ModelFilters): numb
 {
 	return families.length + (language ? 1 : 0) + memory.length
 }
+
+/** Reads stored filters, ignoring anything missing or no longer valid */
+export function parseFilters(stored: string): ModelFilters
+{
+	let value: Partial<Record<keyof ModelFilters, unknown>>
+	try
+	{
+		value = JSON.parse(stored) ?? {}
+	}
+	catch
+	{
+		return noFilters
+	}
+
+	const strings = (list: unknown) =>
+		Array.isArray(list) ? list.filter(item => typeof item === 'string') : []
+
+	return {
+		families: strings(value.families),
+		language: typeof value.language === 'string' ? value.language : '',
+		memory: strings(value.memory).filter((range): range is MemoryRange => Object.hasOwn(memoryRanges, range)),
+	}
+}
