@@ -113,6 +113,12 @@ export const localeKeys = [
 	'RAM',
 	'Sort by',
 	'The score combines accuracy (50%), speed (25%), download size and RAM (12.5% each).',
+	// Model filters
+	'Filters',
+	'Filters ({0})',
+	'Language',
+	'Any language',
+	'Clear filters',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

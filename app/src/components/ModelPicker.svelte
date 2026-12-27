@@ -2,9 +2,11 @@
 import InfoTooltip from './InfoTooltip.svelte'
 import ModelCard from './ModelCard.svelte'
 import { i18nFactory } from '~/i18n'
-import { modelFamilies, speechModels } from '~/models/catalog'
+import { commonLanguages, modelFamilies, speechModels } from '~/models/catalog'
 import { assessModel } from '~/models/compatibility'
 import type { DeviceInfo } from '~/models/compatibility'
+import { countFilters, filterModels, memoryRanges, noFilters } from '~/models/filters'
+import type { MemoryRange, ModelFilters } from '~/models/filters'
 import { getWeights, sortModels } from '~/models/ranking'
 import type { SortKey } from '~/models/ranking'
 import { searchItems } from '~/models/search'
@@ -21,18 +23,21 @@ interface Props
 let { locale, selectedId, device, cachedIds, onSelect }: Props = $props()
 
 const _ = $derived(i18nFactory(locale))
+const languageNames = $derived(new Intl.DisplayNames([ locale ?? 'en' ], { type: 'language' }))
+
+const ranges = Object.keys(memoryRanges) as MemoryRange[]
+const tagClass = 'btn btn-secondary rounded-full px-3 py-1 text-sm aria-pressed:border-blue-600 aria-pressed:bg-blue-50 aria-pressed:text-blue-800'
 
 let query = $state('')
-// No selected family means all of them
-let families = $state<string[]>([])
+let filters = $state.raw<ModelFilters>(noFilters)
+let filtersOpen = $state(false)
 let sortKey = $state<SortKey>('score')
 let dialog: HTMLDialogElement
 let searchInput: HTMLInputElement
 
 // Matches what the cards show, in the page language
-const inFamilies = $derived(
-	speechModels.filter(model => families.length === 0 || families.includes(model.family)),
-)
+const filterCount = $derived(countFilters(filters))
+
 const sorts: { key: SortKey, label: string }[] = [
 	{ key: 'score', label: 'Score' },
 	{ key: 'speed', label: 'Speed' },
@@ -41,7 +46,7 @@ const sorts: { key: SortKey, label: string }[] = [
 	{ key: 'memory', label: 'RAM' },
 ]
 
-const matches = $derived(searchItems(inFamilies, query, model => [
+const matches = $derived(searchItems(filterModels(speechModels, filters), query, model => [
 	model.name,
 	model.languages === 'english' ? _('English only') : _('Multilingual'),
 	_(model.description),
@@ -55,16 +60,17 @@ const results = $derived(sortModels(matches, sortKey, model =>
 export function open()
 {
 	query = ''
-	families = []
+	filters = noFilters
+	filtersOpen = false
 	dialog.showModal()
 	searchInput.focus()
 }
 
-function toggleFamily(family: string)
+function toggle<T>(values: readonly T[], value: T): T[]
 {
-	families = families.includes(family)
-		? families.filter(other => other !== family)
-		: [ ...families, family ]
+	return values.includes(value)
+		? values.filter(other => other !== value)
+		: [ ...values, value ]
 }
 
 function select(id: string)
@@ -100,6 +106,18 @@ function select(id: string)
 				bind:value={query}
 			/>
 
+			<button
+				type="button"
+				class="btn btn-secondary text-sm"
+				aria-expanded={filtersOpen}
+				aria-controls="model-filters"
+				onclick={() => filtersOpen = !filtersOpen}
+			>
+				<span class="icon icon-[mdi--filter-variant]"></span>
+				{filterCount > 0 ? _('Filters ({0})', filterCount) : _('Filters')}
+				<span class={['icon', filtersOpen ? 'icon-[mdi--chevron-up]' : 'icon-[mdi--chevron-down]']}></span>
+			</button>
+
 			<div class="relative flex items-center gap-2 text-sm text-gray-700">
 				<label class="flex items-center gap-2">
 					{_('Sort by')}
@@ -113,17 +131,55 @@ function select(id: string)
 			</div>
 		</div>
 
-		<div class="flex flex-wrap gap-2" role="group" aria-label={_('Model family')}>
-			{#each modelFamilies as family (family)}
-				<button
-					type="button"
-					class="btn btn-secondary rounded-full px-3 py-1 text-sm aria-pressed:border-blue-600 aria-pressed:bg-blue-50 aria-pressed:text-blue-800"
-					aria-pressed={families.includes(family)}
-					onclick={() => toggleFamily(family)}
-				>
-					{family}
-				</button>
-			{/each}
+		<div id="model-filters" class={['flex-col gap-3 rounded-lg bg-gray-50 p-3 text-sm text-gray-700', filtersOpen ? 'flex' : 'hidden']}>
+			<div class="flex flex-wrap items-center gap-2" role="group" aria-label={_('Model family')}>
+				<span class="font-semibold">{_('Model family')}</span>
+				{#each modelFamilies as family (family)}
+					<button
+						type="button"
+						class={tagClass}
+						aria-pressed={filters.families.includes(family)}
+						onclick={() => filters = { ...filters, families: toggle(filters.families, family) }}
+					>
+						{family}
+					</button>
+				{/each}
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2" role="group" aria-label={_('RAM')}>
+				<span class="font-semibold">{_('RAM')}</span>
+				{#each ranges as range (range)}
+					<button
+						type="button"
+						class={tagClass}
+						aria-pressed={filters.memory.includes(range)}
+						onclick={() => filters = { ...filters, memory: toggle(filters.memory, range) }}
+					>
+						{memoryRanges[range].label}
+					</button>
+				{/each}
+			</div>
+
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<label class="flex items-center gap-2">
+					<span class="font-semibold">{_('Language')}</span>
+					<select
+						class="rounded-lg border border-gray-300 bg-white px-2 py-1"
+						value={filters.language}
+						onchange={event => filters = { ...filters, language: event.currentTarget.value }}
+					>
+						<option value="">{_('Any language')}</option>
+						{#each commonLanguages as code (code)}
+							<option value={code}>{languageNames.of(code)}</option>
+						{/each}
+					</select>
+				</label>
+				{#if filterCount > 0}
+					<button type="button" class="btn btn-secondary text-sm" onclick={() => filters = noFilters}>
+						{_('Clear filters')}
+					</button>
+				{/if}
+			</div>
 		</div>
 
 		<p class={['text-center text-sm text-gray-600', results.length > 0 && 'sr-only']} role="status">

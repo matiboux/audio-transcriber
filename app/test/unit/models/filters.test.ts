@@ -1,0 +1,37 @@
+import { describe, expect, test } from 'vitest'
+
+import { speechModels } from '~/models/catalog'
+import { countFilters, filterModels, noFilters } from '~/models/filters'
+
+describe('filterModels', () =>
+{
+	test('keeps everything without filters', () =>
+	{
+		expect(filterModels(speechModels, noFilters)).toHaveLength(speechModels.length)
+	})
+
+	test('keeps the models able to transcribe a language', () =>
+	{
+		const french = filterModels(speechModels, { ...noFilters, language: 'fr' })
+		expect(french.every(model => model.languages === 'multilingual')).toBe(true)
+		// Hindi is not among the languages of Cohere models
+		const hindi = filterModels(speechModels, { ...noFilters, language: 'hi' })
+		expect(hindi.map(model => model.family)).not.toContain('Cohere')
+		expect(filterModels(speechModels, { ...noFilters, language: 'en' })).toHaveLength(speechModels.length)
+	})
+
+	test('splits models by memory without overlap', () =>
+	{
+		const light = filterModels(speechModels, { ...noFilters, memory: [ 'light' ] })
+		const heavy = filterModels(speechModels, { ...noFilters, memory: [ 'heavy' ] })
+		expect(light.length + heavy.length).toBe(speechModels.length)
+		expect(light.every(model => model.memoryGB <= 2)).toBe(true)
+	})
+
+	test('combines filters', () =>
+	{
+		const filters = { families: [ 'Whisper' ], language: 'fr', memory: [ 'heavy' as const ] }
+		expect(filterModels(speechModels, filters).map(model => model.id)).toEqual([ 'whisper-large-v3-turbo' ])
+		expect(countFilters(filters)).toBe(3)
+	})
+})

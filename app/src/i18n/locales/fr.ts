@@ -115,6 +115,12 @@ const locale = {
 	'RAM': 'RAM',
 	'Sort by': 'Trier par',
 	'The score combines accuracy (50%), speed (25%), download size and RAM (12.5% each).': 'Le score combine précision (50 %), vitesse (25 %), taille du téléchargement et RAM (12,5 % chacune).',
+	// Model filters
+	'Filters': 'Filtres',
+	'Filters ({0})': 'Filtres ({0})',
+	'Language': 'Langue',
+	'Any language': 'Toutes les langues',
+	'Clear filters': 'Effacer les filtres',
 } as const
 
 export default locale satisfies

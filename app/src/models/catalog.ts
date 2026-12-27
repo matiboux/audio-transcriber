@@ -35,6 +35,9 @@ const quantized = { encoder_model: 'q4', decoder_model_merged: 'q4' } as const
 
 const single = (type: Dtype) => ({ model: type })
 
+/** Languages offered for the models not limited to a few */
+export const commonLanguages = [ 'ar', 'de', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'ru', 'tr', 'uk', 'zh' ]
+
 const cohereLanguages = [ 'ar', 'de', 'el', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'vi', 'zh' ]
 
 export const speechModels = [
