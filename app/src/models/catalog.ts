@@ -1,3 +1,13 @@
+export type Backend = 'webgpu' | 'wasm'
+export type Dtype = 'fp32' | 'q4' | 'q8'
+
+export interface Weights
+{
+	dtype: { encoder_model: Dtype, decoder_model_merged: Dtype }
+	/** Approximate download */
+	downloadMB: number
+}
+
 export interface SpeechModel
 {
 	id: string
@@ -5,8 +15,8 @@ export interface SpeechModel
 	/** Hugging Face repository of the ONNX weights */
 	repo: string
 	languages: 'multilingual' | 'english'
-	/** Approximate download, for the most compact weights */
-	downloadMB: number
+	/** Weights to use on each backend the model can run on */
+	backends: Partial<Record<Backend, Weights>>
 	/** Approximate memory needed to run the model */
 	memoryGB: number
 	/** Ratings from 1 to 5, relative to the other models of the catalog */
@@ -15,13 +25,20 @@ export interface SpeechModel
 	description: string
 }
 
+const compact = { encoder_model: 'q8', decoder_model_merged: 'q8' } as const
+const hybrid = { encoder_model: 'fp32', decoder_model_merged: 'q4' } as const
+const quantized = { encoder_model: 'q4', decoder_model_merged: 'q4' } as const
+
 export const speechModels = [
 	{
 		id: 'whisper-tiny',
 		name: 'Whisper Tiny',
 		repo: 'onnx-community/whisper-tiny',
 		languages: 'multilingual',
-		downloadMB: 41,
+		backends: {
+			webgpu: { dtype: hybrid, downloadMB: 120 },
+			wasm: { dtype: compact, downloadMB: 41 },
+		},
 		memoryGB: 1,
 		speed: 5,
 		accuracy: 1,
@@ -32,7 +49,10 @@ export const speechModels = [
 		name: 'Whisper Base',
 		repo: 'onnx-community/whisper-base',
 		languages: 'multilingual',
-		downloadMB: 77,
+		backends: {
+			webgpu: { dtype: hybrid, downloadMB: 206 },
+			wasm: { dtype: compact, downloadMB: 77 },
+		},
 		memoryGB: 1,
 		speed: 4,
 		accuracy: 2,
@@ -43,7 +63,10 @@ export const speechModels = [
 		name: 'Whisper Small',
 		repo: 'onnx-community/whisper-small',
 		languages: 'multilingual',
-		downloadMB: 249,
+		backends: {
+			webgpu: { dtype: hybrid, downloadMB: 586 },
+			wasm: { dtype: compact, downloadMB: 249 },
+		},
 		memoryGB: 2,
 		speed: 3,
 		accuracy: 3,
@@ -54,7 +77,9 @@ export const speechModels = [
 		name: 'Whisper Large v3 Turbo',
 		repo: 'onnx-community/whisper-large-v3-turbo',
 		languages: 'multilingual',
-		downloadMB: 759,
+		backends: {
+			webgpu: { dtype: quantized, downloadMB: 759 },
+		},
 		memoryGB: 6,
 		speed: 2,
 		accuracy: 5,
@@ -65,7 +90,9 @@ export const speechModels = [
 		name: 'Moonshine Base',
 		repo: 'onnx-community/moonshine-base-ONNX',
 		languages: 'english',
-		downloadMB: 63,
+		backends: {
+			wasm: { dtype: compact, downloadMB: 63 },
+		},
 		memoryGB: 1,
 		speed: 5,
 		accuracy: 3,

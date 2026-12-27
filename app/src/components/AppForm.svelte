@@ -2,15 +2,13 @@
 import { onMount } from 'svelte'
 import { persistentAtom } from '@nanostores/persistent'
 
-import ModelCard from './ModelCard.svelte'
-import ModelPicker from './ModelPicker.svelte'
+import ModelPanel from './ModelPanel.svelte'
 import SourcePicker from './SourcePicker.svelte'
+import Transcript from './Transcript.svelte'
 import { CaptureError, startCapture } from '~/audio/capture'
 import type { CaptureErrorCode, CaptureSession, Recording, RecordingKind, SourceType } from '~/audio/capture'
 import { formatDuration, formatSize } from '~/audio/format'
 import { i18nFactory } from '~/i18n'
-import { defaultModelId, getSpeechModel } from '~/models/catalog'
-import { selectedModelId } from '~/models/selection'
 
 interface Props
 {
@@ -39,7 +37,6 @@ const recordingLabels: Record<RecordingKind, string> = {
 const selectedSource = persistentAtom<SourceType>('selectedSource', 'both')
 
 let source = $state<SourceType>('both')
-let modelId = $state<string>(defaultModelId)
 let keepIndividual = $state(false)
 let phase = $state<'idle' | 'starting' | 'recording' | 'stopping' | 'done'>('idle')
 let recordings = $state.raw<(Recording & { url: string })[]>([])
@@ -53,22 +50,18 @@ let session: CaptureSession | null = null
 let frame = 0
 let destroyed = false
 let fileInput: HTMLInputElement
-let picker: ModelPicker
 
 const busy = $derived(phase === 'starting' || phase === 'recording' || phase === 'stopping')
 
 onMount(() =>
 {
 	// Read the stored preferences after hydration, the server only knows the defaults
-	const unsubscribers = [
-		selectedSource.subscribe(value => source = value),
-		selectedModelId.subscribe(value => modelId = value),
-	]
+	const unsubscribe = selectedSource.subscribe(value => source = value)
 
 	return () =>
 	{
 		destroyed = true
-		unsubscribers.forEach(unsubscribe => unsubscribe())
+		unsubscribe()
 		cancelAnimationFrame(frame)
 		session?.stop()
 		clearRecordings()
@@ -202,22 +195,7 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 
 <div class={['space-y-6', userClass]}>
 
-	<section class="space-y-2" aria-label={_('Transcription model')}>
-		<h2 class="text-sm font-semibold text-gray-700">{_('Transcription model')}</h2>
-		<ModelCard model={getSpeechModel(modelId)} {locale} compact>
-			{#snippet actions()}
-				<button type="button" class="btn btn-secondary" disabled={busy} onclick={() => picker.open()}>
-					<span class="icon icon-[mdi--swap-horizontal]"></span>
-					{_('Change model')}
-				</button>
-			{/snippet}
-		</ModelCard>
-		<p class="text-xs text-gray-500">
-			{_('Transcription is not available yet. Your choice is saved for later.')}
-		</p>
-	</section>
-
-	<ModelPicker bind:this={picker} {locale} selectedId={getSpeechModel(modelId).id} onSelect={id => selectedModelId.set(id)} />
+	<ModelPanel {locale} />
 
 	<section
 		class={[
@@ -300,6 +278,7 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 							</a>
 						</div>
 						<audio class="w-full" controls src={recording.url}></audio>
+						<Transcript {locale} {recording} />
 					</li>
 				{/each}
 			</ul>

@@ -1,0 +1,101 @@
+import type { Backend, SpeechModel } from './catalog'
+
+export interface DeviceInfo
+{
+	wasm: boolean
+	webgpu: boolean
+	/** `navigator.deviceMemory`, rounded and capped by browsers, missing in some */
+	memoryGB: number | null
+	cores: number | null
+	mobile: boolean
+	/** Space the browser still allows this site to store */
+	freeStorageMB: number | null
+}
+
+export interface Compatibility
+{
+	status: 'ok' | 'warning' | 'unsupported'
+	/** Backends to try, best first */
+	backends: Backend[]
+	/** Translation keys */
+	reasons: string[]
+}
+
+export async function detectDevice(): Promise<DeviceInfo>
+{
+	const nav = navigator as Navigator & {
+		deviceMemory?: number
+		userAgentData?: { mobile?: boolean }
+		gpu?: { requestAdapter: () => Promise<unknown> }
+	}
+
+	// The API can exist while no usable graphics adapter does
+	const adapter = await nav.gpu?.requestAdapter().catch(() => null)
+	const estimate = await nav.storage?.estimate?.().catch(() => null)
+
+	return {
+		wasm: typeof WebAssembly === 'object',
+		webgpu: !!adapter,
+		memoryGB: nav.deviceMemory ?? null,
+		cores: nav.hardwareConcurrency ?? null,
+		mobile: nav.userAgentData?.mobile
+			?? (/Android|iPhone|iPad|Mobile/.test(nav.userAgent)
+				// iPadOS identifies itself as a Mac
+				|| (/Macintosh/.test(nav.userAgent) && nav.maxTouchPoints > 1)),
+		freeStorageMB: estimate?.quota === undefined
+			? null
+			: (estimate.quota - (estimate.usage ?? 0)) / 1e6,
+	}
+}
+
+/** Predicts whether a model can run on this device. This is an estimate, not a guarantee. */
+export function assessModel(model: SpeechModel, device: DeviceInfo, cached = false): Compatibility
+{
+	if (!device.wasm)
+	{
+		return { status: 'unsupported', backends: [], reasons: [ 'This browser cannot run models (WebAssembly is missing).' ] }
+	}
+
+	const order: Backend[] = device.mobile ? [ 'wasm', 'webgpu' ] : [ 'webgpu', 'wasm' ]
+	const backends = order.filter(backend => model.backends[backend] && (backend === 'wasm' || device.webgpu))
+	if (backends.length === 0)
+	{
+		return { status: 'unsupported', backends, reasons: [ 'Needs WebGPU, which this browser or device does not provide.' ] }
+	}
+
+	const reasons: string[] = []
+	let status: Compatibility['status'] = 'ok'
+	const warn = (reason: string) =>
+	{
+		status = 'warning'
+		reasons.push(reason)
+	}
+
+	// Browsers cap the reported memory, so only low values are conclusive
+	if (device.memoryGB !== null && device.memoryGB < 8 && model.memoryGB > device.memoryGB / 2)
+	{
+		warn('Your device may not have enough memory.')
+	}
+	if (device.mobile && model.memoryGB >= 2)
+	{
+		warn('Probably too large for a phone or tablet.')
+	}
+	if (
+		!cached
+		&& device.freeStorageMB !== null
+		&& device.freeStorageMB < model.backends[backends[0]!]!.downloadMB * 1.2
+	)
+	{
+		warn('The download may not fit in the browser storage.')
+	}
+	if (backends[0] === 'wasm' && (model.memoryGB >= 2 || (device.cores ?? 4) < 4))
+	{
+		warn('Will run on the processor, expect it to be slow.')
+	}
+	if (device.memoryGB === null && model.memoryGB >= 2)
+	{
+		reasons.push('Your browser does not report memory, so this is a guess.')
+	}
+
+	return { status, backends, reasons }
+}

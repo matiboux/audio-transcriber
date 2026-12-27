@@ -5,6 +5,7 @@ import ModelRating from './ModelRating.svelte'
 import { formatSize } from '~/audio/format'
 import { i18nFactory } from '~/i18n'
 import type { SpeechModel } from '~/models/catalog'
+import type { Compatibility } from '~/models/compatibility'
 
 interface Props
 {
@@ -13,12 +14,26 @@ interface Props
 	selected?: boolean
 	/** Single row layout, to show the current model in the page */
 	compact?: boolean
+	/** Missing while the device is being checked */
+	compatibility?: Compatibility | undefined
+	/** Whether the weights are already stored by the browser */
+	cached?: boolean
 	actions?: Snippet
 }
 
-let { model, locale, selected = false, compact = false, actions }: Props = $props()
+let { model, locale, selected = false, compact = false, compatibility, cached = false, actions }: Props = $props()
 
 const _ = $derived(i18nFactory(locale))
+
+const weights = $derived(
+	model.backends[compatibility?.backends[0] ?? 'wasm'] ?? model.backends.webgpu!,
+)
+
+const statuses = {
+	ok: { label: 'Should run well', icon: 'icon-[mdi--check-circle]', style: 'text-green-700' },
+	warning: { label: 'May struggle', icon: 'icon-[mdi--alert]', style: 'text-amber-700' },
+	unsupported: { label: 'Not supported', icon: 'icon-[mdi--close-circle]', style: 'text-red-700' },
+} as const
 </script>
 
 <article
@@ -36,14 +51,31 @@ const _ = $derived(i18nFactory(locale))
 				{model.languages === 'english' ? _('English only') : _('Multilingual')}
 			</li>
 			<li class="rounded-full bg-gray-100 px-2 py-1">
-				<span class="icon icon-[mdi--download] icon-align"></span>
-				{_('{0} download', formatSize(model.downloadMB * 1e6))}
+				{#if cached}
+					<span class="icon icon-[mdi--check] icon-align"></span>
+					{_('Downloaded')}
+				{:else}
+					<span class="icon icon-[mdi--download] icon-align"></span>
+					{_('{0} download', formatSize(weights.downloadMB * 1e6))}
+				{/if}
 			</li>
 			<li class="rounded-full bg-gray-100 px-2 py-1">
 				<span class="icon icon-[mdi--memory] icon-align"></span>
 				{_('~{0} GB memory', model.memoryGB)}
 			</li>
 		</ul>
+		{#if compatibility}
+			{@const status = statuses[compatibility.status]}
+			<div class="text-xs">
+				<p class={['font-semibold', status.style]}>
+					<span class={['icon icon-align', status.icon]}></span>
+					{_(status.label)}
+				</p>
+				{#each compatibility.reasons as reason (reason)}
+					<p class="text-gray-600">{_(reason)}</p>
+				{/each}
+			</div>
+		{/if}
 	</div>
 
 	{#if !compact}

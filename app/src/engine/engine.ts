@@ -1,0 +1,192 @@
+import { atom } from 'nanostores'
+
+import type { Backend, SpeechModel } from '~/models/catalog'
+import type { EngineRequest, EngineResponse } from './protocol'
+
+export interface EngineState
+{
+	status: 'idle' | 'loading' | 'ready' | 'transcribing'
+	modelId: string | null
+	backend: Backend | null
+	/** Download progress from 0 to 1 */
+	progress: number
+}
+
+export interface TranscriptionProgress
+{
+	text: string
+	done: number
+	total: number
+}
+
+export type EngineWorker = Pick<Worker, 'postMessage' | 'terminate' | 'onmessage' | 'onerror'>
+
+export class CancelledError extends Error
+{
+	constructor()
+	{
+		super('Cancelled')
+		this.name = 'CancelledError'
+	}
+}
+
+const idle: EngineState = { status: 'idle', modelId: null, backend: null, progress: 0 }
+
+const createWorker = (): EngineWorker =>
+	new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+
+/**
+ * Keeps at most one model in memory: each model lives in its own worker,
+ * terminated before another one is started. Nothing is loaded until asked for.
+ */
+export function createEngine(spawn: () => EngineWorker = createWorker)
+{
+	const state = atom<EngineState>(idle)
+
+	let worker: EngineWorker | null = null
+	let loading: { modelId: string, promise: Promise<void> } | null = null
+	let abort: ((error: Error) => void) | null = null
+	// Incremented on unload, to stop a load from trying its next backend
+	let generation = 0
+
+	/** Sends a request and waits for the response that completes it */
+	function request(
+		message: EngineRequest,
+		until: 'ready' | 'done',
+		onUpdate: (response: EngineResponse) => void,
+		transfer: Transferable[] = [],
+	)
+	{
+		return new Promise<EngineResponse>((resolve, reject) =>
+			{
+				abort = reject
+				worker!.onmessage = ({ data }: MessageEvent<EngineResponse>) =>
+				{
+					if (data.type === 'error')
+					{
+						reject(new Error(data.message))
+					}
+					else if (data.type === until)
+					{
+						resolve(data)
+					}
+					else
+					{
+						onUpdate(data)
+					}
+				}
+				worker!.onerror = event => reject(new Error(event.message || 'The model worker crashed'))
+				worker!.postMessage(message, transfer)
+			})
+	}
+
+	function unload()
+	{
+		generation++
+		worker?.terminate()
+		worker = null
+		loading = null
+		abort?.(new CancelledError())
+		abort = null
+		state.set(idle)
+	}
+
+	async function loadWith(model: SpeechModel, backends: Backend[])
+	{
+		const current = generation
+		let failure: unknown = new Error('No compatible backend')
+
+		for (const backend of backends)
+		{
+			const weights = model.backends[backend]!
+			worker = spawn()
+			state.set({ status: 'loading', modelId: model.id, backend, progress: 0 })
+			try
+			{
+				await request(
+					{ type: 'load', repo: model.repo, backend, dtype: weights.dtype },
+					'ready',
+					response =>
+					{
+						if (response.type === 'progress' && response.total > 0)
+						{
+							state.set({ ...state.get(), progress: response.loaded / response.total })
+						}
+					},
+				)
+				state.set({ status: 'ready', modelId: model.id, backend, progress: 1 })
+				return
+			}
+			catch (error)
+			{
+				if (current !== generation)
+				{
+					throw error
+				}
+				failure = error
+				worker.terminate()
+				worker = null
+			}
+		}
+
+		unload()
+		throw failure
+	}
+
+	function load(model: SpeechModel, backends: Backend[]): Promise<void>
+	{
+		if (state.get().modelId === model.id)
+		{
+			return loading?.promise ?? Promise.resolve()
+		}
+
+		unload()
+		const promise = loadWith(model, backends).finally(() =>
+			{
+				if (loading?.promise === promise)
+				{
+					loading = null
+				}
+			})
+		loading = { modelId: model.id, promise }
+		return promise
+	}
+
+	async function transcribe(
+		audio: Float32Array,
+		language: string | null,
+		onProgress: (progress: TranscriptionProgress) => void,
+	): Promise<string>
+	{
+		if (state.get().status !== 'ready')
+		{
+			throw new Error('The model is not ready')
+		}
+
+		state.set({ ...state.get(), status: 'transcribing' })
+		try
+		{
+			const response = await request(
+				{ type: 'transcribe', audio, language },
+				'done',
+				update => update.type === 'partial' && onProgress(update),
+				[ audio.buffer as ArrayBuffer ],
+			)
+			state.set({ ...state.get(), status: 'ready' })
+			return (response as { text: string }).text
+		}
+		catch (error)
+		{
+			// The model may be left in a broken state, start over next time
+			if (!(error instanceof CancelledError))
+			{
+				unload()
+			}
+			throw error
+		}
+	}
+
+	return { state, load, unload, transcribe }
+}
+
+export const engine = createEngine()

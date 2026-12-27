@@ -1,0 +1,174 @@
+<script lang="ts">
+import { onMount } from 'svelte'
+
+import { decodeAudio } from '~/audio/decode'
+import type { Recording } from '~/audio/capture'
+import { CancelledError, engine } from '~/engine/engine'
+import type { TranscriptionProgress } from '~/engine/engine'
+import { activeJob } from '~/engine/job'
+import { i18nFactory } from '~/i18n'
+import { getSpeechModel } from '~/models/catalog'
+import { assessModel } from '~/models/compatibility'
+import { device, refreshDevice } from '~/models/device'
+import { selectedLanguage, selectedModelId } from '~/models/selection'
+
+interface Props
+{
+	locale?: string | undefined
+	recording: Recording & { url: string }
+}
+
+let { locale, recording }: Props = $props()
+
+const _ = $derived(i18nFactory(locale))
+
+let text = $state('')
+let progress = $state.raw<TranscriptionProgress | null>(null)
+let errorMessage = $state<string | null>(null)
+let job = $state<string | null>(null)
+let copied = $state(false)
+let cancelled = false
+
+const running = $derived(job === recording.url)
+
+onMount(() =>
+{
+	const unsubscribe = activeJob.subscribe(value => job = value)
+
+	return () =>
+	{
+		unsubscribe()
+		if (activeJob.get() === recording.url)
+		{
+			cancel()
+		}
+	}
+})
+
+function cancel()
+{
+	cancelled = true
+	activeJob.set(null)
+	engine.unload()
+}
+
+async function transcribe()
+{
+	cancelled = false
+	errorMessage = null
+	progress = null
+	text = ''
+	copied = false
+	activeJob.set(recording.url)
+
+	try
+	{
+		let audio: Float32Array
+		try
+		{
+			audio = await decodeAudio(recording.blob)
+		}
+		catch (error)
+		{
+			console.error(error)
+			errorMessage = _('Could not read this audio file.')
+			return
+		}
+
+		const model = getSpeechModel(selectedModelId.get())
+		const compatibility = assessModel(model, device.get() ?? await refreshDevice())
+		if (compatibility.status === 'unsupported')
+		{
+			errorMessage = _(compatibility.reasons[0]!)
+			return
+		}
+		if (cancelled)
+		{
+			return
+		}
+
+		await engine.load(model, compatibility.backends)
+
+		const language = model.languages === 'english'
+			? null
+			: selectedLanguage.get() || locale || 'en'
+		text = await engine.transcribe(audio, language, update =>
+			{
+				progress = update
+				text = update.text
+			})
+		if (!text)
+		{
+			errorMessage = _('No speech was found.')
+		}
+	}
+	catch (error)
+	{
+		if (!(error instanceof CancelledError))
+		{
+			console.error(error)
+			errorMessage = _('Transcription failed: {0}', error instanceof Error ? error.message : String(error))
+		}
+	}
+	finally
+	{
+		if (activeJob.get() === recording.url)
+		{
+			activeJob.set(null)
+		}
+	}
+}
+
+async function copy()
+{
+	await navigator.clipboard.writeText(text)
+	copied = true
+}
+
+function download()
+{
+	const url = URL.createObjectURL(new Blob([ text ], { type: 'text/plain' }))
+	const link = document.createElement('a')
+	link.href = url
+	link.download = recording.filename.replace(/\.[^.]+$/, '') + '.txt'
+	link.click()
+	URL.revokeObjectURL(url)
+}
+</script>
+
+<div class="space-y-2">
+	{#if running}
+		<div class="flex items-center justify-between gap-2 text-sm text-gray-700">
+			<span>
+				<span class="icon icon-[mdi--loading] icon-align animate-spin"></span>
+				{progress
+					? _('Transcribing… part {0} of {1}', progress.done, progress.total)
+					: _('Preparing transcription…')}
+			</span>
+			<button type="button" class="btn btn-secondary text-sm" onclick={cancel}>{_('Cancel')}</button>
+		</div>
+	{:else}
+		<button type="button" class="btn btn-primary text-sm" disabled={job !== null} onclick={transcribe}>
+			<span class="icon icon-[mdi--text-recognition]"></span>
+			{_('Transcribe')}
+		</button>
+	{/if}
+
+	{#if errorMessage}
+		<p class="rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">{errorMessage}</p>
+	{/if}
+
+	{#if text}
+		<p class="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-gray-900">{text}</p>
+		<div class="flex gap-2">
+			<button type="button" class="btn btn-secondary text-sm" onclick={copy}>
+				<span class="icon icon-[mdi--content-copy]"></span>
+				{copied ? _('Copied') : _('Copy')}
+			</button>
+			<button type="button" class="btn btn-secondary text-sm" onclick={download}>
+				<span class="icon icon-[mdi--download]"></span>
+				{_('Download text')}
+			</button>
+		</div>
+	{/if}
+</div>
