@@ -184,7 +184,6 @@ const locale = {
 	'Speakers': 'Intervenants',
 	'Speaker {0}': 'Intervenant {0}',
 	'Identifying speakers…': 'Identification des intervenants…',
-	'Diarization downloads {0} more.': 'La diarisation télécharge {0} de plus.',
 	// Saved speakers
 	'Speakers already identified for this recording.': 'Intervenants déjà identifiés pour cet enregistrement.',
 	// Time
@@ -201,6 +200,7 @@ const locale = {
 	// Speaker models
 	'Speaker models loaded on {0}.': 'Modèles de diarisation chargés sur {0}.',
 	'Speaker models downloaded.': 'Modèles de diarisation téléchargés.',
+	'Diarization downloads two models ({0}).': 'La diarisation télécharge deux modèles ({0}).',
 } as const
 
 export default locale satisfies

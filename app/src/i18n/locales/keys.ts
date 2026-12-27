@@ -182,7 +182,6 @@ export const localeKeys = [
 	'Speakers',
 	'Speaker {0}',
 	'Identifying speakers…',
-	'Diarization downloads {0} more.',
 	// Saved speakers
 	'Speakers already identified for this recording.',
 	// Time
@@ -199,6 +198,7 @@ export const localeKeys = [
 	// Speaker models
 	'Speaker models loaded on {0}.',
 	'Speaker models downloaded.',
+	'Diarization downloads two models ({0}).',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

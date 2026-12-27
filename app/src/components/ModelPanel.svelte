@@ -317,7 +317,7 @@ async function openPicker()
 					align="right"
 					text={speakersCached
 						? _('Speaker models downloaded.')
-						: _('Diarization downloads {0} more.', formatSize(DIARIZATION_MB * 1e6))}
+						: _('Diarization downloads two models ({0}).', formatSize(DIARIZATION_MB * 1e6))}
 				/>
 			{/if}
 		</div>
