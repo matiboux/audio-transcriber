@@ -148,6 +148,8 @@ export const localeKeys = [
 	'New recording',
 	'Show the last recording',
 	'This recording could not be saved in the browser. Download it before leaving the page.',
+	// Language detection
+	'Auto',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

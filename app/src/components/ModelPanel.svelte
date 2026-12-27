@@ -180,9 +180,12 @@ async function openPicker()
 				{_('Spoken language')}
 				<select
 					class="rounded-lg border border-gray-300 bg-white px-2 py-1"
-					value={resolveLanguage(model, language, locale)}
+					value={resolveLanguage(model, language, locale) ?? ''}
 					onchange={event => selectedLanguage.set(event.currentTarget.value)}
 				>
+					{#if 'detectsLanguage' in model}
+						<option value="">{_('Auto')}</option>
+					{/if}
 					{#each ('languageCodes' in model ? model.languageCodes : commonLanguages) as code (code)}
 						<option value={code}>{languageNames.of(code)}</option>
 					{/each}

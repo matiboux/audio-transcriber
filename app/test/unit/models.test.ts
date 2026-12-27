@@ -20,9 +20,16 @@ describe('speech model catalog', () =>
 	{
 		const cohere = getSpeechModel('cohere-transcribe-2-nano')
 		expect(resolveLanguage(cohere, 'ja', 'fr')).toBe('ja')
-		expect(resolveLanguage(cohere, 'hi', 'fr')).toBe('fr')
+		expect(resolveLanguage(cohere, 'hi', 'fr')).toBeNull()
 		expect(resolveLanguage(getSpeechModel('whisper-base'), '', 'fr')).toBe('fr')
 		expect(resolveLanguage(getSpeechModel('moonshine-tiny'), 'fr', 'fr')).toBeNull()
+	})
+
+	test('lets capable models detect the language unless one was chosen', () =>
+	{
+		const cohere = getSpeechModel('cohere-transcribe-2')
+		expect(resolveLanguage(cohere, '', 'fr')).toBeNull()
+		expect(resolveLanguage(cohere, 'de', 'fr')).toBe('de')
 	})
 
 	test('has translatable descriptions', () =>

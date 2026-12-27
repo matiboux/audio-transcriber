@@ -150,6 +150,8 @@ const locale = {
 	'New recording': 'Nouvel enregistrement',
 	'Show the last recording': 'Revoir le dernier enregistrement',
 	'This recording could not be saved in the browser. Download it before leaving the page.': 'Cet enregistrement n’a pas pu être sauvegardé dans le navigateur. Téléchargez-le avant de quitter la page.',
+	// Language detection
+	'Auto': 'Auto',
 } as const
 
 export default locale satisfies
