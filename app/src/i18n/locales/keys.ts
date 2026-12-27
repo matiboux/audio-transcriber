@@ -171,6 +171,8 @@ export const localeKeys = [
 	'Timestamps',
 	// Loaded indicator
 	'Loaded',
+	// Load beside transcribe
+	'Load',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

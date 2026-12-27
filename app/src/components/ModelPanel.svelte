@@ -156,16 +156,18 @@ async function openPicker()
 				{#if job !== null}
 					<button type="button" class="btn btn-secondary" onclick={onCancel}>{_('Cancel')}</button>
 				{:else if engineState.status === 'idle'}
-					{#if !onTranscribe}
-						<button
-							type="button"
-							class="btn btn-primary"
-							disabled={downloading || !compatibility || compatibility.status === 'unsupported'}
-							onclick={load}
-						>
+					<button
+						type="button"
+						class={['btn', onTranscribe ? 'btn-secondary' : 'btn-primary']}
+						disabled={downloading || !compatibility || compatibility.status === 'unsupported'}
+						onclick={load}
+					>
+						{#if onTranscribe}
+							{_('Load')}
+						{:else}
 							{compatibility?.status === 'warning' ? _('Load anyway') : _('Load model')}
-						</button>
-					{/if}
+						{/if}
+					</button>
 				{:else}
 					<button type="button" class="btn btn-secondary" onclick={() => engine.unload()}>
 						{engineState.status === 'loading' ? _('Cancel') : _('Unload')}

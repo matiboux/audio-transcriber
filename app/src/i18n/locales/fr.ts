@@ -173,6 +173,8 @@ const locale = {
 	'Timestamps': 'Horodatage',
 	// Loaded indicator
 	'Loaded': 'Chargé',
+	// Load beside transcribe
+	'Load': 'Charger',
 } as const
 
 export default locale satisfies
