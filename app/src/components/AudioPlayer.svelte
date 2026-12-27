@@ -9,10 +9,12 @@ const _ = $derived(i18nFactory(locale))
 let audio: HTMLAudioElement
 let paused = $state(true)
 let muted = $state(false)
+let volume = $state(1)
 let time = $state(0)
 let duration = $state(0)
 let probing = false
 
+const heard = $derived(muted ? 0 : volume)
 const filled = $derived(duration > 0 ? Math.min(100, (time / duration) * 100) : 0)
 
 function onLoadedMetadata()
@@ -55,6 +57,13 @@ function toggle()
 	}
 }
 
+function setVolume(event: Event & { currentTarget: HTMLInputElement })
+{
+	volume = Number(event.currentTarget.value)
+	// Moving the slider is asking to hear something
+	muted = false
+}
+
 function seek(event: Event & { currentTarget: HTMLInputElement })
 {
 	time = Number(event.currentTarget.value)
@@ -66,6 +75,7 @@ function seek(event: Event & { currentTarget: HTMLInputElement })
 	bind:this={audio}
 	{src}
 	{muted}
+	bind:volume
 	preload="metadata"
 	onloadedmetadata={onLoadedMetadata}
 	ondurationchange={onDurationChange}
@@ -74,13 +84,13 @@ function seek(event: Event & { currentTarget: HTMLInputElement })
 	onpause={() => paused = true}
 ></audio>
 
-<div class="flex items-center gap-3 rounded-lg bg-gray-100 p-2">
+<div class="flex flex-wrap items-center gap-3 rounded-lg bg-gray-100 p-2">
 	<button type="button" class="btn btn-primary size-9 shrink-0 rounded-full p-0" aria-label={paused ? _('Play') : _('Pause')} onclick={toggle}>
 		<span class={['icon text-xl', paused ? 'icon-[mdi--play]' : 'icon-[mdi--pause]']}></span>
 	</button>
 	<input
 		type="range"
-		class="seek min-w-0 flex-1"
+		class="seek min-w-24 flex-1"
 		style={`--filled: ${filled}%`}
 		min="0"
 		max={duration || 1}
@@ -92,9 +102,23 @@ function seek(event: Event & { currentTarget: HTMLInputElement })
 		oninput={seek}
 	/>
 	<span class="shrink-0 text-xs tabular-nums text-gray-600">{formatDuration(time)} / {formatDuration(duration)}</span>
-	<button type="button" class="btn shrink-0 px-1.5 text-gray-600 enabled:hover:bg-gray-200" aria-label={_('Mute')} aria-pressed={muted} onclick={() => muted = !muted}>
-		<span class={['icon text-lg', muted ? 'icon-[mdi--volume-off]' : 'icon-[mdi--volume-high]']}></span>
-	</button>
+	<div class="flex shrink-0 items-center gap-1">
+		<button type="button" class="btn shrink-0 px-1.5 text-gray-600 enabled:hover:bg-gray-200" aria-label={_('Mute')} aria-pressed={muted} onclick={() => muted = !muted}>
+			<span class={['icon text-lg', muted ? 'icon-[mdi--volume-off]' : 'icon-[mdi--volume-high]']}></span>
+		</button>
+		<input
+			type="range"
+			class="seek w-20"
+			style={`--filled: ${heard * 100}%`}
+			min="0"
+			max="1"
+			step="0.05"
+			value={heard}
+			aria-label={_('Volume')}
+			aria-valuetext={`${Math.round(heard * 100)}%`}
+			oninput={setVolume}
+		/>
+	</div>
 </div>
 
 <style lang="scss">

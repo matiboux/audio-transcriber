@@ -161,6 +161,8 @@ export const localeKeys = [
 	'Pause',
 	'Playback position',
 	'Mute',
+	// Volume
+	'Volume',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

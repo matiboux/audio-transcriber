@@ -163,6 +163,8 @@ const locale = {
 	'Pause': 'Pause',
 	'Playback position': 'Position de lecture',
 	'Mute': 'Couper le son',
+	// Volume
+	'Volume': 'Volume',
 } as const
 
 export default locale satisfies
