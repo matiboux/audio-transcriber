@@ -25,7 +25,10 @@ export interface Site
 export const site: Site = {
 	lang: 'en',
 	title: 'Audio Transcriber',
-	description: 'Online conversion tool for environment files.',
+	description: {
+		'en': 'Online audio transcription tool for recordings and meetings.',
+		'fr': 'Outil de transcription audio en ligne pour les enregistrements et les réunions.',
+	},
 	version: GITHUB_SHA || VERSION_TAG || 'dev',
 	author: 'Matiboux',
 	themeColor: '#ffffff',
