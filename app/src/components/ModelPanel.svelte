@@ -210,7 +210,7 @@ async function openPicker()
 		{#if engineState.status === 'loading'}
 			<!-- A transcription shows the progress itself -->
 			{#if job === null}
-				<LoadingProgress {locale} progress={engineState.progress} />
+				<LoadingProgress {locale} progress={engineState.progress} preparing={engineState.progress >= 1} />
 			{/if}
 		{/if}
 		{#if downloading}

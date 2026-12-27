@@ -21,13 +21,15 @@ export interface TranscriptionOptions
 }
 
 export type EngineRequest =
-	| { type: 'load', repo: string, backend: Backend, dtype: Weights['dtype'], debug: boolean }
+	| { type: 'load', repo: string, backend: Backend, dtype: Weights['dtype'], files: readonly string[], debug: boolean }
 	| { type: 'transcribe', audio: Float32Array, language: string | null, options: TranscriptionOptions }
 	/** Stops the transcription in progress, keeping the model */
 	| { type: 'cancel' }
 
 export type EngineResponse =
 	| { type: 'progress', loaded: number }
+	/** The weights are read, what is left of the loading cannot be measured */
+	| { type: 'preparing' }
 	| { type: 'ready' }
 	/** `done` counts the finished parts, `progress` is the share of the audio they cover */
 	| { type: 'partial', text: string, done: number, total: number, progress: number, tokensPerSecond?: number }

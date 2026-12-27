@@ -1,6 +1,7 @@
 import { atom } from 'nanostores'
 
 import { debugging } from '~/debug/log'
+import { weightFiles } from '~/models/cache'
 import type { Backend, SpeechModel } from '~/models/catalog'
 import type { EngineRequest, EngineResponse, TranscriptionOptions } from './protocol'
 
@@ -9,7 +10,7 @@ export interface EngineState
 	status: 'idle' | 'loading' | 'ready' | 'transcribing'
 	modelId: string | null
 	backend: Backend | null
-	/** Download progress from 0 to 1 */
+	/** Share of the model read, from 0 to 1. At 1 it is being prepared. */
 	progress: number
 }
 
@@ -115,15 +116,20 @@ export function createEngine(spawn: () => EngineWorker = createWorker)
 			try
 			{
 				await request(
-					{ type: 'load', repo: model.repo, backend, dtype: weights.dtype, debug: debugging() },
+					{ type: 'load', repo: model.repo, backend, dtype: weights.dtype, files: weightFiles(weights), debug: debugging() },
 					'ready',
 					response =>
 					{
 						if (response.type === 'progress')
 						{
 							// The library total counts files it lists but never reads
-							const progress = Math.min(1, response.loaded / (weights.downloadMB * 1e6))
-							state.set({ ...state.get(), progress })
+							// Only complete once the worker says so, never going back after that
+							const progress = Math.min(0.99, response.loaded / (weights.downloadMB * 1e6))
+							state.set({ ...state.get(), progress: Math.max(state.get().progress, progress) })
+						}
+						else if (response.type === 'preparing')
+						{
+							state.set({ ...state.get(), progress: 1 })
 						}
 					},
 				)

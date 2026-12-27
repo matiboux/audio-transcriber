@@ -196,6 +196,8 @@ const locale = {
 	// Storage
 	'Storage: {0} used, {1} free': 'Stockage : {0} utilisés, {1} libres',
 	'The browser sets this limit, which can be lower than the free space on the disk.': 'Cette limite est fixée par le navigateur et peut être inférieure à l’espace libre du disque.',
+	// Preparing
+	'Preparing model…': 'Préparation du modèle…',
 } as const
 
 export default locale satisfies
