@@ -14,9 +14,11 @@ export interface ModelFilters
 	/** Language code the model must transcribe */
 	language: string
 	memory: readonly MemoryRange[]
+	/** Ignored while nothing is downloaded, not to empty the list */
+	downloadedOnly: boolean
 }
 
-export const noFilters: ModelFilters = { families: [], language: '', memory: [] }
+export const noFilters: ModelFilters = { families: [], language: '', memory: [], downloadedOnly: false }
 
 export function supportsLanguage(model: SpeechModel, language: string): boolean
 {
@@ -25,20 +27,28 @@ export function supportsLanguage(model: SpeechModel, language: string): boolean
 		: model.languageCodes?.includes(language) ?? true
 }
 
-export function filterModels<T extends SpeechModel>(models: readonly T[], filters: ModelFilters): T[]
+export function filterModels<T extends SpeechModel>(
+	models: readonly T[],
+	filters: ModelFilters,
+	downloadedIds: readonly string[] = [],
+): T[]
 {
 	const { families, language, memory } = filters
+	const downloadedOnly = filters.downloadedOnly && downloadedIds.length > 0
 
 	return models.filter(model =>
-		(families.length === 0 || families.includes(model.family))
+		(!downloadedOnly || downloadedIds.includes(model.id))
+		&& (families.length === 0 || families.includes(model.family))
 		&& (!language || supportsLanguage(model, language))
 		&& (memory.length === 0 || memory.some(range => memoryRanges[range].includes(model.memoryGB))),
 	)
 }
 
-export function countFilters({ families, language, memory }: ModelFilters): number
+export function countFilters(filters: ModelFilters, downloadedIds: readonly string[] = []): number
 {
+	const { families, language, memory, downloadedOnly } = filters
 	return families.length + (language ? 1 : 0) + memory.length
+		+ (downloadedOnly && downloadedIds.length > 0 ? 1 : 0)
 }
 
 /** Reads stored filters, ignoring anything missing or no longer valid */
@@ -61,5 +71,6 @@ export function parseFilters(stored: string): ModelFilters
 		families: strings(value.families),
 		language: typeof value.language === 'string' ? value.language : '',
 		memory: strings(value.memory).filter((range): range is MemoryRange => Object.hasOwn(memoryRanges, range)),
+		downloadedOnly: value.downloadedOnly === true,
 	}
 }

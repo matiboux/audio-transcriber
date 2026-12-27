@@ -48,7 +48,7 @@ onMount(() =>
 })
 
 // Matches what the cards show, in the page language
-const filterCount = $derived(countFilters(filters))
+const filterCount = $derived(countFilters(filters, cachedIds))
 
 const sorts: { key: SortKey, label: string }[] = [
 	{ key: 'score', label: 'Score' },
@@ -58,7 +58,7 @@ const sorts: { key: SortKey, label: string }[] = [
 	{ key: 'memory', label: 'RAM' },
 ]
 
-const matches = $derived(searchItems(filterModels(speechModels, filters), query, model => [
+const matches = $derived(searchItems(filterModels(speechModels, filters, cachedIds), query, model => [
 	model.name,
 	model.languages === 'english' ? _('English only') : _('Multilingual'),
 	_(model.description),
@@ -155,6 +155,20 @@ function select(id: string)
 		</div>
 
 		<div id="model-filters" class={['flex-col gap-3 rounded-lg bg-gray-50 p-3 text-sm text-gray-700', filtersOpen ? 'flex' : 'hidden']}>
+			{#if cachedIds.length > 0}
+				<div class="flex flex-wrap items-center gap-2">
+					<button
+						type="button"
+						class={tagClass}
+						aria-pressed={filters.downloadedOnly}
+						onclick={() => modelFilters.set({ ...filters, downloadedOnly: !filters.downloadedOnly })}
+					>
+						<span class="icon icon-[mdi--check-circle]"></span>
+						{_('Downloaded only')}
+					</button>
+				</div>
+			{/if}
+
 			<div class="flex flex-wrap items-center gap-2" role="group" aria-label={_('Model family')}>
 				<span class="font-semibold">{_('Model family')}</span>
 				{#each modelFamilies as family (family)}

@@ -76,16 +76,14 @@ const statuses = {
 				{model.languages === 'english' ? _('English only') : _('Multilingual')}
 			</li>
 			<li
-				class="rounded-full bg-gray-100 px-2 py-1"
-				title={cached ? undefined : _('{0} download', formatSize(weights.downloadMB * 1e6))}
+				class={['rounded-full px-2 py-1', cached ? 'bg-green-100 font-semibold text-green-800' : 'bg-gray-100']}
+				title={cached ? _('Downloaded') : _('{0} download', formatSize(weights.downloadMB * 1e6))}
 			>
+				<span class={['icon icon-align', cached ? 'icon-[mdi--check-circle]' : 'icon-[mdi--download]']}></span>
 				{#if cached}
-					<span class="icon icon-[mdi--check] icon-align"></span>
-					{_('Downloaded')}
-				{:else}
-					<span class="icon icon-[mdi--download] icon-align"></span>
-					{formatSize(weights.downloadMB * 1e6)}
+					<span class="sr-only">{_('Downloaded')}</span>
 				{/if}
+				{formatSize(weights.downloadMB * 1e6)}
 			</li>
 			<li class="rounded-full bg-gray-100 px-2 py-1">
 				<span class="icon icon-[mdi--memory] icon-align"></span>

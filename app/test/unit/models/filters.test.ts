@@ -28,9 +28,17 @@ describe('filterModels', () =>
 		expect(light.every(model => model.memoryGB <= 2)).toBe(true)
 	})
 
+	test('keeps the downloaded models, when there are any', () =>
+	{
+		const filters = { ...noFilters, downloadedOnly: true }
+		expect(filterModels(speechModels, filters, [ 'whisper-base' ]).map(model => model.id)).toEqual([ 'whisper-base' ])
+		expect(filterModels(speechModels, filters, [])).toHaveLength(speechModels.length)
+		expect(countFilters(filters, [])).toBe(0)
+	})
+
 	test('combines filters', () =>
 	{
-		const filters = { families: [ 'Whisper' ], language: 'fr', memory: [ 'heavy' as const ] }
+		const filters = { ...noFilters, families: [ 'Whisper' ], language: 'fr', memory: [ 'heavy' as const ] }
 		expect(filterModels(speechModels, filters).map(model => model.id)).toEqual([ 'whisper-large-v3-turbo' ])
 		expect(countFilters(filters)).toBe(3)
 	})
@@ -40,7 +48,7 @@ describe('parseFilters', () =>
 {
 	test('reads stored filters back', () =>
 	{
-		const filters = { families: [ 'Whisper' ], language: 'fr', memory: [ 'light' as const ] }
+		const filters = { families: [ 'Whisper' ], language: 'fr', memory: [ 'light' as const ], downloadedOnly: true }
 		expect(parseFilters(JSON.stringify(filters))).toEqual(filters)
 	})
 

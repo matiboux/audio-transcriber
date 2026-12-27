@@ -121,6 +121,8 @@ const locale = {
 	'Language': 'Langue',
 	'Any language': 'Toutes les langues',
 	'Clear filters': 'Effacer les filtres',
+	// Downloaded models
+	'Downloaded only': 'Téléchargés uniquement',
 } as const
 
 export default locale satisfies
