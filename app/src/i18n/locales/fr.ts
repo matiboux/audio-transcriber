@@ -132,6 +132,11 @@ const locale = {
 	'Delete download': 'Supprimer le téléchargement',
 	// Automatic deletion
 	'Downloads unused for {0} days are deleted.': 'Les téléchargements inutilisés depuis {0} jours sont supprimés.',
+	// Feature options
+	'Options': 'Options',
+	'Transcription': 'Transcription',
+	'Diarization (future feature)': 'Diarisation (fonctionnalité future)',
+	'Not available with this model': 'Indisponible avec ce modèle',
 } as const
 
 export default locale satisfies

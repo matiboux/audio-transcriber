@@ -13,7 +13,7 @@ import { assessModel } from '~/models/compatibility'
 import type { DeviceInfo } from '~/models/compatibility'
 import { cachedModelIds, device, refreshDevice } from '~/models/device'
 import { defaultModelId, getSpeechModel } from '~/models/ranking'
-import { deleteUnusedModels, markModelUsed } from '~/models/expiry'
+import { markModelUsed } from '~/models/expiry'
 import { selectedLanguage, selectedModelId } from '~/models/selection'
 
 let { locale }: { locale?: string | undefined } = $props()
@@ -58,9 +58,7 @@ onMount(() =>
 				engineState = value
 			}),
 	]
-	deleteUnusedModels(engine.state.get().modelId)
-		.catch(error => console.error(error))
-		.finally(refreshDevice)
+	refreshDevice()
 
 	return () =>
 	{

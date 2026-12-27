@@ -8,7 +8,14 @@ import Transcript from './Transcript.svelte'
 import { CaptureError, startCapture } from '~/audio/capture'
 import type { CaptureErrorCode, CaptureSession, Recording, RecordingKind, SourceType } from '~/audio/capture'
 import { formatDuration, formatSize } from '~/audio/format'
+import { engine } from '~/engine/engine'
+import { activeJob } from '~/engine/job'
 import { i18nFactory } from '~/i18n'
+import type { SpeechModel } from '~/models/catalog'
+import { refreshDevice } from '~/models/device'
+import { deleteUnusedModels } from '~/models/expiry'
+import { getSpeechModel } from '~/models/ranking'
+import { selectedModelId, transcriptionEnabled } from '~/models/selection'
 
 interface Props
 {
@@ -38,6 +45,9 @@ const selectedSource = persistentAtom<SourceType>('selectedSource', 'both')
 
 let source = $state<SourceType>('both')
 let keepIndividual = $state(false)
+let transcription = $state(true)
+let modelId = $state('')
+let job = $state<string | null>(null)
 let phase = $state<'idle' | 'starting' | 'recording' | 'stopping' | 'done'>('idle')
 let recordings = $state.raw<(Recording & { url: string })[]>([])
 let errorMessage = $state<string | null>(null)
@@ -51,17 +61,28 @@ let frame = 0
 let destroyed = false
 let fileInput: HTMLInputElement
 
+const model = $derived<SpeechModel>(getSpeechModel(modelId))
+const canDiarize = $derived(transcription && !!model.diarization)
 const busy = $derived(phase === 'starting' || phase === 'recording' || phase === 'stopping')
 
 onMount(() =>
 {
 	// Read the stored preferences after hydration, the server only knows the defaults
-	const unsubscribe = selectedSource.subscribe(value => source = value)
+	const unsubscribers = [
+		selectedSource.subscribe(value => source = value),
+		transcriptionEnabled.subscribe(value => transcription = value),
+		selectedModelId.subscribe(value => modelId = value),
+		activeJob.subscribe(value => job = value),
+	]
+	// Done here so downloads also expire while transcription is disabled
+	deleteUnusedModels(engine.state.get().modelId)
+		.catch(error => console.error(error))
+		.finally(refreshDevice)
 
 	return () =>
 	{
 		destroyed = true
-		unsubscribe()
+		unsubscribers.forEach(unsubscribe => unsubscribe())
 		cancelAnimationFrame(frame)
 		session?.stop()
 		clearRecordings()
@@ -195,7 +216,31 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 
 <div class={['flex flex-col gap-6', userClass]}>
 
-	<ModelPanel {locale} />
+	<fieldset disabled={job !== null}>
+		<legend class="mb-2 text-sm font-semibold text-gray-700">{_('Options')}</legend>
+		<div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-700">
+			<label class="flex items-center gap-2">
+				<input
+					type="checkbox"
+					class="h-4 w-4 accent-blue-600"
+					checked={transcription}
+					onchange={event => transcriptionEnabled.set(event.currentTarget.checked)}
+				/>
+				{_('Transcription')}
+			</label>
+			<label
+				class={['flex items-center gap-2', !canDiarize && 'opacity-50']}
+				title={canDiarize ? undefined : _('Not available with this model')}
+			>
+				<input type="checkbox" class="h-4 w-4 accent-blue-600" disabled={!canDiarize} />
+				{_('Diarization (future feature)')}
+			</label>
+		</div>
+	</fieldset>
+
+	{#if transcription}
+		<ModelPanel {locale} />
+	{/if}
 
 	<section
 		class={[
@@ -280,7 +325,9 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 							</a>
 						</div>
 						<audio class="w-full" controls src={recording.url}></audio>
-						<Transcript {locale} {recording} />
+						<div class={[!transcription && 'hidden']}>
+							<Transcript {locale} {recording} />
+						</div>
 					</li>
 				{/each}
 			</ul>
