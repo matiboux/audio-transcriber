@@ -193,13 +193,13 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 
 <svelte:window onbeforeunload={onBeforeUnload} />
 
-<div class={['space-y-6', userClass]}>
+<div class={['flex flex-col gap-6', userClass]}>
 
 	<ModelPanel {locale} />
 
 	<section
 		class={[
-			'space-y-4 rounded-xl border-2 border-dashed p-4 transition',
+			'flex flex-col gap-4 rounded-xl border-2 border-dashed p-4 transition',
 			dragging ? 'border-blue-600 bg-blue-50' : 'border-gray-200',
 		]}
 		aria-label={_('Audio input')}
@@ -216,37 +216,39 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 			</label>
 		{/if}
 
-		<div class="flex flex-wrap items-center justify-center gap-3">
-			{#if phase === 'recording' || phase === 'stopping'}
-				<button type="button" class="btn btn-danger px-6" disabled={phase === 'stopping'} onclick={stop}>
-					<span class="icon icon-[mdi--stop]"></span>
-					{_('Stop Capture')}
-				</button>
+		<div class="flex flex-col gap-1">
+			<div class="flex flex-wrap items-center justify-center gap-3">
+				{#if phase === 'recording' || phase === 'stopping'}
+					<button type="button" class="btn btn-danger px-6" disabled={phase === 'stopping'} onclick={stop}>
+						<span class="icon icon-[mdi--stop]"></span>
+						{_('Stop Capture')}
+					</button>
+				{:else}
+					<button type="button" class="btn btn-primary px-6" disabled={phase === 'starting'} onclick={start}>
+						<span class="icon icon-[mdi--record]"></span>
+						{phase === 'starting' ? _('Waiting for permission…') : _('Start Capture')}
+					</button>
+					<button type="button" class="btn btn-secondary" disabled={busy} onclick={() => fileInput.click()}>
+						<span class="icon icon-[mdi--upload]"></span>
+						{_('Upload Recording')}
+					</button>
+				{/if}
+			</div>
+			<input type="file" accept="audio/*" class="hidden" bind:this={fileInput} onchange={onFileChange} />
+
+			{#if phase === 'recording'}
+				<div class="flex flex-col gap-2 pt-2">
+					<div class="flex items-center justify-center gap-3 text-gray-700">
+						<span class="h-3 w-3 animate-pulse rounded-full bg-red-600"></span>
+						<span class="font-mono text-2xl" role="timer">{formatDuration(elapsed)}</span>
+						<span class="text-sm">{formatSize(size)}</span>
+					</div>
+					<meter class="h-3 w-full" min="0" max="1" value={level} aria-label={_('Input level')}></meter>
+				</div>
 			{:else}
-				<button type="button" class="btn btn-primary px-6" disabled={phase === 'starting'} onclick={start}>
-					<span class="icon icon-[mdi--record]"></span>
-					{phase === 'starting' ? _('Waiting for permission…') : _('Start Capture')}
-				</button>
-				<button type="button" class="btn btn-secondary" disabled={busy} onclick={() => fileInput.click()}>
-					<span class="icon icon-[mdi--upload]"></span>
-					{_('Upload Recording')}
-				</button>
+				<p class="text-center text-xs text-gray-500">{_('or drop an audio file here')}</p>
 			{/if}
 		</div>
-		<input type="file" accept="audio/*" class="hidden" bind:this={fileInput} onchange={onFileChange} />
-
-		{#if phase === 'recording'}
-			<div class="space-y-2">
-				<div class="flex items-center justify-center gap-3 text-gray-700">
-					<span class="h-3 w-3 animate-pulse rounded-full bg-red-600"></span>
-					<span class="font-mono text-2xl" role="timer">{formatDuration(elapsed)}</span>
-					<span class="text-sm">{formatSize(size)}</span>
-				</div>
-				<meter class="h-3 w-full" min="0" max="1" value={level} aria-label={_('Input level')}></meter>
-			</div>
-		{:else}
-			<p class="text-center text-xs text-gray-500">{_('or drop an audio file here')}</p>
-		{/if}
 	</section>
 
 	<div aria-live="polite">
@@ -259,14 +261,14 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 	</div>
 
 	{#if phase === 'done'}
-		<section class="space-y-3" aria-label={_('Recordings')}>
+		<section class="flex flex-col gap-3" aria-label={_('Recordings')}>
 			<div class="flex items-center justify-between gap-2">
 				<h2 class="text-sm font-semibold text-gray-700">{_('Recordings')}</h2>
 				<button type="button" class="btn btn-secondary text-sm" onclick={reset}>{_('Reset')}</button>
 			</div>
-			<ul class="space-y-3">
+			<ul class="flex flex-col gap-3">
 				{#each recordings as recording (recording.url)}
-					<li class="space-y-2 rounded-xl border border-gray-200 p-3">
+					<li class="flex flex-col gap-2 rounded-xl border border-gray-200 p-3">
 						<div class="flex flex-wrap items-center justify-between gap-2">
 							<div class="min-w-0">
 								<p class="font-semibold text-gray-900">{_(recordingLabels[recording.kind])}</p>

@@ -43,7 +43,7 @@ const statuses = {
 		selected && !compact ? 'border-blue-600 bg-blue-50' : 'border-gray-200',
 	]}
 >
-	<div class="space-y-2">
+	<div class="flex flex-col gap-2">
 		<h3 class="font-semibold text-gray-900">{model.name}</h3>
 		<ul class="flex flex-wrap gap-1.5 text-xs text-gray-700">
 			<li class="rounded-full bg-gray-100 px-2 py-1">
@@ -80,7 +80,7 @@ const statuses = {
 
 	{#if !compact}
 		<p class="grow text-sm text-gray-600">{_(model.description)}</p>
-		<div class="space-y-1 text-xs text-gray-600">
+		<div class="flex flex-col gap-1 text-xs text-gray-600">
 			<ModelRating label={_('Speed')} value={model.speed} />
 			<ModelRating label={_('Accuracy')} value={model.accuracy} />
 		</div>

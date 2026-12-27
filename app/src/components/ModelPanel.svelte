@@ -101,7 +101,7 @@ async function openPicker()
 }
 </script>
 
-<section class="space-y-2" aria-label={_('Transcription model')}>
+<section class="flex flex-col gap-2" aria-label={_('Transcription model')}>
 	<h2 class="text-sm font-semibold text-gray-700">{_('Transcription model')}</h2>
 	<ModelCard {model} {locale} {compatibility} {cached} compact>
 		{#snippet actions()}
@@ -130,7 +130,7 @@ async function openPicker()
 
 	<div aria-live="polite" class="text-sm">
 		{#if engineState.status === 'loading'}
-			<div class="space-y-1 text-gray-700">
+			<div class="flex flex-col gap-1 text-gray-700">
 				<p>{_('Loading model… {0}%', Math.round(engineState.progress * 100))}</p>
 				<progress class="h-2 w-full" max="1" value={engineState.progress}></progress>
 			</div>

@@ -53,7 +53,7 @@ function select(id: string)
 	aria-labelledby="model-picker-title"
 	onclick={event => event.target === dialog && dialog.close()}
 >
-	<div class="space-y-4 p-4 sm:p-6">
+	<div class="flex flex-col gap-4 p-4 sm:p-6">
 		<div class="flex items-center justify-between gap-4">
 			<h2 id="model-picker-title" class="text-xl font-bold">{_('Choose a model')}</h2>
 			<button type="button" class="btn btn-secondary" onclick={() => dialog.close()}>
