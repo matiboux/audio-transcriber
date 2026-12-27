@@ -36,15 +36,30 @@ const statuses = {
 } as const
 </script>
 
+{#snippet statusLabel()}
+	{#if compatibility}
+		{@const status = statuses[compatibility.status]}
+		<p class={['text-xs font-semibold', status.style]}>
+			<span class={['icon icon-align', status.icon]}></span>
+			{_(status.label)}
+		</p>
+	{/if}
+{/snippet}
+
 <article
 	class={[
-		'flex gap-3 rounded-xl border p-4',
-		compact ? 'flex-wrap items-center justify-between' : 'h-full flex-col',
+		'flex rounded-xl border p-4',
+		compact ? 'flex-wrap items-center justify-between gap-3' : 'h-full flex-col gap-2',
 		selected && !compact ? 'border-blue-600 bg-blue-50' : 'border-gray-200',
 	]}
 >
 	<div class="flex flex-col gap-2">
-		<h3 class="font-semibold text-gray-900">{model.name}</h3>
+		<div class="flex flex-wrap items-center justify-between gap-x-3">
+			<h3 class="font-semibold text-gray-900">{model.name}</h3>
+			{#if !compact}
+				{@render statusLabel()}
+			{/if}
+		</div>
 		<ul class="flex flex-wrap gap-1.5 text-xs text-gray-700">
 			<li class="rounded-full bg-gray-100 px-2 py-1">
 				<span class="icon icon-[mdi--translate] icon-align"></span>
@@ -64,23 +79,17 @@ const statuses = {
 				{_('~{0} GB memory', model.memoryGB)}
 			</li>
 		</ul>
-		{#if compatibility}
-			{@const status = statuses[compatibility.status]}
-			<div class="text-xs">
-				<p class={['font-semibold', status.style]}>
-					<span class={['icon icon-align', status.icon]}></span>
-					{_(status.label)}
-				</p>
-				{#each compatibility.reasons as reason (reason)}
-					<p class="text-gray-600">{_(reason)}</p>
-				{/each}
-			</div>
+		{#if compact}
+			{@render statusLabel()}
 		{/if}
+		{#each compatibility?.reasons ?? [] as reason (reason)}
+			<p class="text-xs text-gray-600">{_(reason)}</p>
+		{/each}
 	</div>
 
 	{#if !compact}
 		<p class="grow text-sm text-gray-600">{_(model.description)}</p>
-		<div class="flex flex-col gap-1 text-xs text-gray-600">
+		<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
 			<ModelRating label={_('Speed')} value={model.speed} />
 			<ModelRating label={_('Accuracy')} value={model.accuracy} />
 		</div>

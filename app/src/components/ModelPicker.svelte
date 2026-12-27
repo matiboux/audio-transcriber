@@ -49,7 +49,7 @@ function select(id: string)
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <dialog
 	bind:this={dialog}
-	class="m-auto h-[min(44rem,90vh)] w-[min(56rem,calc(100vw-2rem))] rounded-2xl p-0 shadow-2xl backdrop:bg-gray-900/50"
+	class="m-auto h-[min(42rem,90vh)] w-[min(72rem,calc(100vw-2rem))] rounded-2xl p-0 shadow-2xl backdrop:bg-gray-900/50"
 	aria-labelledby="model-picker-title"
 	onclick={event => event.target === dialog && dialog.close()}
 >
