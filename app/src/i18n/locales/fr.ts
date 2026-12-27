@@ -39,7 +39,7 @@ const locale = {
 	'Combined Audio Recording': 'Enregistrement combiné',
 	'Uploaded file': 'Fichier importé',
 	'Transcription model': 'Modèle de transcription',
-	'Change model': 'Changer de modèle',
+	'Change model': 'Changer',
 	'Audio input': 'Entrée audio',
 	'Also keep individual recordings': 'Conserver aussi les enregistrements individuels',
 	'Stop Capture': 'Arrêter la capture',
@@ -48,8 +48,6 @@ const locale = {
 	'Upload Recording': 'Importer un enregistrement',
 	'Input level': 'Niveau d’entrée',
 	'or drop an audio file here': 'ou déposez un fichier audio ici',
-	'Recordings': 'Enregistrements',
-	'Reset': 'Réinitialiser',
 	'Download': 'Télécharger',
 	// Footer
 	'Open source project': 'Projet open source',
@@ -133,8 +131,6 @@ const locale = {
 	// Automatic deletion
 	'Downloads unused for {0} days are deleted.': 'Les téléchargements inutilisés depuis {0} jours sont supprimés.',
 	// Feature options
-	'Options': 'Options',
-	'Transcription': 'Transcription',
 	'Diarization (future feature)': 'Diarisation (fonctionnalité future)',
 	'Not available with this model': 'Indisponible avec ce modèle',
 	// Screen audio support
@@ -149,6 +145,13 @@ const locale = {
 	'No sound from the microphone “{0}”. Check that it is not muted, or pick another one.': 'Aucun son du microphone « {0} ». Vérifiez qu’il n’est pas coupé, ou choisissez-en un autre.',
 	// Microphone picker
 	'Default microphone': 'Microphone par défaut',
+	// Last recording
+	'Last recording': 'Dernier enregistrement',
+	'New recording': 'Nouvel enregistrement',
+	'Show the last recording': 'Revoir le dernier enregistrement',
+	'This recording could not be saved in the browser. Download it before leaving the page.': 'Cet enregistrement n’a pas pu être sauvegardé dans le navigateur. Téléchargez-le avant de quitter la page.',
+	// Language detection
+	'Auto': 'Auto',
 } as const
 
 export default locale satisfies

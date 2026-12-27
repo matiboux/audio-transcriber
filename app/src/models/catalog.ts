@@ -21,6 +21,8 @@ export interface SpeechModel
 	languages: 'multilingual' | 'english'
 	/** Languages of a multilingual model, when it covers only a few */
 	languageCodes?: readonly string[]
+	/** Whether the model finds the spoken language by itself */
+	detectsLanguage?: boolean
 	/** Weights to use on each backend the model can run on */
 	backends: Partial<Record<Backend, Weights>>
 	/** Approximate memory needed to run the model */
@@ -183,6 +185,7 @@ export const speechModels = [
 		repo: 'onnx-community/cohere-transcribe-2.0-nano-ONNX',
 		languages: 'multilingual',
 		languageCodes: cohereLanguages,
+		detectsLanguage: true,
 		backends: {
 			webgpu: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 544 },
 			wasm: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 544 },
@@ -199,6 +202,7 @@ export const speechModels = [
 		repo: 'onnx-community/cohere-transcribe-2.0-ONNX',
 		languages: 'multilingual',
 		languageCodes: cohereLanguages,
+		detectsLanguage: true,
 		backends: {
 			webgpu: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'encoder_model_q4.onnx_data_1', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 2286 },
 		},
@@ -211,12 +215,19 @@ export const speechModels = [
 
 export type SpeechModelId = typeof speechModels[number]['id']
 
-/** Language to transcribe in, `null` when the model only knows one */
+/**
+ * Language to transcribe in, from the user's choice if any.
+ * `null` leaves it to the model: it only knows one, or detects it.
+ */
 export function resolveLanguage(model: SpeechModel, chosen: string, pageLocale = 'en'): string | null
 {
 	if (model.languages === 'english')
 	{
 		return null
+	}
+	if (model.detectsLanguage)
+	{
+		return model.languageCodes?.includes(chosen) ?? true ? chosen || null : null
 	}
 
 	return [ chosen, pageLocale ].find(code => code && (model.languageCodes?.includes(code) ?? true)) ?? 'en'

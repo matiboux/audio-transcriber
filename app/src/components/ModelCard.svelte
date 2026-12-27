@@ -64,11 +64,9 @@ const statuses = {
 	]}
 >
 	<div class="flex flex-col gap-2">
-		<div class="flex flex-wrap items-center justify-between gap-x-3">
+		<div class={['flex flex-wrap items-center gap-x-3', !compact && 'justify-between']}>
 			<h3 class="font-semibold text-gray-900">{model.name}</h3>
-			{#if !compact}
-				{@render statusLabel()}
-			{/if}
+			{@render statusLabel()}
 		</div>
 		<ul class="flex flex-wrap gap-1.5 text-xs text-gray-700">
 			<li class="rounded-full bg-gray-100 px-2 py-1">
@@ -91,7 +89,6 @@ const statuses = {
 			</li>
 		</ul>
 		{#if compact}
-			{@render statusLabel()}
 			{@render warnings()}
 		{/if}
 	</div>

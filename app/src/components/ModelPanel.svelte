@@ -16,7 +16,14 @@ import { defaultModelId, getSpeechModel } from '~/models/ranking'
 import { markModelUsed } from '~/models/expiry'
 import { selectedLanguage, selectedModelId } from '~/models/selection'
 
-let { locale }: { locale?: string | undefined } = $props()
+interface Props
+{
+	locale?: string | undefined
+	/** Set when a recording is ready to be transcribed */
+	onTranscribe?: (() => void) | undefined
+}
+
+let { locale, onTranscribe }: Props = $props()
 
 const _ = $derived(i18nFactory(locale))
 
@@ -33,6 +40,7 @@ let picker: ModelPicker
 
 const model = $derived(getSpeechModel(modelId))
 const cached = $derived(cachedIds.includes(model.id))
+const canDiarize = $derived('diarization' in model && !!model.diarization)
 const compatibility = $derived(deviceInfo ? assessModel(model, deviceInfo, cached) : undefined)
 
 onMount(() =>
@@ -112,15 +120,28 @@ async function openPicker()
 	<ModelCard {model} {locale} {compatibility} {cached} compact>
 		{#snippet actions()}
 			<div class="flex flex-wrap gap-2">
-				{#if engineState.status === 'idle'}
+				{#if onTranscribe}
 					<button
 						type="button"
 						class="btn btn-primary"
-						disabled={!compatibility || compatibility.status === 'unsupported'}
-						onclick={load}
+						disabled={job !== null || !compatibility || compatibility.status === 'unsupported'}
+						onclick={onTranscribe}
 					>
-						{compatibility?.status === 'warning' ? _('Load anyway') : _('Load model')}
+						<span class="icon icon-[mdi--text-recognition]"></span>
+						{_('Transcribe')}
 					</button>
+				{/if}
+				{#if engineState.status === 'idle'}
+					{#if !onTranscribe}
+						<button
+							type="button"
+							class="btn btn-primary"
+							disabled={!compatibility || compatibility.status === 'unsupported'}
+							onclick={load}
+						>
+							{compatibility?.status === 'warning' ? _('Load anyway') : _('Load model')}
+						</button>
+					{/if}
 				{:else}
 					<button type="button" class="btn btn-secondary" disabled={job !== null} onclick={() => engine.unload()}>
 						{engineState.status === 'loading' ? _('Cancel') : _('Unload')}
@@ -153,20 +174,33 @@ async function openPicker()
 		{/if}
 	</div>
 
-	{#if model.languages === 'multilingual'}
-		<label class="flex flex-wrap items-center gap-2 text-sm text-gray-700">
-			{_('Spoken language')}
-			<select
-				class="rounded-lg border border-gray-300 bg-white px-2 py-1"
-				value={resolveLanguage(model, language, locale)}
-				onchange={event => selectedLanguage.set(event.currentTarget.value)}
-			>
-				{#each ('languageCodes' in model ? model.languageCodes : commonLanguages) as code (code)}
-					<option value={code}>{languageNames.of(code)}</option>
-				{/each}
-			</select>
+	<div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-gray-700">
+		{#if model.languages === 'multilingual'}
+			<label class="flex flex-wrap items-center gap-2">
+				{_('Spoken language')}
+				<select
+					class="rounded-lg border border-gray-300 bg-white px-2 py-1"
+					value={resolveLanguage(model, language, locale) ?? ''}
+					onchange={event => selectedLanguage.set(event.currentTarget.value)}
+				>
+					{#if 'detectsLanguage' in model}
+						<option value="">{_('Auto')}</option>
+					{/if}
+					{#each ('languageCodes' in model ? model.languageCodes : commonLanguages) as code (code)}
+						<option value={code}>{languageNames.of(code)}</option>
+					{/each}
+				</select>
+			</label>
+		{/if}
+
+		<label
+			class={['flex items-center gap-2', !canDiarize && 'opacity-50']}
+			title={canDiarize ? undefined : _('Not available with this model')}
+		>
+			<input type="checkbox" class="h-4 w-4 accent-blue-600" disabled={!canDiarize} />
+			{_('Diarization (future feature)')}
 		</label>
-	{/if}
+	</div>
 
 	<p class="text-xs text-gray-500">
 		{_('The model is downloaded once from Hugging Face. Your audio never leaves your device.')}
