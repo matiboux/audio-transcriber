@@ -10,7 +10,7 @@ import { CaptureError, startCapture } from '~/audio/capture'
 import type { CaptureErrorCode, CaptureSession, Recording, RecordingKind, SourceType } from '~/audio/capture'
 import { formatDuration, formatSize } from '~/audio/format'
 import { loadRecordings, saveRecordings } from '~/audio/store'
-import { getScreenAudioSupport, screenAudioConfirmed } from '~/audio/support'
+import { getScreenAudioSupport, isFirefox, screenAudioConfirmed } from '~/audio/support'
 import type { ScreenAudioSupport } from '~/audio/support'
 import { engine } from '~/engine/engine'
 import { i18nFactory } from '~/i18n'
@@ -51,6 +51,8 @@ let microphoneId = $state('')
 let microphones = $state.raw<MediaDeviceInfo[]>([])
 let keepIndividual = $state(false)
 let screenSupport = $state<ScreenAudioSupport>('available')
+// Models run noticeably slower there
+let firefox = $state(false)
 // Lets the user check whether an update added the missing support
 let tryScreenAudio = $state(false)
 let phase = $state<'idle' | 'starting' | 'recording' | 'stopping' | 'done'>('idle')
@@ -84,6 +86,7 @@ const busy = $derived(phase === 'starting' || phase === 'recording' || phase ===
 
 onMount(() =>
 {
+	firefox = isFirefox(navigator.userAgent)
 	// Read the stored preferences after hydration, the server only knows the defaults
 	const unsubscribers = [
 		selectedSource.subscribe(value => source = value),
@@ -347,17 +350,28 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 				onSelect={value => selectedSource.set(value)}
 			/>
 
-			{#if !screenAudio}
-				<p class="text-xs text-gray-500">
-					{#if screenSupport === 'unlikely'}
-						{_('Firefox does not share screen audio yet.')}
-						<button type="button" class="cursor-pointer underline" disabled={busy} onclick={() => tryScreenAudio = true}>
-							{_('Try anyway')}
-						</button>
-					{:else}
-						{_('This browser cannot share the screen.')}
+			{#if !screenAudio || firefox}
+				<!-- One block, so that both notes read as consecutive lines -->
+				<div class="text-xs">
+					{#if !screenAudio}
+						<p class="text-gray-500">
+							{#if screenSupport === 'unlikely'}
+								{_('Firefox does not share screen audio yet.')}
+								<button type="button" class="cursor-pointer underline" disabled={busy} onclick={() => tryScreenAudio = true}>
+									{_('Try anyway')}
+								</button>
+							{:else}
+								{_('This browser cannot share the screen.')}
+							{/if}
+						</p>
 					{/if}
-				</p>
+					{#if firefox}
+						<p class="text-amber-700">
+							<span class="icon icon-[mdi--alert] icon-align"></span>
+							{_('Transcription can be much slower in Firefox. A Chromium browser, such as Chrome or Edge, is recommended.')}
+						</p>
+					{/if}
+				</div>
 			{/if}
 
 			{#if activeSource !== 'speakers' && microphones.length > 0}

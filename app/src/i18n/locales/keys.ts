@@ -126,6 +126,7 @@ export const localeKeys = [
 	'Downloads unused for {0} days are deleted.',
 	// Feature options
 	// Screen audio support
+	'Transcription can be much slower in Firefox. A Chromium browser, such as Chrome or Edge, is recommended.',
 	'Firefox does not share screen audio yet.',
 	'Try anyway',
 	'This browser cannot share the screen.',
