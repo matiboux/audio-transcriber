@@ -3,6 +3,15 @@
 Online audio transcription tool for recordings and meetings.
 
 
+## Transcription models
+
+Models run in the browser with [Transformers.js](https://github.com/huggingface/transformers.js),
+on WebGPU when available and on WebAssembly otherwise. Audio never leaves the device.
+The weights are downloaded from Hugging Face on first use, then cached by the browser.
+
+The catalog is in [`app/src/models/catalog.ts`](app/src/models/catalog.ts).
+
+
 ## Getting started
 
 ### Development
