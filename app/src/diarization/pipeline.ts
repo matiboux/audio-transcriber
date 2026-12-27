@@ -10,6 +10,9 @@ export interface DiarizationModels
 	embed: (samples: Float32Array) => Promise<Float32Array>
 }
 
+/** Raise when the same recording would now give other turns, to drop the saved ones */
+export const DIARIZATION_VERSION = 1
+
 /** Approximate download of both models */
 export const DIARIZATION_MB = 33
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
-import { loadRecordings, saveRecordings } from '~/audio/store'
+import { fingerprint, loadRecordings, loadSpeakerTurns, saveRecordings, saveSpeakerTurns } from '~/audio/store'
 
 /** Just enough of IndexedDB for one store */
 function stubDatabase(failWrites = false)
@@ -54,5 +54,38 @@ describe('recording store', () =>
 	{
 		stubDatabase(true)
 		await expect(saveRecordings([ recording ])).rejects.toThrow('QuotaExceededError')
+	})
+})
+
+describe('speaker cache', () =>
+{
+	const turns = [ { start: 0, end: 2, speaker: 0 } ]
+
+	test('gives back the speakers of the same recording and setting only', async () =>
+	{
+		stubDatabase()
+		await saveSpeakerTurns('a', 0, 1, turns)
+		await saveSpeakerTurns('a', 2, 1, [])
+
+		expect(await loadSpeakerTurns('a', 0, 1)).toEqual(turns)
+		expect(await loadSpeakerTurns('a', 2, 1)).toEqual([])
+		expect(await loadSpeakerTurns('a', 3, 1)).toBeNull()
+		expect(await loadSpeakerTurns('b', 0, 1)).toBeNull()
+		expect(await loadSpeakerTurns('a', 0, 2)).toBeNull()
+	})
+
+	test('drops the speakers of the previous recording', async () =>
+	{
+		stubDatabase()
+		await saveSpeakerTurns('a', 0, 1, turns)
+		await saveSpeakerTurns('b', 0, 1, turns)
+
+		expect(await loadSpeakerTurns('a', 0, 1)).toBeNull()
+	})
+
+	test('tells recordings of the same size apart', async () =>
+	{
+		expect(await fingerprint(new Blob([ 'abc' ]))).not.toBe(await fingerprint(new Blob([ 'abd' ])))
+		expect(await fingerprint(new Blob([ 'abc' ]))).toBe(await fingerprint(new Blob([ 'abc' ])))
 	})
 })
