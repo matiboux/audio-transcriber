@@ -80,6 +80,11 @@ export async function loadSpeakerTurns(recording: string, speakers: number, vers
 	return (await loadSpeakerCache(recording, version))?.turns[speakers] ?? null
 }
 
+export async function loadSavedSpeakerCounts(recording: string, version: number): Promise<number[]>
+{
+	return Object.keys((await loadSpeakerCache(recording, version))?.turns ?? {}).map(Number)
+}
+
 /** Only the speakers of the latest recording are kept, as only that one is */
 export async function saveSpeakerTurns(recording: string, speakers: number, version: number, turns: Turn[]): Promise<void>
 {

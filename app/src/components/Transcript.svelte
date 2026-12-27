@@ -4,10 +4,11 @@ import { onMount } from 'svelte'
 import LoadingProgress from './LoadingProgress.svelte'
 
 import { decodeAudio } from '~/audio/decode'
-import { fingerprint, loadSpeakerTurns, saveSpeakerTurns } from '~/audio/store'
+import { fingerprint, loadSavedSpeakerCounts, loadSpeakerTurns, saveSpeakerTurns } from '~/audio/store'
 import type { Recording } from '~/audio/capture'
 import { diarizer } from '~/diarization/diarizer'
 import { DIARIZATION_VERSION } from '~/diarization/pipeline'
+import { savedSpeakerCounts } from '~/diarization/saved'
 import { CancelledError, engine } from '~/engine/engine'
 import type { EngineState, TranscriptionProgress } from '~/engine/engine'
 import { activeJob } from '~/engine/job'
@@ -40,6 +41,8 @@ let phase = $state<'speakers' | 'model' | 'transcription'>('transcription')
 let speakersProgress = $state(0)
 let findsSpeakers = $state(false)
 let loadsFirst = $state(false)
+// The component is made anew for each recording
+let mounted = false
 // Tells apart a cancelled run from the one started after it
 let run = 0
 
@@ -52,9 +55,17 @@ onMount(() =>
 		activeJob.subscribe(value => job = value),
 		engine.state.subscribe(value => engineState = value),
 	]
+	mounted = true
+	// Tells the page what was saved for this recording, possibly before a reload
+	fingerprint(recording.blob)
+		.then(key => key ? loadSavedSpeakerCounts(key, DIARIZATION_VERSION) : [])
+		.then(counts => mounted && savedSpeakerCounts.set(counts))
+		.catch(error => console.error(error))
 
 	return () =>
 	{
+		mounted = false
+		savedSpeakerCounts.set([])
 		unsubscribers.forEach(unsubscribe => unsubscribe())
 		if (activeJob.get() === recording.url)
 		{
@@ -151,6 +162,9 @@ export async function transcribe()
 			if (key && !saved)
 			{
 				saveSpeakerTurns(key, speakers, DIARIZATION_VERSION, found)
+					.then(() => loadSavedSpeakerCounts(key, DIARIZATION_VERSION))
+					// The recording may have been replaced meanwhile
+					.then(counts => mounted && savedSpeakerCounts.set(counts))
 					.catch(error => console.error(error))
 			}
 			if (!found.length)

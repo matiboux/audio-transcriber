@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
-import { fingerprint, loadRecordings, loadSpeakerTurns, saveRecordings, saveSpeakerTurns } from '~/audio/store'
+import { fingerprint, loadRecordings, loadSavedSpeakerCounts, loadSpeakerTurns, saveRecordings, saveSpeakerTurns } from '~/audio/store'
 
 /** Just enough of IndexedDB for one store */
 function stubDatabase(failWrites = false)
@@ -69,6 +69,7 @@ describe('speaker cache', () =>
 
 		expect(await loadSpeakerTurns('a', 0, 1)).toEqual(turns)
 		expect(await loadSpeakerTurns('a', 2, 1)).toEqual([])
+		expect(await loadSavedSpeakerCounts('a', 1)).toEqual([ 0, 2 ])
 		expect(await loadSpeakerTurns('a', 3, 1)).toBeNull()
 		expect(await loadSpeakerTurns('b', 0, 1)).toBeNull()
 		expect(await loadSpeakerTurns('a', 0, 2)).toBeNull()

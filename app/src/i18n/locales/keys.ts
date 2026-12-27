@@ -184,6 +184,8 @@ export const localeKeys = [
 	'Speaker {0}',
 	'Identifying speakers…',
 	'Diarization downloads {0} more.',
+	// Saved speakers
+	'Speakers already identified for this recording.',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys
