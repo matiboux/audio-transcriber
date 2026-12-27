@@ -11,6 +11,32 @@ The weights are downloaded from Hugging Face on first use, then cached by the br
 
 The catalog is in [`app/src/models/catalog.ts`](app/src/models/catalog.ts).
 
+### Capabilities
+
+What each family can do, and what the app currently offers (✅ offered, ➖ the model can but the app does not, ❌ no).
+
+| Capability | Whisper | Distil-Whisper | Moonshine | Parakeet CTC | Cohere Transcribe 2 |
+| --- | --- | --- | --- | --- | --- |
+| Languages | 99+ (16 offered) | English | English | English | 14 |
+| Language detection | ➖ [1] | ❌ | ❌ | ❌ | ✅ |
+| Translation to English | ➖ [2] | ❌ | ❌ | ❌ | ❌ |
+| Segment timestamps | ✅ | ➖ [3] | ❌ | ❌ | ❌ |
+| Word timestamps | ➖ [4] | ➖ [4] | ❌ | ❌ | ✅ |
+| Verbatim or clean mode | ❌ | ❌ | ❌ | ❌ | ✅ |
+| Punctuation and capitals | ✅ | ✅ | ✅ | ❌ [5] | ✅ |
+| Speaker diarization | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+1. Whisper identifies languages, but Transformers.js does not implement it yet and falls back to English,
+   so the app always sends a language.
+2. Not Large v3 Turbo, which [was not trained for translation](https://github.com/openai/whisper#available-models-and-languages).
+3. Documented for [Distil-Whisper Large v3.5](https://huggingface.co/distil-whisper/distil-large-v3.5),
+   not for Distil-Whisper Small.
+4. Needs weights exported with cross-attentions, such as the `_timestamped` repositories
+   (e.g. `onnx-community/whisper-base_timestamped`). The ones in the catalog do not have them.
+5. [Parakeet CTC](https://huggingface.co/nvidia/parakeet-ctc-0.6b) writes in the lowercase English alphabet.
+
+The table follows the model cards and the Transformers.js version pinned by the app.
+
 
 ## Getting started
 

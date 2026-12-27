@@ -1,11 +1,12 @@
 import type { Backend, Weights } from '~/models/catalog'
 
-/** For the models with `transcriptOptions` */
+/** Only what the model offers is set */
 export interface TranscriptionOptions
 {
 	/** `clean` removes hesitations and repetitions */
 	mode?: 'verbatim' | 'clean'
-	timestamps?: boolean
+	/** Time each word, or each phrase */
+	timestamps?: 'word' | 'segment'
 }
 
 export type EngineRequest =

@@ -18,7 +18,7 @@ import type { DeviceInfo } from '~/models/compatibility'
 import { cachedModelIds, device, refreshDevice } from '~/models/device'
 import { defaultModelId, getSpeechModel } from '~/models/ranking'
 import { markModelUsed } from '~/models/expiry'
-import { selectedLanguage, selectedModelId, transcriptMode, wordTimestamps } from '~/models/selection'
+import { selectedLanguage, selectedModelId, transcriptMode, showTimestamps } from '~/models/selection'
 
 interface Props
 {
@@ -65,7 +65,7 @@ onMount(() =>
 		selectedModelId.subscribe(value => modelId = value),
 		selectedLanguage.subscribe(value => language = value),
 		transcriptMode.subscribe(value => mode = value),
-		wordTimestamps.subscribe(value => timestamps = value),
+		showTimestamps.subscribe(value => timestamps = value),
 		device.subscribe(value => deviceInfo = value),
 		cachedModelIds.subscribe(value => cachedIds = value),
 		activeJob.subscribe(value => job = value),
@@ -138,7 +138,7 @@ async function openPicker()
 	<h2 class="text-sm font-semibold text-gray-700">{_('Transcription model')}</h2>
 	<ModelCard {model} {locale} {compatibility} {cached} {loadedOn} compact>
 		{#snippet actions()}
-			<div class="flex flex-wrap gap-2">
+			<div class="flex flex-wrap justify-end gap-2">
 				{#if onTranscribe}
 					<button
 						type="button"
@@ -162,6 +162,7 @@ async function openPicker()
 						disabled={downloading || !compatibility || compatibility.status === 'unsupported'}
 						onclick={load}
 					>
+						<span class="icon icon-[mdi--memory]"></span>
 						{#if onTranscribe}
 							{_('Load')}
 						{:else}
@@ -227,12 +228,15 @@ async function openPicker()
 					<option value="clean">{_('Clean')}</option>
 				</select>
 			</label>
+		{/if}
+
+		{#if 'transcriptOptions' in model || 'segmentTimestamps' in model}
 			<label class="flex items-center gap-2">
 				<input
 					type="checkbox"
 					class="h-4 w-4 accent-blue-600"
 					checked={timestamps}
-					onchange={event => wordTimestamps.set(event.currentTarget.checked)}
+					onchange={event => showTimestamps.set(event.currentTarget.checked)}
 				/>
 				{_('Timestamps')}
 			</label>

@@ -1,4 +1,5 @@
-import type { SpeechModel } from './catalog'
+import { capabilities } from './catalog'
+import type { Capability, SpeechModel } from './catalog'
 
 export type MemoryRange = 'light' | 'heavy'
 
@@ -14,11 +15,13 @@ export interface ModelFilters
 	/** Language code the model must transcribe */
 	language: string
 	memory: readonly MemoryRange[]
+	/** All of them are required */
+	capabilities: readonly Capability[]
 	/** Ignored while nothing is downloaded, not to empty the list */
 	downloadedOnly: boolean
 }
 
-export const noFilters: ModelFilters = { families: [], language: '', memory: [], downloadedOnly: false }
+export const noFilters: ModelFilters = { families: [], language: '', memory: [], capabilities: [], downloadedOnly: false }
 
 export function supportsLanguage(model: SpeechModel, language: string): boolean
 {
@@ -40,6 +43,7 @@ export function filterModels<T extends SpeechModel>(
 		(!downloadedOnly || downloadedIds.includes(model.id))
 		&& (families.length === 0 || families.includes(model.family))
 		&& (!language || supportsLanguage(model, language))
+		&& filters.capabilities.every(capability => capabilities[capability].has(model))
 		&& (memory.length === 0 || memory.some(range => memoryRanges[range].includes(model.memoryGB))),
 	)
 }
@@ -47,7 +51,7 @@ export function filterModels<T extends SpeechModel>(
 export function countFilters(filters: ModelFilters, downloadedIds: readonly string[] = []): number
 {
 	const { families, language, memory, downloadedOnly } = filters
-	return families.length + (language ? 1 : 0) + memory.length
+	return families.length + (language ? 1 : 0) + memory.length + filters.capabilities.length
 		+ (downloadedOnly && downloadedIds.length > 0 ? 1 : 0)
 }
 
@@ -71,6 +75,7 @@ export function parseFilters(stored: string): ModelFilters
 		families: strings(value.families),
 		language: typeof value.language === 'string' ? value.language : '',
 		memory: strings(value.memory).filter((range): range is MemoryRange => Object.hasOwn(memoryRanges, range)),
+		capabilities: strings(value.capabilities).filter((id): id is Capability => Object.hasOwn(capabilities, id)),
 		downloadedOnly: value.downloadedOnly === true,
 	}
 }

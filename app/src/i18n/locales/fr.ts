@@ -100,7 +100,7 @@ const locale = {
 	'A lighter Whisper Small, English speech only.': 'Un Whisper Small allégé, pour l’anglais uniquement.',
 	'Near Large accuracy for English, at a higher speed.': 'Précision proche de Large en anglais, en plus rapide.',
 	'The smallest download, English speech only.': 'Le plus petit téléchargement, pour l’anglais uniquement.',
-	'Fast and accurate on English speech.': 'Rapide et précis sur l’anglais.',
+	'Fast on English, in lowercase without punctuation.': 'Rapide en anglais, en minuscules et sans ponctuation.',
 	'Accurate in 14 languages, in a mid-sized download.': 'Précis en 14 langues, avec un téléchargement moyen.',
 	'Very large and accurate, in 14 languages.': 'Très gros et précis, en 14 langues.',
 	'Very large model, needs a powerful computer.': 'Très gros modèle, nécessite un ordinateur puissant.',
@@ -174,6 +174,10 @@ const locale = {
 	// Loaded indicator
 	// Load beside transcribe
 	'Load': 'Charger',
+	// Capabilities
+	'Capabilities': 'Fonctionnalités',
+	'Language detection': 'Détection de langue',
+	'Clean mode': 'Mode épuré',
 } as const
 
 export default locale satisfies

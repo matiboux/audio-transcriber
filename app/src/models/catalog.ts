@@ -29,6 +29,8 @@ export interface SpeechModel
 	memoryGB: number
 	/** Whether the model offers transcript modes and word timestamps */
 	transcriptOptions?: boolean
+	/** Whether the model times the phrases it writes, but not each word */
+	segmentTimestamps?: boolean
 	/** Whether the model can tell speakers apart. No model does yet. */
 	diarization?: boolean
 	/** Ratings from 1 to 5, relative to the other models of the catalog */
@@ -43,6 +45,29 @@ const quantized = { encoder_model: 'q4', decoder_model_merged: 'q4' } as const
 
 const single = (type: Dtype) => ({ model: type })
 
+export type Capability = 'timestamps' | 'language-detection' | 'clean-mode'
+
+/** What the app can do with some models only */
+export const capabilities: Record<Capability, { label: string, icon: string, has: (model: SpeechModel) => boolean }> = {
+	'timestamps': {
+		label: 'Timestamps',
+		icon: 'icon-[mdi--clock-outline]',
+		has: model => !!(model.transcriptOptions || model.segmentTimestamps),
+	},
+	'language-detection': {
+		label: 'Language detection',
+		icon: 'icon-[mdi--earth]',
+		has: model => !!model.detectsLanguage,
+	},
+	'clean-mode': {
+		label: 'Clean mode',
+		icon: 'icon-[mdi--broom]',
+		has: model => !!model.transcriptOptions,
+	},
+}
+
+export const capabilityIds = Object.keys(capabilities) as Capability[]
+
 /** Languages offered for the models not limited to a few */
 export const commonLanguages = [ 'ar', 'de', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'ru', 'tr', 'uk', 'zh' ]
 
@@ -55,6 +80,7 @@ export const speechModels = [
 		family: 'Whisper',
 		repo: 'onnx-community/whisper-tiny',
 		languages: 'multilingual',
+		segmentTimestamps: true,
 		backends: {
 			webgpu: { dtype: hybrid, downloadMB: 120 },
 			wasm: { dtype: compact, downloadMB: 41 },
@@ -70,6 +96,7 @@ export const speechModels = [
 		family: 'Whisper',
 		repo: 'onnx-community/whisper-base',
 		languages: 'multilingual',
+		segmentTimestamps: true,
 		backends: {
 			webgpu: { dtype: hybrid, downloadMB: 206 },
 			wasm: { dtype: compact, downloadMB: 77 },
@@ -85,6 +112,7 @@ export const speechModels = [
 		family: 'Whisper',
 		repo: 'onnx-community/whisper-small',
 		languages: 'multilingual',
+		segmentTimestamps: true,
 		backends: {
 			webgpu: { dtype: hybrid, downloadMB: 586 },
 			wasm: { dtype: compact, downloadMB: 249 },
@@ -100,6 +128,7 @@ export const speechModels = [
 		family: 'Whisper',
 		repo: 'onnx-community/whisper-large-v3-turbo',
 		languages: 'multilingual',
+		segmentTimestamps: true,
 		backends: {
 			webgpu: { dtype: quantized, downloadMB: 759 },
 		},
@@ -178,7 +207,7 @@ export const speechModels = [
 		memoryGB: 3,
 		speed: 4,
 		accuracy: 4,
-		description: 'Fast and accurate on English speech.',
+		description: 'Fast on English, in lowercase without punctuation.',
 	},
 	{
 		id: 'cohere-transcribe-2-nano',

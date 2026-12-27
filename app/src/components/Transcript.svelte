@@ -13,7 +13,7 @@ import { resolveLanguage } from '~/models/catalog'
 import { assessModel } from '~/models/compatibility'
 import { device, refreshDevice } from '~/models/device'
 import { getSpeechModel } from '~/models/ranking'
-import { selectedLanguage, selectedModelId, transcriptMode, wordTimestamps } from '~/models/selection'
+import { selectedLanguage, selectedModelId, transcriptMode, showTimestamps } from '~/models/selection'
 
 interface Props
 {
@@ -128,9 +128,13 @@ export async function transcribe()
 					progress = update
 					text = update.text
 				}
-			}, 'transcriptOptions' in model
-				? { mode: transcriptMode.get(), timestamps: wordTimestamps.get() }
-				: {})
+			}, {
+				...'transcriptOptions' in model && { mode: transcriptMode.get() },
+				...showTimestamps.get() && {
+					...'transcriptOptions' in model && { timestamps: 'word' as const },
+					...'segmentTimestamps' in model && { timestamps: 'segment' as const },
+				},
+			})
 		if (current !== run)
 		{
 			return
