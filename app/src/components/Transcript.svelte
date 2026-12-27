@@ -53,7 +53,10 @@ function cancel()
 	engine.unload()
 }
 
-async function transcribe()
+let element: HTMLDivElement
+
+/** Started from the model card, so the progress may need to be scrolled to */
+export async function transcribe()
 {
 	cancelled = false
 	errorMessage = null
@@ -61,6 +64,7 @@ async function transcribe()
 	text = ''
 	copied = false
 	activeJob.set(recording.url)
+	element.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 
 	try
 	{
@@ -135,7 +139,7 @@ function download()
 }
 </script>
 
-<div class="flex flex-col gap-2">
+<div bind:this={element} class={['flex flex-col gap-2', !running && !text && !errorMessage && 'hidden']}>
 	{#if running}
 		<div class="flex items-center justify-between gap-2 text-sm text-gray-700">
 			<span>
@@ -146,11 +150,6 @@ function download()
 			</span>
 			<button type="button" class="btn btn-secondary text-sm" onclick={cancel}>{_('Cancel')}</button>
 		</div>
-	{:else}
-		<button type="button" class="btn btn-primary self-start text-sm" disabled={job !== null} onclick={transcribe}>
-			<span class="icon icon-[mdi--text-recognition]"></span>
-			{_('Transcribe')}
-		</button>
 	{/if}
 
 	{#if errorMessage}

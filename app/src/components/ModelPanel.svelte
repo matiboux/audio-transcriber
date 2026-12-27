@@ -16,7 +16,14 @@ import { defaultModelId, getSpeechModel } from '~/models/ranking'
 import { markModelUsed } from '~/models/expiry'
 import { selectedLanguage, selectedModelId } from '~/models/selection'
 
-let { locale }: { locale?: string | undefined } = $props()
+interface Props
+{
+	locale?: string | undefined
+	/** Set when a recording is ready to be transcribed */
+	onTranscribe?: (() => void) | undefined
+}
+
+let { locale, onTranscribe }: Props = $props()
 
 const _ = $derived(i18nFactory(locale))
 
@@ -112,15 +119,28 @@ async function openPicker()
 	<ModelCard {model} {locale} {compatibility} {cached} compact>
 		{#snippet actions()}
 			<div class="flex flex-wrap gap-2">
-				{#if engineState.status === 'idle'}
+				{#if onTranscribe}
 					<button
 						type="button"
 						class="btn btn-primary"
-						disabled={!compatibility || compatibility.status === 'unsupported'}
-						onclick={load}
+						disabled={job !== null || !compatibility || compatibility.status === 'unsupported'}
+						onclick={onTranscribe}
 					>
-						{compatibility?.status === 'warning' ? _('Load anyway') : _('Load model')}
+						<span class="icon icon-[mdi--text-recognition]"></span>
+						{_('Transcribe')}
 					</button>
+				{/if}
+				{#if engineState.status === 'idle'}
+					{#if !onTranscribe}
+						<button
+							type="button"
+							class="btn btn-primary"
+							disabled={!compatibility || compatibility.status === 'unsupported'}
+							onclick={load}
+						>
+							{compatibility?.status === 'warning' ? _('Load anyway') : _('Load model')}
+						</button>
+					{/if}
 				{:else}
 					<button type="button" class="btn btn-secondary" disabled={job !== null} onclick={() => engine.unload()}>
 						{engineState.status === 'loading' ? _('Cancel') : _('Unload')}

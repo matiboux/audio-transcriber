@@ -77,12 +77,17 @@ let session: CaptureSession | null = null
 let frame = 0
 let destroyed = false
 let fileInput: HTMLInputElement
+const transcripts: Record<string, Transcript | undefined> = {}
 
 const model = $derived<SpeechModel>(getSpeechModel(modelId))
 const canDiarize = $derived(transcription && !!model.diarization)
 const screenAudio = $derived(screenSupport === 'available' || (screenSupport === 'unlikely' && tryScreenAudio))
 // The stored preference is kept for the browsers able to follow it
 const activeSource = $derived<SourceType>(screenAudio ? source : 'microphone')
+// The mix of all sources when individual tracks were kept too
+const mainRecording = $derived(
+	phase === 'done' ? recordings.find(({ kind }) => kind === 'combined') ?? recordings[0] : undefined,
+)
 const busy = $derived(phase === 'starting' || phase === 'recording' || phase === 'stopping')
 
 onMount(() =>
@@ -342,7 +347,7 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 						</div>
 						<audio class="w-full" controls src={recording.url}></audio>
 						<div class={[!transcription && 'hidden']}>
-							<Transcript {locale} {recording} />
+							<Transcript bind:this={transcripts[recording.url]} {locale} {recording} />
 						</div>
 					</li>
 				{/each}
@@ -478,7 +483,10 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 	</fieldset>
 
 	{#if transcription}
-		<ModelPanel {locale} />
+		<ModelPanel
+			{locale}
+			onTranscribe={mainRecording ? () => transcripts[mainRecording.url]?.transcribe() : undefined}
+		/>
 	{/if}
 
 </div>
