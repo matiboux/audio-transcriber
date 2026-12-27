@@ -180,6 +180,8 @@ const locale = {
 	'Clean mode': 'Mode épuré',
 	// Model
 	'Downloading model…': 'Téléchargement du modèle…',
+	// Confirmation
+	'Delete': 'Supprimer',
 } as const
 
 export default locale satisfies
