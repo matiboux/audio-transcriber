@@ -320,11 +320,11 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 			<div class="flex flex-wrap items-center justify-between gap-2">
 				<h2 class="text-sm font-semibold text-gray-700">{_('Last recording')}</h2>
 				<div class="flex flex-wrap items-center gap-3">
-					<p class="text-xs text-gray-500">{_('or drop an audio file here')}</p>
 					<button type="button" class="btn btn-primary text-sm" onclick={reset}>
 						<span class="icon icon-[mdi--plus]"></span>
 						{_('New recording')}
 					</button>
+					<p class="text-xs text-gray-500">{_('or drop an audio file here')}</p>
 				</div>
 			</div>
 			<ul class="flex flex-col gap-3">
