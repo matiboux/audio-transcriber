@@ -138,7 +138,7 @@ async function openPicker()
 	<h2 class="text-sm font-semibold text-gray-700">{_('Transcription model')}</h2>
 	<ModelCard {model} {locale} {compatibility} {cached} {loadedOn} compact>
 		{#snippet actions()}
-			<div class="flex flex-wrap gap-2">
+			<div class="flex flex-wrap justify-end gap-2">
 				{#if onTranscribe}
 					<button
 						type="button"

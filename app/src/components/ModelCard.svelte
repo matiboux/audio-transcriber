@@ -31,6 +31,7 @@ let { model, locale, selected = false, compact = false, compatibility, cached = 
 const _ = $derived(i18nFactory(locale))
 
 const weights = $derived(getWeights(model, loadedOn ?? compatibility?.backends[0]))
+const features = $derived(capabilityIds.filter(id => capabilities[id].has(model)))
 const size = $derived(formatSize(weights.downloadMB * 1e6))
 const score = $derived(`${_('Score')}: ${scoreModel(model)}/100`)
 
@@ -63,11 +64,11 @@ const statuses = {
 <article
 	class={[
 		'relative flex rounded-xl border p-4',
-		compact ? 'flex-wrap items-center justify-between gap-3' : 'h-full flex-col gap-2',
+		compact ? 'flex-col gap-3 sm:flex-row sm:items-center sm:justify-between' : 'h-full flex-col gap-2',
 		selected && !compact ? 'border-blue-600 bg-blue-50' : 'border-gray-200',
 	]}
 >
-	<div class="flex flex-col gap-2">
+	<div class={['flex flex-col gap-2', compact && 'min-w-0 flex-1']}>
 		<div class={['flex flex-wrap items-center gap-x-3', !compact && 'justify-between']}>
 			<h3 class="font-semibold text-gray-900">{model.name}</h3>
 			{@render statusLabel()}
@@ -105,13 +106,17 @@ const statuses = {
 				<span class="icon icon-[mdi--memory] icon-align"></span>
 				{_('~{0} GB RAM', model.memoryGB)}
 			</li>
-			{#each capabilityIds.filter(id => capabilities[id].has(model)) as id (id)}
-				<li class="rounded-full bg-blue-100 px-2 py-1 text-blue-800">
-					<span class={['icon icon-align', capabilities[id].icon]}></span>
-					{_(capabilities[id].label)}
-				</li>
-			{/each}
 		</ul>
+		{#if features.length > 0}
+			<ul class="flex flex-wrap gap-1.5 text-xs text-gray-700 [&_li_.icon]:text-[1.1em]">
+				{#each features as id (id)}
+					<li class="rounded-full bg-blue-100 px-2 py-1 text-blue-800">
+						<span class={['icon icon-align', capabilities[id].icon]}></span>
+						{_(capabilities[id].label)}
+					</li>
+				{/each}
+			</ul>
+		{/if}
 		{#if compact}
 			{@render warnings()}
 		{/if}
@@ -133,5 +138,11 @@ const statuses = {
 		</div>
 	{/if}
 
-	{@render actions?.()}
+	{#if compact}
+		<div class="shrink-0 self-end sm:self-center">
+			{@render actions?.()}
+		</div>
+	{:else}
+		{@render actions?.()}
+	{/if}
 </article>
