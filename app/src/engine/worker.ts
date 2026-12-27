@@ -3,15 +3,21 @@ import { env, pipeline } from '@huggingface/transformers'
 import type { AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers'
 
 // Serve the runtime with the app instead of fetching it from a CDN
-import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url'
-import mjsUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url'
+import asyncifyWasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url'
+import asyncifyMjsUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url'
+import plainWasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url'
+import plainMjsUrl from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url'
 
 import { SAMPLE_RATE } from '~/audio/decode'
 import { splitAudio } from '~/audio/split'
 import type { EngineRequest, EngineResponse } from './protocol'
 
 env.allowLocalModels = false
-env.backends.onnx.wasm!.wasmPaths = { wasm: wasmUrl, mjs: mjsUrl }
+// Keep the build the library picked for this browser: older Safari needs the plain one
+const defaultPaths = env.backends.onnx.wasm!.wasmPaths as { mjs?: string } | undefined
+env.backends.onnx.wasm!.wasmPaths = defaultPaths?.mjs && !String(defaultPaths.mjs).includes('asyncify')
+	? { wasm: plainWasmUrl, mjs: plainMjsUrl }
+	: { wasm: asyncifyWasmUrl, mjs: asyncifyMjsUrl }
 
 let transcriber: AutomaticSpeechRecognitionPipeline | null = null
 
