@@ -52,8 +52,15 @@ const buildVersion = githubSha ? githubSha.slice(0, 7) : 'dev'
 		</h3>
 		<p>
 			<span class="icon icon-[mdi--server-network-off] icon-align"></span>{' '}
-			{_('No data is collected or processed over the network or on any server.')}{' '}
-			{_('All data is processed locally in your browser, and stays on your own device.')}
+			{_('Your audio and transcriptions are processed on your device and are never uploaded.')}
+		</p>
+		<p>
+			<span class="icon icon-[mdi--download] icon-align"></span>{' '}
+			{_('Models are downloaded from Hugging Face, without sending it any audio or transcription.')}
+		</p>
+		<p>
+			<span class="icon icon-[mdi--content-save] icon-align"></span>{' '}
+			{_('Your last recording, your settings and the models are kept in this browser only.')}
 		</p>
 		<p>
 			<span class="icon icon-[mdi--cookie-off] icon-align"></span>{' '}

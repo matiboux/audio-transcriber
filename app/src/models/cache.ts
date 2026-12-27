@@ -42,3 +42,46 @@ export async function deleteModelFiles(model: SpeechModel): Promise<void>
 	const { cache, requests } = await modelRequests(model)
 	await Promise.all(requests.map(request => cache!.delete(request)))
 }
+
+/**
+ * Stores files of a model where Transformers.js looks for them,
+ * without loading anything into memory.
+ */
+export async function cacheModelFiles(
+	repo: string,
+	files: readonly string[],
+	onBytes: (bytes: number) => void,
+): Promise<void>
+{
+	const cache = await caches.open(CACHE_NAME)
+
+	for (const file of files)
+	{
+		const url = `https://huggingface.co/${repo}/resolve/main/${file}`
+		if (await cache.match(url))
+		{
+			continue
+		}
+
+		const response = await fetch(url)
+		// Some configuration files are optional, the weights are not
+		if (response.status === 404 && !file.startsWith('onnx/'))
+		{
+			continue
+		}
+		if (!response.ok || !response.body)
+		{
+			throw new Error(`${response.status} ${file}`)
+		}
+
+		const counted = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+			transform(chunk, controller)
+			{
+				onBytes(chunk.byteLength)
+				controller.enqueue(chunk)
+			},
+		}))
+		// Only kept once complete, an interrupted download stores nothing
+		await cache.put(url, new Response(counted, { headers: response.headers }))
+	}
+}

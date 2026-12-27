@@ -10,3 +10,16 @@ export type EngineResponse =
 	| { type: 'partial', text: string, done: number, total: number }
 	| { type: 'done', text: string }
 	| { type: 'error', message: string }
+
+export interface DownloadRequest
+{
+	repo: string
+	backend: Backend
+	dtype: Weights['dtype']
+	dataFiles: readonly string[]
+}
+
+export type DownloadResponse =
+	| { type: 'progress', loaded: number }
+	| { type: 'done' }
+	| { type: 'error', message: string }
