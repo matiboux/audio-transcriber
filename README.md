@@ -20,7 +20,7 @@ What each family can do, and what the app currently offers (✅ offered, ➖ the
 | Languages | 99+ (16 offered) | English | English | English | 14 |
 | Language detection | ➖ [1] | ❌ | ❌ | ❌ | ✅ |
 | Translation to English | ➖ [2] | ❌ | ❌ | ❌ | ❌ |
-| Segment timestamps | ➖ | ➖ [3] | ❌ | ❌ | ❌ |
+| Segment timestamps | ✅ | ➖ [3] | ❌ | ❌ | ❌ |
 | Word timestamps | ➖ [4] | ➖ [4] | ❌ | ❌ | ✅ |
 | Verbatim or clean mode | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Punctuation and capitals | ✅ | ✅ | ✅ | ❌ [5] | ✅ |

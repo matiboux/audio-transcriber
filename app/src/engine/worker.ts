@@ -72,7 +72,7 @@ async function handle(request: EngineRequest)
 			stopping_criteria: stopping,
 			...language && { language },
 			...mode && { transcript_mode: mode },
-			...timestamps && { return_timestamps: 'word' as const },
+			...timestamps && { return_timestamps: timestamps === 'word' ? 'word' as const : true },
 		})
 		// Lets a pending cancel message in, the processor can run without ever pausing
 		await new Promise(resolve => setTimeout(resolve))
@@ -83,12 +83,14 @@ async function handle(request: EngineRequest)
 		}
 		const result = Array.isArray(output) ? output[0]! : output
 
+		const duration = segment.length / SAMPLE_RATE
 		if (timestamps)
 		{
 			// Times are relative to the segment
+			// Words or phrases, the last phrase of a segment may have no end
 			for (const { text: word, timestamp: [ start, end ] } of result.chunks ?? [])
 			{
-				words.push({ text: word, timestamp: [ offset + start, offset + (end ?? start) ] })
+				words.push({ text: word, timestamp: [ offset + start, offset + (end ?? duration) ] })
 			}
 			text = formatTimestamps(words)
 		}
@@ -96,7 +98,7 @@ async function handle(request: EngineRequest)
 		{
 			text = `${text} ${result.text.trim()}`.trim()
 		}
-		offset += segment.length / SAMPLE_RATE
+		offset += duration
 		send({ type: 'partial', text, done: index + 1, total: segments.length })
 	}
 	send({ type: 'done', text })

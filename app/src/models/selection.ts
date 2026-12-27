@@ -41,7 +41,7 @@ export const modelLastUsed = persistentAtom<Record<string, number>>('modelLastUs
 
 export const transcriptMode = persistentAtom<'verbatim' | 'clean'>('transcriptMode', 'verbatim')
 
-export const wordTimestamps = persistentAtom<boolean>('transcriptTimestamps', false, {
+export const showTimestamps = persistentAtom<boolean>('transcriptTimestamps', false, {
 	encode: String,
 	decode: stored => stored === 'true',
 })

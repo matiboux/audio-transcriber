@@ -29,6 +29,8 @@ export interface SpeechModel
 	memoryGB: number
 	/** Whether the model offers transcript modes and word timestamps */
 	transcriptOptions?: boolean
+	/** Whether the model times the phrases it writes, but not each word */
+	segmentTimestamps?: boolean
 	/** Whether the model can tell speakers apart. No model does yet. */
 	diarization?: boolean
 	/** Ratings from 1 to 5, relative to the other models of the catalog */
@@ -50,7 +52,7 @@ export const capabilities: Record<Capability, { label: string, icon: string, has
 	'timestamps': {
 		label: 'Timestamps',
 		icon: 'icon-[mdi--clock-outline]',
-		has: model => !!model.transcriptOptions,
+		has: model => !!(model.transcriptOptions || model.segmentTimestamps),
 	},
 	'language-detection': {
 		label: 'Language detection',
@@ -78,6 +80,7 @@ export const speechModels = [
 		family: 'Whisper',
 		repo: 'onnx-community/whisper-tiny',
 		languages: 'multilingual',
+		segmentTimestamps: true,
 		backends: {
 			webgpu: { dtype: hybrid, downloadMB: 120 },
 			wasm: { dtype: compact, downloadMB: 41 },
@@ -93,6 +96,7 @@ export const speechModels = [
 		family: 'Whisper',
 		repo: 'onnx-community/whisper-base',
 		languages: 'multilingual',
+		segmentTimestamps: true,
 		backends: {
 			webgpu: { dtype: hybrid, downloadMB: 206 },
 			wasm: { dtype: compact, downloadMB: 77 },
@@ -108,6 +112,7 @@ export const speechModels = [
 		family: 'Whisper',
 		repo: 'onnx-community/whisper-small',
 		languages: 'multilingual',
+		segmentTimestamps: true,
 		backends: {
 			webgpu: { dtype: hybrid, downloadMB: 586 },
 			wasm: { dtype: compact, downloadMB: 249 },
@@ -123,6 +128,7 @@ export const speechModels = [
 		family: 'Whisper',
 		repo: 'onnx-community/whisper-large-v3-turbo',
 		languages: 'multilingual',
+		segmentTimestamps: true,
 		backends: {
 			webgpu: { dtype: quantized, downloadMB: 759 },
 		},
