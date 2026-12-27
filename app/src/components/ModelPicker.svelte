@@ -1,10 +1,13 @@
 <script lang="ts">
 import { onMount } from 'svelte'
 
+import DownloadButton from './DownloadButton.svelte'
 import InfoTooltip from './InfoTooltip.svelte'
 import ModelCard from './ModelCard.svelte'
 import { i18nFactory } from '~/i18n'
 import { formatSize } from '~/audio/format'
+import { downloader } from '~/engine/download'
+import type { DownloadState } from '~/engine/download'
 import { engine } from '~/engine/engine'
 import { activeJob } from '~/engine/job'
 import { deleteModelFiles } from '~/models/cache'
@@ -43,6 +46,7 @@ let filtersOpen = $state(false)
 let sortKey = $state<SortKey>('score')
 let grouped = $state(true)
 let job = $state<string | null>(null)
+let download = $state.raw<DownloadState | null>(null)
 let dialog: HTMLDialogElement
 let searchInput: HTMLInputElement
 
@@ -53,6 +57,7 @@ onMount(() =>
 		modelSort.subscribe(value => sortKey = value),
 		groupDownloaded.subscribe(value => grouped = value),
 		activeJob.subscribe(value => job = value),
+		downloader.state.subscribe(value => download = value),
 	]
 	return () => unsubscribers.forEach(unsubscribe => unsubscribe())
 })
@@ -254,6 +259,10 @@ function select(id: string)
 			{results.length > 0 ? _('Models found: {0}', results.length) : _('No model matches your search.')}
 		</p>
 
+		{#if download?.error}
+			<p class="rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">{_('The download failed: {0}', download.error)}</p>
+		{/if}
+
 		<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 			{#each results as model (model.id)}
 				{@const selected = model.id === selectedId}
@@ -283,6 +292,8 @@ function select(id: string)
 									>
 										<span class="icon icon-[mdi--delete-outline] text-lg"></span>
 									</button>
+								{:else}
+									<DownloadButton {locale} {model} backends={compatibility?.backends ?? []} />
 								{/if}
 							</div>
 						{/snippet}

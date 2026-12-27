@@ -1,9 +1,12 @@
 <script lang="ts">
 import { onMount } from 'svelte'
 
+import DownloadButton from './DownloadButton.svelte'
 import ModelCard from './ModelCard.svelte'
 import ModelPicker from './ModelPicker.svelte'
 import { formatSize } from '~/audio/format'
+import { downloader } from '~/engine/download'
+import type { DownloadState } from '~/engine/download'
 import { CancelledError, engine } from '~/engine/engine'
 import type { EngineState } from '~/engine/engine'
 import { activeJob } from '~/engine/job'
@@ -35,11 +38,14 @@ let deviceInfo = $state.raw<DeviceInfo | null>(null)
 let cachedIds = $state.raw<string[]>([])
 let engineState = $state.raw<EngineState>(engine.state.get())
 let job = $state<string | null>(null)
+let download = $state.raw<DownloadState | null>(null)
 let errorMessage = $state<string | null>(null)
 let picker: ModelPicker
 
 const model = $derived(getSpeechModel(modelId))
 const cached = $derived(cachedIds.includes(model.id))
+// Loading it now would fetch the same files twice
+const downloading = $derived(download?.modelId === model.id && download.error === null)
 const canDiarize = $derived('diarization' in model && !!model.diarization)
 const compatibility = $derived(deviceInfo ? assessModel(model, deviceInfo, cached) : undefined)
 
@@ -51,6 +57,7 @@ onMount(() =>
 		device.subscribe(value => deviceInfo = value),
 		cachedModelIds.subscribe(value => cachedIds = value),
 		activeJob.subscribe(value => job = value),
+		downloader.state.subscribe(value => download = value),
 		engine.state.subscribe(value =>
 			{
 				// Loading and transcribing count as uses, both change the status
@@ -124,19 +131,22 @@ async function openPicker()
 					<button
 						type="button"
 						class="btn btn-primary"
-						disabled={job !== null || !compatibility || compatibility.status === 'unsupported'}
+						disabled={job !== null || downloading || !compatibility || compatibility.status === 'unsupported'}
 						onclick={onTranscribe}
 					>
 						<span class="icon icon-[mdi--text-recognition]"></span>
 						{_('Transcribe')}
 					</button>
 				{/if}
+				{#if !cached && engineState.status === 'idle'}
+					<DownloadButton {locale} {model} backends={compatibility?.backends ?? []} />
+				{/if}
 				{#if engineState.status === 'idle'}
 					{#if !onTranscribe}
 						<button
 							type="button"
 							class="btn btn-primary"
-							disabled={!compatibility || compatibility.status === 'unsupported'}
+							disabled={downloading || !compatibility || compatibility.status === 'unsupported'}
 							onclick={load}
 						>
 							{compatibility?.status === 'warning' ? _('Load anyway') : _('Load model')}
@@ -168,6 +178,9 @@ async function openPicker()
 					? _('Model ready, running on the graphics card.')
 					: _('Model ready, running on the processor.')}
 			</p>
+		{/if}
+		{#if download?.error && download.modelId === model.id}
+			<p class="rounded-lg bg-red-50 p-3 text-red-700">{_('The download failed: {0}', download.error)}</p>
 		{/if}
 		{#if errorMessage}
 			<p class="rounded-lg bg-red-50 p-3 text-red-700">{_('The model could not be loaded: {0}', errorMessage)}</p>

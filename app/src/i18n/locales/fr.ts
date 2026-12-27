@@ -152,6 +152,10 @@ const locale = {
 	'This recording could not be saved in the browser. Download it before leaving the page.': 'Cet enregistrement n’a pas pu être sauvegardé dans le navigateur. Téléchargez-le avant de quitter la page.',
 	// Language detection
 	'Auto': 'Auto',
+	// Model download
+	'Download model': 'Télécharger le modèle',
+	'Cancel download ({0}%)': 'Annuler le téléchargement ({0} %)',
+	'The download failed: {0}': 'Le téléchargement a échoué : {0}',
 } as const
 
 export default locale satisfies

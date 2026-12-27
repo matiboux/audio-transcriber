@@ -150,6 +150,10 @@ export const localeKeys = [
 	'This recording could not be saved in the browser. Download it before leaving the page.',
 	// Language detection
 	'Auto',
+	// Model download
+	'Download model',
+	'Cancel download ({0}%)',
+	'The download failed: {0}',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys
