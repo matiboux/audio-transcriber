@@ -125,6 +125,9 @@ export const localeKeys = [
 	'Selected and downloaded first',
 	// Compact grouping label
 	'Downloaded first',
+	// Delete downloads
+	'Delete {0}? Using it again will download {1}.',
+	'Delete download',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

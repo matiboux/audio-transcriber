@@ -127,6 +127,9 @@ const locale = {
 	'Selected and downloaded first': 'Sélectionné et téléchargés d’abord',
 	// Compact grouping label
 	'Downloaded first': 'Téléchargés d’abord',
+	// Delete downloads
+	'Delete {0}? Using it again will download {1}.': 'Supprimer {0} ? Le réutiliser téléchargera {1}.',
+	'Delete download': 'Supprimer le téléchargement',
 } as const
 
 export default locale satisfies
