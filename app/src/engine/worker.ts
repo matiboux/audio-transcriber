@@ -1,5 +1,5 @@
 // Runs one model. The page terminates the worker to free its memory.
-import { env, pipeline } from '@huggingface/transformers'
+import { env, InterruptableStoppingCriteria, pipeline } from '@huggingface/transformers'
 import type { AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers'
 
 // Serve the runtime with the app instead of fetching it from a CDN
@@ -22,6 +22,7 @@ env.backends.onnx.wasm!.wasmPaths = defaultPaths?.mjs && !String(defaultPaths.mj
 	: { wasm: asyncifyWasmUrl, mjs: asyncifyMjsUrl }
 
 let transcriber: AutomaticSpeechRecognitionPipeline | null = null
+const stopping = new InterruptableStoppingCriteria()
 
 function send(response: EngineResponse)
 {
@@ -52,6 +53,14 @@ async function handle(request: EngineRequest)
 		throw new Error('No model loaded')
 	}
 
+	if (request.type === 'cancel')
+	{
+		// Cuts the generation short, the loop below then gives up
+		stopping.interrupt()
+		return
+	}
+
+	stopping.reset()
 	const { language, options: { mode, timestamps } } = request
 	const segments = splitAudio(request.audio, SAMPLE_RATE)
 	const words: Word[] = []
@@ -60,10 +69,18 @@ async function handle(request: EngineRequest)
 	for (const [ index, segment ] of segments.entries())
 	{
 		const output = await transcriber(segment, {
+			stopping_criteria: stopping,
 			...language && { language },
 			...mode && { transcript_mode: mode },
 			...timestamps && { return_timestamps: 'word' as const },
 		})
+		// Lets a pending cancel message in, the processor can run without ever pausing
+		await new Promise(resolve => setTimeout(resolve))
+		if (stopping.interrupted)
+		{
+			send({ type: 'cancelled' })
+			return
+		}
 		const result = Array.isArray(output) ? output[0]! : output
 
 		if (timestamps)

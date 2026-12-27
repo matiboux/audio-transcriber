@@ -33,7 +33,8 @@ let engineState = $state.raw<EngineState>(engine.state.get())
 let copied = $state(false)
 // Whether the model has to be loaded first, making two steps
 let loadsFirst = $state(false)
-let cancelled = false
+// Tells apart a cancelled run from the one started after it
+let run = 0
 
 const running = $derived(job === recording.url)
 
@@ -56,9 +57,17 @@ onMount(() =>
 
 export function cancel()
 {
-	cancelled = true
+	run++
 	activeJob.set(null)
-	engine.unload()
+	// A model being loaded is given up, a loaded one is kept
+	if (engine.state.get().status === 'loading')
+	{
+		engine.unload()
+	}
+	else
+	{
+		engine.cancelTranscription()
+	}
 }
 
 let element: HTMLDivElement
@@ -66,7 +75,7 @@ let element: HTMLDivElement
 /** Started from the model card, so the progress may need to be scrolled to */
 export async function transcribe()
 {
-	cancelled = false
+	const current = ++run
 	errorMessage = null
 	progress = null
 	text = ''
@@ -96,7 +105,7 @@ export async function transcribe()
 			errorMessage = _(compatibility.reasons[0]!)
 			return
 		}
-		if (cancelled)
+		if (current !== run)
 		{
 			return
 		}
@@ -104,15 +113,29 @@ export async function transcribe()
 		const { modelId, status } = engine.state.get()
 		loadsFirst = modelId !== model.id || status === 'loading'
 		await engine.load(model, compatibility.backends)
+		// A cancelled transcription may still be finishing its last part
+		await engine.settled()
+		if (current !== run)
+		{
+			return
+		}
 
 		const language = resolveLanguage(model, selectedLanguage.get(), locale)
-		text = await engine.transcribe(audio, language, update =>
+		const result = await engine.transcribe(audio, language, update =>
 			{
-				progress = update
-				text = update.text
+				if (current === run)
+				{
+					progress = update
+					text = update.text
+				}
 			}, 'transcriptOptions' in model
 				? { mode: transcriptMode.get(), timestamps: wordTimestamps.get() }
 				: {})
+		if (current !== run)
+		{
+			return
+		}
+		text = result
 		if (!text)
 		{
 			errorMessage = _('No speech was found.')
@@ -128,7 +151,7 @@ export async function transcribe()
 	}
 	finally
 	{
-		if (activeJob.get() === recording.url)
+		if (current === run)
 		{
 			activeJob.set(null)
 		}

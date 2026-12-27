@@ -106,4 +106,21 @@ describe('engine', () =>
 		expect(onProgress).toHaveBeenCalledOnce()
 		expect(engine.state.get().status).toBe('ready')
 	})
+
+	test('keeps the model when a transcription is cancelled', async () =>
+	{
+		const { engine, alive } = setup(request =>
+			request.type === 'load'
+				? [ { type: 'ready' } ]
+				: request.type === 'cancel' ? [ { type: 'cancelled' } ] : [],
+		)
+
+		await engine.load(tiny, [ 'wasm' ])
+		const transcription = engine.transcribe(new Float32Array(1), 'en', () => {})
+		engine.cancelTranscription()
+
+		await expect(transcription).rejects.toBeInstanceOf(CancelledError)
+		expect(alive()).toBe(1)
+		expect(engine.state.get()).toMatchObject({ status: 'ready', modelId: tiny.id })
+	})
 })
