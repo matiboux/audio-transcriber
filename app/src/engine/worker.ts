@@ -56,7 +56,7 @@ async function handle(request: EngineRequest)
 	{
 		const output = await transcriber(
 			segment,
-			request.language ? { language: request.language, task: 'transcribe' } : {},
+			request.language ? { language: request.language } : {},
 		)
 		const result = Array.isArray(output) ? output[0]! : output
 		text = `${text} ${result.text.trim()}`.trim()

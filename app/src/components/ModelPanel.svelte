@@ -8,7 +8,7 @@ import { CancelledError, engine } from '~/engine/engine'
 import type { EngineState } from '~/engine/engine'
 import { activeJob } from '~/engine/job'
 import { i18nFactory } from '~/i18n'
-import { defaultModelId, getSpeechModel } from '~/models/catalog'
+import { defaultModelId, getSpeechModel, resolveLanguage } from '~/models/catalog'
 import { assessModel } from '~/models/compatibility'
 import type { DeviceInfo } from '~/models/compatibility'
 import { cachedModelIds, device, refreshDevice } from '~/models/device'
@@ -152,10 +152,10 @@ async function openPicker()
 			{_('Spoken language')}
 			<select
 				class="rounded-lg border border-gray-300 bg-white px-2 py-1"
-				value={language || locale || 'en'}
+				value={resolveLanguage(model, language, locale)}
 				onchange={event => selectedLanguage.set(event.currentTarget.value)}
 			>
-				{#each languages as code (code)}
+				{#each ('languageCodes' in model ? model.languageCodes : languages) as code (code)}
 					<option value={code}>{languageNames.of(code)}</option>
 				{/each}
 			</select>

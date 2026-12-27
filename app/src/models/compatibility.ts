@@ -79,6 +79,10 @@ export function assessModel(model: SpeechModel, device: DeviceInfo, cached = fal
 	{
 		warn('Your device may not have enough memory.')
 	}
+	if (model.memoryGB >= 8)
+	{
+		warn('Very large model, needs a powerful computer.')
+	}
 	if (device.mobile && model.memoryGB >= 2)
 	{
 		warn('Probably too large for a phone or tablet.')

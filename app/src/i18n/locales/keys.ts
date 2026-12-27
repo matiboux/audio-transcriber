@@ -99,6 +99,14 @@ export const localeKeys = [
 	'No model matches your search.',
 	// Model family filter
 	'Model family',
+	// More models
+	'A lighter Whisper Small, English speech only.',
+	'Near Large accuracy for English, at a higher speed.',
+	'The smallest download, English speech only.',
+	'Fast and accurate on English speech.',
+	'Accurate in 14 languages, in a mid-sized download.',
+	'Very large and accurate, in 14 languages.',
+	'Very large model, needs a powerful computer.',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

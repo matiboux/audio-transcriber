@@ -101,6 +101,14 @@ const locale = {
 	'No model matches your search.': 'Aucun modèle ne correspond à votre recherche.',
 	// Model family filter
 	'Model family': 'Famille de modèles',
+	// More models
+	'A lighter Whisper Small, English speech only.': 'Un Whisper Small allégé, pour l’anglais uniquement.',
+	'Near Large accuracy for English, at a higher speed.': 'Précision proche de Large en anglais, en plus rapide.',
+	'The smallest download, English speech only.': 'Le plus petit téléchargement, pour l’anglais uniquement.',
+	'Fast and accurate on English speech.': 'Rapide et précis sur l’anglais.',
+	'Accurate in 14 languages, in a mid-sized download.': 'Précis en 14 langues, avec un téléchargement moyen.',
+	'Very large and accurate, in 14 languages.': 'Très gros et précis, en 14 langues.',
+	'Very large model, needs a powerful computer.': 'Très gros modèle, nécessite un ordinateur puissant.',
 } as const
 
 export default locale satisfies
