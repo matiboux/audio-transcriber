@@ -44,7 +44,7 @@ const statuses = {
 			<span class={['icon', status.icon]}></span>
 			{_(status.label)}
 			{#if compatibility.notes.length > 0}
-				<InfoTooltip text={compatibility.notes.map(note => _(note)).join(' ')} align={compact ? 'left' : 'right'} />
+				<InfoTooltip text={compatibility.notes.map(note => _(note)).join(' ')} />
 			{/if}
 		</div>
 	{/if}
@@ -58,7 +58,7 @@ const statuses = {
 
 <article
 	class={[
-		'flex rounded-xl border p-4',
+		'relative flex rounded-xl border p-4',
 		compact ? 'flex-wrap items-center justify-between gap-3' : 'h-full flex-col gap-2',
 		selected && !compact ? 'border-blue-600 bg-blue-50' : 'border-gray-200',
 	]}

@@ -1,8 +1,9 @@
 <script lang="ts">
-let { text, align = 'left' }: { text: string, align?: 'left' | 'right' } = $props()
+// The tooltip takes the width of the closest positioned ancestor, so it never overflows it
+let { text }: { text: string } = $props()
 </script>
 
-<span class="group relative inline-flex">
+<span class="group inline-flex">
 	<!-- Focused on click because Safari does not do it, to open the tooltip on touch screens -->
 	<button
 		type="button"
@@ -13,11 +14,7 @@ let { text, align = 'left' }: { text: string, align?: 'left' | 'right' } = $prop
 		<span class="icon icon-[mdi--information-outline] text-base"></span>
 	</button>
 	<span
-		class={[
-			'invisible absolute top-full z-10 mt-1 w-56 rounded-lg bg-gray-900 p-2 text-xs font-normal text-white shadow-lg',
-			'group-focus-within:visible group-hover:visible',
-			align === 'right' ? 'right-0' : 'left-0',
-		]}
+		class="invisible absolute inset-x-3 z-10 mt-5 rounded-lg bg-gray-900 p-2 text-xs font-normal text-white shadow-lg group-focus-within:visible group-hover:visible"
 		aria-hidden="true"
 	>
 		{text}
