@@ -262,32 +262,6 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 
 <div class={['flex flex-col gap-6', userClass]}>
 
-	<fieldset disabled={job !== null}>
-		<legend class="mb-2 text-sm font-semibold text-gray-700">{_('Options')}</legend>
-		<div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-700">
-			<label class="flex items-center gap-2">
-				<input
-					type="checkbox"
-					class="h-4 w-4 accent-blue-600"
-					checked={transcription}
-					onchange={event => transcriptionEnabled.set(event.currentTarget.checked)}
-				/>
-				{_('Transcription')}
-			</label>
-			<label
-				class={['flex items-center gap-2', !canDiarize && 'opacity-50']}
-				title={canDiarize ? undefined : _('Not available with this model')}
-			>
-				<input type="checkbox" class="h-4 w-4 accent-blue-600" disabled={!canDiarize} />
-				{_('Diarization (future feature)')}
-			</label>
-		</div>
-	</fieldset>
-
-	{#if transcription}
-		<ModelPanel {locale} />
-	{/if}
-
 	<section
 		class={[
 			'flex flex-col gap-4 rounded-xl border-2 border-dashed p-4 transition',
@@ -420,6 +394,32 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 				{/each}
 			</ul>
 		</section>
+	{/if}
+
+	<fieldset disabled={job !== null}>
+		<legend class="mb-2 text-sm font-semibold text-gray-700">{_('Options')}</legend>
+		<div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-700">
+			<label class="flex items-center gap-2">
+				<input
+					type="checkbox"
+					class="h-4 w-4 accent-blue-600"
+					checked={transcription}
+					onchange={event => transcriptionEnabled.set(event.currentTarget.checked)}
+				/>
+				{_('Transcription')}
+			</label>
+			<label
+				class={['flex items-center gap-2', !canDiarize && 'opacity-50']}
+				title={canDiarize ? undefined : _('Not available with this model')}
+			>
+				<input type="checkbox" class="h-4 w-4 accent-blue-600" disabled={!canDiarize} />
+				{_('Diarization (future feature)')}
+			</label>
+		</div>
+	</fieldset>
+
+	{#if transcription}
+		<ModelPanel {locale} />
 	{/if}
 
 </div>
