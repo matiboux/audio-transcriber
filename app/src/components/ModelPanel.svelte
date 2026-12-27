@@ -152,62 +152,65 @@ async function openPicker()
 	<h2 class="text-sm font-semibold text-gray-700">{_('Transcription model')}</h2>
 	<ModelCard {model} {locale} {compatibility} {cached} {loadedOn} compact>
 		{#snippet actions()}
-			<div class="flex flex-wrap justify-end gap-2">
-				{#if onTranscribe}
-					<button
-						type="button"
-						class="btn btn-primary"
-						disabled={job !== null || downloading || !compatibility || compatibility.status === 'unsupported'}
-						onclick={onTranscribe}
-					>
-						<span class="icon icon-[mdi--text-recognition]"></span>
-						{_('Transcribe')}
-					</button>
-				{/if}
-				{#if job !== null}
-					<button type="button" class="btn btn-secondary" onclick={onCancel}>
-						<span class="icon icon-[mdi--close] text-lg"></span>
-						{_('Cancel')}
-					</button>
-				{:else if engineState.status === 'idle'}
-					{#if cached}
+			<div class="flex flex-col items-end gap-1">
+				<div class="flex flex-wrap justify-end gap-2">
+					{#if onTranscribe}
 						<button
 							type="button"
-							class={['btn', onTranscribe ? 'btn-secondary' : 'btn-primary']}
-							disabled={downloading || !compatibility || compatibility.status === 'unsupported'}
-							onclick={load}
+							class="btn btn-primary"
+							disabled={job !== null || downloading || !compatibility || compatibility.status === 'unsupported'}
+							onclick={onTranscribe}
 						>
-							<span class="icon icon-[mdi--memory]"></span>
-							{#if onTranscribe}
-								{_('Load')}
-							{:else}
-								{compatibility?.status === 'warning' ? _('Load anyway') : _('Load model')}
-							{/if}
+							<span class="icon icon-[mdi--text-recognition]"></span>
+							{_('Transcribe')}
 						</button>
-					{:else}
-						<DownloadButton
-							{locale}
-							{model}
-							backends={compatibility?.backends ?? []}
-							primary={!onTranscribe}
-							withText
-						/>
 					{/if}
-				{:else}
-					<button type="button" class="btn btn-secondary" onclick={() => engine.unload()}>
-						{#if engineState.status === 'loading'}
+					{#if job !== null}
+						<button type="button" class="btn btn-secondary" onclick={onCancel}>
 							<span class="icon icon-[mdi--close] text-lg"></span>
 							{_('Cancel')}
+						</button>
+					{:else if engineState.status === 'idle'}
+						{#if cached}
+							<button
+								type="button"
+								class={['btn', onTranscribe ? 'btn-secondary' : 'btn-primary']}
+								disabled={downloading || !compatibility || compatibility.status === 'unsupported'}
+								onclick={load}
+							>
+								<span class="icon icon-[mdi--memory]"></span>
+								{#if onTranscribe}
+									{_('Load')}
+								{:else}
+									{compatibility?.status === 'warning' ? _('Load anyway') : _('Load model')}
+								{/if}
+							</button>
 						{:else}
-							<span class="icon icon-[mdi--eject]"></span>
-							{_('Unload')}
+							<DownloadButton
+								{locale}
+								{model}
+								backends={compatibility?.backends ?? []}
+								primary={!onTranscribe}
+								withText
+							/>
 						{/if}
+					{:else}
+						<button type="button" class="btn btn-secondary" onclick={() => engine.unload()}>
+							{#if engineState.status === 'loading'}
+								<span class="icon icon-[mdi--close] text-lg"></span>
+								{_('Cancel')}
+							{:else}
+								<span class="icon icon-[mdi--eject]"></span>
+								{_('Unload')}
+							{/if}
+						</button>
+					{/if}
+					<button type="button" class="btn btn-secondary" disabled={job !== null} onclick={openPicker}>
+						<span class="icon icon-[mdi--swap-horizontal]"></span>
+						{_('Change model')}
 					</button>
-				{/if}
-				<button type="button" class="btn btn-secondary" disabled={job !== null} onclick={openPicker}>
-					<span class="icon icon-[mdi--swap-horizontal]"></span>
-					{_('Change model')}
-				</button>
+				</div>
+				<p class="text-right text-xs text-gray-500">{_('The model is downloaded once from Hugging Face.')}</p>
 			</div>
 		{/snippet}
 	</ModelCard>
@@ -305,7 +308,7 @@ async function openPicker()
 			</label>
 			<!-- One icon for what is known of the speakers, so that nothing moves -->
 			{#if speakersOn}
-				<InfoTooltip align="right" class="text-green-700" text={_('Speaker models loaded on {0}.', speakersOn === 'webgpu' ? 'GPU' : 'CPU')}>
+				<InfoTooltip align="right" class={speakersOn === 'webgpu' ? 'text-green-700' : 'text-orange-700'} text={_('Speaker models loaded on {0}.', speakersOn === 'webgpu' ? 'GPU' : 'CPU')}>
 					<span class="icon icon-[mdi--lightning-bolt] text-base"></span>
 				</InfoTooltip>
 			{:else if savedCounts.includes(speakers)}
@@ -322,10 +325,6 @@ async function openPicker()
 			{/if}
 		</div>
 	</div>
-
-	<p class="text-xs text-gray-500">
-		{_('The model is downloaded once from Hugging Face.')}
-	</p>
 </section>
 
 <ModelPicker bind:this={picker} {locale} selectedId={model.id} device={deviceInfo} {cachedIds} onSelect={select} />
