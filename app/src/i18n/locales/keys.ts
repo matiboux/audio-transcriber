@@ -135,6 +135,11 @@ export const localeKeys = [
 	'Transcription',
 	'Diarization (future feature)',
 	'Not available with this model',
+	// Screen audio support
+	'Firefox does not share screen audio yet.',
+	'Try anyway',
+	'This browser cannot share the screen.',
+	'This browser still does not share screen audio.',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

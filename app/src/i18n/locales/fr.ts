@@ -137,6 +137,11 @@ const locale = {
 	'Transcription': 'Transcription',
 	'Diarization (future feature)': 'Diarisation (fonctionnalité future)',
 	'Not available with this model': 'Indisponible avec ce modèle',
+	// Screen audio support
+	'Firefox does not share screen audio yet.': 'Firefox ne partage pas encore le son de l’écran.',
+	'Try anyway': 'Essayer quand même',
+	'This browser cannot share the screen.': 'Ce navigateur ne peut pas partager l’écran.',
+	'This browser still does not share screen audio.': 'Ce navigateur ne partage toujours pas le son de l’écran.',
 } as const
 
 export default locale satisfies

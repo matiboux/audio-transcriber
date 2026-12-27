@@ -8,6 +8,8 @@ import Transcript from './Transcript.svelte'
 import { CaptureError, startCapture } from '~/audio/capture'
 import type { CaptureErrorCode, CaptureSession, Recording, RecordingKind, SourceType } from '~/audio/capture'
 import { formatDuration, formatSize } from '~/audio/format'
+import { getScreenAudioSupport, screenAudioConfirmed } from '~/audio/support'
+import type { ScreenAudioSupport } from '~/audio/support'
 import { engine } from '~/engine/engine'
 import { activeJob } from '~/engine/job'
 import { i18nFactory } from '~/i18n'
@@ -45,6 +47,9 @@ const selectedSource = persistentAtom<SourceType>('selectedSource', 'both')
 
 let source = $state<SourceType>('both')
 let keepIndividual = $state(false)
+let screenSupport = $state<ScreenAudioSupport>('available')
+// Lets the user check whether an update added the missing support
+let tryScreenAudio = $state(false)
 let transcription = $state(true)
 let modelId = $state('')
 let job = $state<string | null>(null)
@@ -63,6 +68,9 @@ let fileInput: HTMLInputElement
 
 const model = $derived<SpeechModel>(getSpeechModel(modelId))
 const canDiarize = $derived(transcription && !!model.diarization)
+const screenAudio = $derived(screenSupport === 'available' || (screenSupport === 'unlikely' && tryScreenAudio))
+// The stored preference is kept for the browsers able to follow it
+const activeSource = $derived<SourceType>(screenAudio ? source : 'microphone')
 const busy = $derived(phase === 'starting' || phase === 'recording' || phase === 'stopping')
 
 onMount(() =>
@@ -73,6 +81,7 @@ onMount(() =>
 		transcriptionEnabled.subscribe(value => transcription = value),
 		selectedModelId.subscribe(value => modelId = value),
 		activeJob.subscribe(value => job = value),
+		screenAudioConfirmed.subscribe(value => screenSupport = getScreenAudioSupport(navigator, value)),
 	]
 	// Done here so downloads also expire while transcription is disabled
 	deleteUnusedModels(engine.state.get().modelId)
@@ -115,16 +124,21 @@ async function start()
 {
 	reset()
 	phase = 'starting'
+	const requested = activeSource
 
 	try
 	{
-		const started = await startCapture(source, keepIndividual, stop)
+		const started = await startCapture(requested, keepIndividual, stop)
 		if (destroyed)
 		{
 			await started.stop()
 			return
 		}
 		session = started
+		if (requested !== 'microphone')
+		{
+			screenAudioConfirmed.set(true)
+		}
 	}
 	catch (error)
 	{
@@ -132,6 +146,11 @@ async function start()
 		errorMessage = error instanceof CaptureError
 			? errorMessages[error.code]
 			: 'Audio capture failed.'
+		if (screenSupport === 'unlikely' && error instanceof CaptureError && error.code === 'screen-audio')
+		{
+			errorMessage = 'This browser still does not share screen audio.'
+			tryScreenAudio = false
+		}
 		phase = 'idle'
 		return
 	}
@@ -252,9 +271,28 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 		ondragleave={() => dragging = false}
 		ondrop={onDrop}
 	>
-		<SourcePicker {locale} selected={source} disabled={busy} onSelect={value => selectedSource.set(value)} />
+		<SourcePicker
+			{locale}
+			selected={activeSource}
+			disabled={busy}
+			{screenAudio}
+			onSelect={value => selectedSource.set(value)}
+		/>
 
-		{#if source === 'both'}
+		{#if !screenAudio}
+			<p class="text-xs text-gray-500">
+				{#if screenSupport === 'unlikely'}
+					{_('Firefox does not share screen audio yet.')}
+					<button type="button" class="cursor-pointer underline" disabled={busy} onclick={() => tryScreenAudio = true}>
+						{_('Try anyway')}
+					</button>
+				{:else}
+					{_('This browser cannot share the screen.')}
+				{/if}
+			</p>
+		{/if}
+
+		{#if activeSource === 'both'}
 			<label class="flex items-center gap-2 text-sm text-gray-700">
 				<input type="checkbox" class="h-4 w-4 accent-blue-600" bind:checked={keepIndividual} disabled={busy} />
 				{_('Also keep individual recordings')}
