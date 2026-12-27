@@ -67,7 +67,7 @@ export const localeKeys = [
 	'Probably too large for a phone or tablet.',
 	'There may not be enough free space to download it.',
 	'Will run on the processor, expect it to be slow.',
-	'Device RAM unknown: compatibility is estimated without it.',
+	'Device RAM unknown: compatibility is estimated.',
 	// Model loading and transcription
 	'Should run well',
 	'May struggle',

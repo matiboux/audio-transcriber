@@ -69,7 +69,7 @@ const locale = {
 	'Probably too large for a phone or tablet.': 'Probablement trop gros pour un téléphone ou une tablette.',
 	'There may not be enough free space to download it.': 'L’espace libre risque d’être insuffisant pour le télécharger.',
 	'Will run on the processor, expect it to be slow.': 'S’exécutera sur le processeur, ce qui sera lent.',
-	'Device RAM unknown: compatibility is estimated without it.': 'RAM de l’appareil inconnue : compatibilité estimée sans en tenir compte.',
+	'Device RAM unknown: compatibility is estimated.': 'RAM de l’appareil inconnue : compatibilité estimée.',
 	// Model loading and transcription
 	'Should run well': 'Devrait bien fonctionner',
 	'May struggle': 'Risque de peiner',

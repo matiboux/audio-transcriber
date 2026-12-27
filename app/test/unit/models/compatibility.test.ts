@@ -47,7 +47,7 @@ describe('assessModel', () =>
 		const { status, reasons, notes } = assessModel(small, { ...desktop, memoryGB: null })
 		expect(status).toBe('ok')
 		expect(reasons).toEqual([])
-		expect(notes).toEqual([ 'Device RAM unknown: compatibility is estimated without it.' ])
+		expect(notes).toEqual([ 'Device RAM unknown: compatibility is estimated.' ])
 	})
 
 	test('only gives translatable reasons', () =>

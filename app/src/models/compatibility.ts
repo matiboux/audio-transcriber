@@ -101,7 +101,7 @@ export function assessModel(model: SpeechModel, device: DeviceInfo, cached = fal
 	}
 	if (device.memoryGB === null && model.memoryGB >= 2)
 	{
-		notes.push('Device RAM unknown: compatibility is estimated without it.')
+		notes.push('Device RAM unknown: compatibility is estimated.')
 	}
 
 	return { status, backends, reasons, notes }
