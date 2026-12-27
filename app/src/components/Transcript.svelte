@@ -304,8 +304,12 @@ function download()
 		<p class="rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">{errorMessage}</p>
 	{/if}
 
+	<!-- Shown from the first part being transcribed, gray for as long as it may grow -->
+	{#if text || (running && progress)}
+		<p class={['max-h-72 overflow-y-auto whitespace-pre-wrap rounded-lg bg-gray-100 p-3', running ? 'text-gray-500' : 'text-gray-900']}>{text || '…'}</p>
+	{/if}
+
 	{#if text}
-		<p class="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-lg bg-gray-100 p-3 text-gray-900">{text}</p>
 		<div class="flex flex-wrap items-center gap-2">
 			<button type="button" class="btn btn-secondary text-sm" onclick={copy}>
 				<span class="icon icon-[mdi--content-copy]"></span>
