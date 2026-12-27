@@ -27,5 +27,10 @@ export function getScreenAudioSupport(
 		return 'no-screen-sharing'
 	}
 
-	return !confirmed && /Firefox\//.test(nav.userAgent) ? 'unlikely' : 'available'
+	return !confirmed && isFirefox(nav.userAgent) ? 'unlikely' : 'available'
+}
+
+export function isFirefox(userAgent: string): boolean
+{
+	return /Firefox\//.test(userAgent)
 }

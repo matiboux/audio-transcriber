@@ -128,6 +128,7 @@ const locale = {
 	'Downloads unused for {0} days are deleted.': 'Les téléchargements inutilisés depuis {0} jours sont supprimés.',
 	// Feature options
 	// Screen audio support
+	'Transcription can be much slower in Firefox. A Chromium browser, such as Chrome or Edge, is recommended.': 'La transcription peut être bien plus lente sur Firefox. Un navigateur Chromium, comme Chrome ou Edge, est recommandé.',
 	'Firefox does not share screen audio yet.': 'Firefox ne partage pas encore le son de l’écran.',
 	'Try anyway': 'Essayer quand même',
 	'This browser cannot share the screen.': 'Ce navigateur ne peut pas partager l’écran.',
