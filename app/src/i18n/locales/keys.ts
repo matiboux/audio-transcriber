@@ -55,8 +55,6 @@ export const localeKeys = [
 	'Made with love by',
 	'and',
 	'Data privacy',
-	'No data is collected or processed over the network or on any server.',
-	'All data is processed locally in your browser, and stays on your own device.',
 	'This website uses no cookies and does no tracking.',
 	// Compatibility
 	'This browser cannot run models (WebAssembly is missing).',
@@ -80,7 +78,6 @@ export const localeKeys = [
 	'Model ready, running on the processor.',
 	'The model could not be loaded: {0}',
 	'Spoken language',
-	'The model is downloaded once from Hugging Face. Your audio never leaves your device.',
 	'Free space for models: {0}.',
 	'Could not read this audio file.',
 	'No speech was found.',
@@ -154,6 +151,11 @@ export const localeKeys = [
 	'Download model',
 	'Cancel download ({0}%)',
 	'The download failed: {0}',
+	// Privacy
+	'Your audio and transcriptions are processed on your device and are never uploaded.',
+	'Models are downloaded from Hugging Face, which receives your request but none of your data.',
+	'Your last recording, your settings and the models are kept in this browser only.',
+	'The model is downloaded once from Hugging Face.',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

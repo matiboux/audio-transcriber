@@ -57,8 +57,6 @@ const locale = {
 	'Made with love by': 'Créé avec amour par',
 	'and': 'et',
 	'Data privacy': 'Confidentialité des données',
-	'No data is collected or processed over the network or on any server.': 'Aucune donnée n’est collectée ni traitée sur le réseau ou sur un serveur.',
-	'All data is processed locally in your browser, and stays on your own device.': 'Toutes les données sont traitées localement dans votre navigateur et restent sur votre appareil.',
 	'This website uses no cookies and does no tracking.': 'Ce site n’utilise aucun cookie et ne fait aucun suivi.',
 	// Compatibility
 	'This browser cannot run models (WebAssembly is missing).': 'Ce navigateur ne peut pas exécuter de modèles (WebAssembly est absent).',
@@ -82,7 +80,6 @@ const locale = {
 	'Model ready, running on the processor.': 'Modèle prêt, exécuté sur le processeur.',
 	'The model could not be loaded: {0}': 'Impossible de charger le modèle : {0}',
 	'Spoken language': 'Langue parlée',
-	'The model is downloaded once from Hugging Face. Your audio never leaves your device.': 'Le modèle est téléchargé une seule fois depuis Hugging Face. Votre audio ne quitte jamais votre appareil.',
 	'Free space for models: {0}.': 'Espace libre pour les modèles : {0}.',
 	'Could not read this audio file.': 'Impossible de lire ce fichier audio.',
 	'No speech was found.': 'Aucune parole détectée.',
@@ -156,6 +153,11 @@ const locale = {
 	'Download model': 'Télécharger le modèle',
 	'Cancel download ({0}%)': 'Annuler le téléchargement ({0} %)',
 	'The download failed: {0}': 'Le téléchargement a échoué : {0}',
+	// Privacy
+	'Your audio and transcriptions are processed on your device and are never uploaded.': 'Votre audio et vos transcriptions sont traités sur votre appareil et ne sont jamais envoyés.',
+	'Models are downloaded from Hugging Face, which receives your request but none of your data.': 'Les modèles sont téléchargés depuis Hugging Face, qui reçoit votre requête mais aucune de vos données.',
+	'Your last recording, your settings and the models are kept in this browser only.': 'Votre dernier enregistrement, vos réglages et les modèles sont conservés uniquement dans ce navigateur.',
+	'The model is downloaded once from Hugging Face.': 'Le modèle est téléchargé une seule fois depuis Hugging Face.',
 } as const
 
 export default locale satisfies
