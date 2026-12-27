@@ -93,7 +93,7 @@ export function assessModel(model: SpeechModel, device: DeviceInfo, cached = fal
 		&& device.freeStorageMB < model.backends[backends[0]!]!.downloadMB * 1.2
 	)
 	{
-		warn('The download may not fit in the browser storage.')
+		warn('There may not be enough free space to download it.')
 	}
 	if (backends[0] === 'wasm' && (model.memoryGB >= 2 || (device.cores ?? 4) < 4))
 	{
@@ -101,7 +101,7 @@ export function assessModel(model: SpeechModel, device: DeviceInfo, cached = fal
 	}
 	if (device.memoryGB === null && model.memoryGB >= 2)
 	{
-		notes.push('Device memory unknown, not checked.')
+		notes.push('Device RAM unknown: compatibility is estimated.')
 	}
 
 	return { status, backends, reasons, notes }

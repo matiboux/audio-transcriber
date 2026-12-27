@@ -65,13 +65,13 @@ export const localeKeys = [
 	'Needs WebGPU, which this browser or device does not provide.',
 	'Your device may not have enough memory.',
 	'Probably too large for a phone or tablet.',
-	'The download may not fit in the browser storage.',
+	'There may not be enough free space to download it.',
 	'Will run on the processor, expect it to be slow.',
-	'Device memory unknown, not checked.',
+	'Device RAM unknown: compatibility is estimated.',
 	// Model loading and transcription
-	'Should run well',
-	'May struggle',
-	'Not supported',
+	'Compatible',
+	'Risky',
+	'Unsupported',
 	'Downloaded',
 	'Load model',
 	'Load anyway',
@@ -83,7 +83,7 @@ export const localeKeys = [
 	'The model could not be loaded: {0}',
 	'Spoken language',
 	'The model is downloaded once from Hugging Face. Your audio never leaves your device.',
-	'Free browser storage: {0}.',
+	'Free space for models: {0}.',
 	'Could not read this audio file.',
 	'No speech was found.',
 	'Transcription failed: {0}',
@@ -107,6 +107,24 @@ export const localeKeys = [
 	'Accurate in 14 languages, in a mid-sized download.',
 	'Very large and accurate, in 14 languages.',
 	'Very large model, needs a powerful computer.',
+	// Model sorting
+	'Score',
+	'Download size',
+	'RAM',
+	'Sort by',
+	'The score combines accuracy (50%), speed (25%), download size and RAM (12.5% each).',
+	// Model filters
+	'Filters',
+	'Filters ({0})',
+	'Language',
+	'Any language',
+	'Clear filters',
+	// Downloaded models
+	'Downloaded only',
+	// Model grouping
+	'Selected and downloaded first',
+	// Compact grouping label
+	'Downloaded first',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

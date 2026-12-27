@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest'
 
 import { i18n } from '~/config'
-import { defaultModelId, getSpeechModel, resolveLanguage, speechModels } from '~/models/catalog'
+import { resolveLanguage, speechModels } from '~/models/catalog'
+import { defaultModelId, getSpeechModel } from '~/models/ranking'
 
 describe('speech model catalog', () =>
 {

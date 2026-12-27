@@ -67,13 +67,13 @@ const locale = {
 	'Needs WebGPU, which this browser or device does not provide.': 'Nécessite WebGPU, que ce navigateur ou cet appareil ne fournit pas.',
 	'Your device may not have enough memory.': 'Votre appareil n’a peut-être pas assez de mémoire.',
 	'Probably too large for a phone or tablet.': 'Probablement trop gros pour un téléphone ou une tablette.',
-	'The download may not fit in the browser storage.': 'Le téléchargement risque de ne pas tenir dans le stockage du navigateur.',
+	'There may not be enough free space to download it.': 'L’espace libre risque d’être insuffisant pour le télécharger.',
 	'Will run on the processor, expect it to be slow.': 'S’exécutera sur le processeur, ce qui sera lent.',
-	'Device memory unknown, not checked.': 'Mémoire inconnue, non vérifiée.',
+	'Device RAM unknown: compatibility is estimated.': 'RAM de l’appareil inconnue : compatibilité estimée.',
 	// Model loading and transcription
-	'Should run well': 'Devrait bien fonctionner',
-	'May struggle': 'Risque de peiner',
-	'Not supported': 'Non pris en charge',
+	'Compatible': 'Compatible',
+	'Risky': 'Risqué',
+	'Unsupported': 'Incompatible',
 	'Downloaded': 'Téléchargé',
 	'Load model': 'Charger le modèle',
 	'Load anyway': 'Charger quand même',
@@ -85,7 +85,7 @@ const locale = {
 	'The model could not be loaded: {0}': 'Impossible de charger le modèle : {0}',
 	'Spoken language': 'Langue parlée',
 	'The model is downloaded once from Hugging Face. Your audio never leaves your device.': 'Le modèle est téléchargé une seule fois depuis Hugging Face. Votre audio ne quitte jamais votre appareil.',
-	'Free browser storage: {0}.': 'Stockage disponible dans le navigateur : {0}.',
+	'Free space for models: {0}.': 'Espace libre pour les modèles : {0}.',
 	'Could not read this audio file.': 'Impossible de lire ce fichier audio.',
 	'No speech was found.': 'Aucune parole détectée.',
 	'Transcription failed: {0}': 'La transcription a échoué : {0}',
@@ -109,6 +109,24 @@ const locale = {
 	'Accurate in 14 languages, in a mid-sized download.': 'Précis en 14 langues, avec un téléchargement moyen.',
 	'Very large and accurate, in 14 languages.': 'Très gros et précis, en 14 langues.',
 	'Very large model, needs a powerful computer.': 'Très gros modèle, nécessite un ordinateur puissant.',
+	// Model sorting
+	'Score': 'Score',
+	'Download size': 'Taille du téléchargement',
+	'RAM': 'RAM',
+	'Sort by': 'Trier par',
+	'The score combines accuracy (50%), speed (25%), download size and RAM (12.5% each).': 'Le score combine précision (50 %), vitesse (25 %), taille du téléchargement et RAM (12,5 % chacune).',
+	// Model filters
+	'Filters': 'Filtres',
+	'Filters ({0})': 'Filtres ({0})',
+	'Language': 'Langue',
+	'Any language': 'Toutes les langues',
+	'Clear filters': 'Effacer les filtres',
+	// Downloaded models
+	'Downloaded only': 'Téléchargés uniquement',
+	// Model grouping
+	'Selected and downloaded first': 'Sélectionné et téléchargés d’abord',
+	// Compact grouping label
+	'Downloaded first': 'Téléchargés d’abord',
 } as const
 
 export default locale satisfies

@@ -1,10 +1,18 @@
 <script lang="ts">
+import { onMount } from 'svelte'
+
+import InfoTooltip from './InfoTooltip.svelte'
 import ModelCard from './ModelCard.svelte'
 import { i18nFactory } from '~/i18n'
-import { modelFamilies, speechModels } from '~/models/catalog'
+import { commonLanguages, modelFamilies, speechModels } from '~/models/catalog'
 import { assessModel } from '~/models/compatibility'
 import type { DeviceInfo } from '~/models/compatibility'
+import { countFilters, filterModels, memoryRanges, noFilters } from '~/models/filters'
+import type { MemoryRange, ModelFilters } from '~/models/filters'
+import { getWeights, groupModels, sortModels } from '~/models/ranking'
+import type { SortKey } from '~/models/ranking'
 import { searchItems } from '~/models/search'
+import { groupDownloaded, modelFilters, modelSort } from '~/models/selection'
 
 interface Props
 {
@@ -18,37 +26,65 @@ interface Props
 let { locale, selectedId, device, cachedIds, onSelect }: Props = $props()
 
 const _ = $derived(i18nFactory(locale))
+const languageNames = $derived(new Intl.DisplayNames([ locale ?? 'en' ], { type: 'language' }))
+
+const ranges = Object.keys(memoryRanges) as MemoryRange[]
+const tagClass = 'btn btn-secondary rounded-full px-3 py-1 text-sm aria-pressed:border-blue-600 aria-pressed:bg-blue-50 aria-pressed:text-blue-800'
 
 let query = $state('')
-// No selected family means all of them
-let families = $state<string[]>([])
+let filters = $state.raw<ModelFilters>(noFilters)
+let filtersOpen = $state(false)
+let sortKey = $state<SortKey>('score')
+let grouped = $state(true)
 let dialog: HTMLDialogElement
 let searchInput: HTMLInputElement
 
+onMount(() =>
+{
+	const unsubscribers = [
+		modelFilters.subscribe(value => filters = value),
+		modelSort.subscribe(value => sortKey = value),
+		groupDownloaded.subscribe(value => grouped = value),
+	]
+	return () => unsubscribers.forEach(unsubscribe => unsubscribe())
+})
+
 // Matches what the cards show, in the page language
-const inFamilies = $derived(
-	speechModels.filter(model => families.length === 0 || families.includes(model.family)),
-)
-const results = $derived(searchItems(inFamilies, query, model => [
+const filterCount = $derived(countFilters(filters, cachedIds))
+
+const sorts: { key: SortKey, label: string }[] = [
+	{ key: 'score', label: 'Score' },
+	{ key: 'speed', label: 'Speed' },
+	{ key: 'accuracy', label: 'Accuracy' },
+	{ key: 'size', label: 'Download size' },
+	{ key: 'memory', label: 'RAM' },
+]
+
+const matches = $derived(searchItems(filterModels(speechModels, filters, cachedIds), query, model => [
 	model.name,
 	model.languages === 'english' ? _('English only') : _('Multilingual'),
 	_(model.description),
 	cachedIds.includes(model.id) ? _('Downloaded') : '',
 ].join(' ')))
+// Sorts by the download shown on the cards, which depends on the device
+const sorted = $derived(sortModels(matches, sortKey, model =>
+	getWeights(model, device ? assessModel(model, device).backends[0] : undefined).downloadMB,
+))
+const results = $derived(grouped ? groupModels(sorted, selectedId, cachedIds) : sorted)
 
 export function open()
 {
 	query = ''
-	families = []
+	filtersOpen = false
 	dialog.showModal()
 	searchInput.focus()
 }
 
-function toggleFamily(family: string)
+function toggle<T>(values: readonly T[], value: T): T[]
 {
-	families = families.includes(family)
-		? families.filter(other => other !== family)
-		: [ ...families, family ]
+	return values.includes(value)
+		? values.filter(other => other !== value)
+		: [ ...values, value ]
 }
 
 function select(id: string)
@@ -74,26 +110,121 @@ function select(id: string)
 			</button>
 		</div>
 
-		<input
-			type="search"
-			class="w-full rounded-lg border border-gray-300 px-3 py-1.5"
-			placeholder={_('Search models')}
-			aria-label={_('Search models')}
-			bind:this={searchInput}
-			bind:value={query}
-		/>
+		<div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+			<input
+				type="search"
+				class="w-full rounded-lg sm:w-auto sm:min-w-48 sm:flex-1 border border-gray-300 px-3 py-1.5"
+				placeholder={_('Search models')}
+				aria-label={_('Search models')}
+				bind:this={searchInput}
+				bind:value={query}
+			/>
 
-		<div class="flex flex-wrap gap-2" role="group" aria-label={_('Model family')}>
-			{#each modelFamilies as family (family)}
+			<div class="flex gap-1">
 				<button
 					type="button"
-					class="btn btn-secondary rounded-full px-3 py-1 text-sm aria-pressed:border-blue-600 aria-pressed:bg-blue-50 aria-pressed:text-blue-800"
-					aria-pressed={families.includes(family)}
-					onclick={() => toggleFamily(family)}
+					class="btn btn-secondary text-sm"
+					aria-expanded={filtersOpen}
+					aria-controls="model-filters"
+					onclick={() => filtersOpen = !filtersOpen}
 				>
-					{family}
+					<span class="icon icon-[mdi--filter-variant]"></span>
+					{filterCount > 0 ? _('Filters ({0})', filterCount) : _('Filters')}
+					<span class={['icon', filtersOpen ? 'icon-[mdi--chevron-up]' : 'icon-[mdi--chevron-down]']}></span>
 				</button>
-			{/each}
+				<button
+					type="button"
+					class="btn btn-secondary px-2.5 text-sm"
+					aria-label={_('Clear filters')}
+					title={_('Clear filters')}
+					disabled={filterCount === 0}
+					onclick={() => modelFilters.set(noFilters)}
+				>
+					<span class="icon icon-[mdi--filter-remove-outline] text-base"></span>
+				</button>
+			</div>
+
+			<div class="relative flex items-center gap-2 text-sm text-gray-700">
+				<label class="flex items-center gap-2">
+					{_('Sort by')}
+					<select class="rounded-lg border border-gray-300 bg-white px-2 py-1" value={sortKey} onchange={event => modelSort.set(event.currentTarget.value as SortKey)}>
+						{#each sorts as sort (sort.key)}
+							<option value={sort.key}>{_(sort.label)}</option>
+						{/each}
+					</select>
+				</label>
+				<InfoTooltip text={_('The score combines accuracy (50%), speed (25%), download size and RAM (12.5% each).')} />
+			</div>
+
+			<label class="flex items-center gap-2 text-sm text-gray-700" title={_('Selected and downloaded first')}>
+				<input
+					type="checkbox"
+					class="h-4 w-4 accent-blue-600"
+					checked={grouped}
+					onchange={event => groupDownloaded.set(event.currentTarget.checked)}
+				/>
+				{_('Downloaded first')}
+			</label>
+		</div>
+
+		<div id="model-filters" class={['flex-col gap-3 rounded-lg bg-gray-50 p-3 text-sm text-gray-700', filtersOpen ? 'flex' : 'hidden']}>
+			{#if cachedIds.length > 0}
+				<div class="flex flex-wrap items-center gap-2">
+					<button
+						type="button"
+						class={tagClass}
+						aria-pressed={filters.downloadedOnly}
+						onclick={() => modelFilters.set({ ...filters, downloadedOnly: !filters.downloadedOnly })}
+					>
+						<span class="icon icon-[mdi--check-circle]"></span>
+						{_('Downloaded only')}
+					</button>
+				</div>
+			{/if}
+
+			<div class="flex flex-wrap items-center gap-2" role="group" aria-label={_('Model family')}>
+				<span class="font-semibold">{_('Model family')}</span>
+				{#each modelFamilies as family (family)}
+					<button
+						type="button"
+						class={tagClass}
+						aria-pressed={filters.families.includes(family)}
+						onclick={() => modelFilters.set({ ...filters, families: toggle(filters.families, family) })}
+					>
+						{family}
+					</button>
+				{/each}
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2" role="group" aria-label={_('RAM')}>
+				<span class="font-semibold">{_('RAM')}</span>
+				{#each ranges as range (range)}
+					<button
+						type="button"
+						class={tagClass}
+						aria-pressed={filters.memory.includes(range)}
+						onclick={() => modelFilters.set({ ...filters, memory: toggle(filters.memory, range) })}
+					>
+						{memoryRanges[range].label}
+					</button>
+				{/each}
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<label class="flex items-center gap-2">
+					<span class="font-semibold">{_('Language')}</span>
+					<select
+						class="rounded-lg border border-gray-300 bg-white px-2 py-1"
+						value={filters.language}
+						onchange={event => modelFilters.set({ ...filters, language: event.currentTarget.value })}
+					>
+						<option value="">{_('Any language')}</option>
+						{#each commonLanguages as code (code)}
+							<option value={code}>{languageNames.of(code)}</option>
+						{/each}
+					</select>
+				</label>
+			</div>
 		</div>
 
 		<p class={['text-center text-sm text-gray-600', results.length > 0 && 'sr-only']} role="status">

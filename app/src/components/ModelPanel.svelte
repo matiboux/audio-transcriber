@@ -8,17 +8,17 @@ import { CancelledError, engine } from '~/engine/engine'
 import type { EngineState } from '~/engine/engine'
 import { activeJob } from '~/engine/job'
 import { i18nFactory } from '~/i18n'
-import { defaultModelId, getSpeechModel, resolveLanguage } from '~/models/catalog'
+import { commonLanguages, resolveLanguage } from '~/models/catalog'
 import { assessModel } from '~/models/compatibility'
 import type { DeviceInfo } from '~/models/compatibility'
 import { cachedModelIds, device, refreshDevice } from '~/models/device'
+import { defaultModelId, getSpeechModel } from '~/models/ranking'
 import { selectedLanguage, selectedModelId } from '~/models/selection'
 
 let { locale }: { locale?: string | undefined } = $props()
 
 const _ = $derived(i18nFactory(locale))
 
-const languages = [ 'ar', 'de', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'ru', 'tr', 'uk', 'zh' ]
 const languageNames = $derived(new Intl.DisplayNames([ locale ?? 'en' ], { type: 'language' }))
 
 let modelId = $state<string>(defaultModelId)
@@ -155,7 +155,7 @@ async function openPicker()
 				value={resolveLanguage(model, language, locale)}
 				onchange={event => selectedLanguage.set(event.currentTarget.value)}
 			>
-				{#each ('languageCodes' in model ? model.languageCodes : languages) as code (code)}
+				{#each ('languageCodes' in model ? model.languageCodes : commonLanguages) as code (code)}
 					<option value={code}>{languageNames.of(code)}</option>
 				{/each}
 			</select>
@@ -165,7 +165,7 @@ async function openPicker()
 	<p class="text-xs text-gray-500">
 		{_('The model is downloaded once from Hugging Face. Your audio never leaves your device.')}
 		{#if deviceInfo?.freeStorageMB != null}
-			{_('Free browser storage: {0}.', formatSize(deviceInfo.freeStorageMB * 1e6))}
+			{_('Free space for models: {0}.', formatSize(deviceInfo.freeStorageMB * 1e6))}
 		{/if}
 	</p>
 </section>

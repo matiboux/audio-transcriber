@@ -7,6 +7,7 @@ import { formatSize } from '~/audio/format'
 import { i18nFactory } from '~/i18n'
 import type { SpeechModel } from '~/models/catalog'
 import type { Compatibility } from '~/models/compatibility'
+import { getWeights, scoreModel } from '~/models/ranking'
 
 interface Props
 {
@@ -26,14 +27,13 @@ let { model, locale, selected = false, compact = false, compatibility, cached = 
 
 const _ = $derived(i18nFactory(locale))
 
-const weights = $derived(
-	model.backends[compatibility?.backends[0] ?? 'wasm'] ?? model.backends.webgpu!,
-)
+const weights = $derived(getWeights(model, compatibility?.backends[0]))
+const score = $derived(`${_('Score')}: ${scoreModel(model)}/100`)
 
 const statuses = {
-	ok: { label: 'Should run well', icon: 'icon-[mdi--check-circle]', style: 'text-green-700' },
-	warning: { label: 'May struggle', icon: 'icon-[mdi--alert]', style: 'text-amber-700' },
-	unsupported: { label: 'Not supported', icon: 'icon-[mdi--close-circle]', style: 'text-red-700' },
+	ok: { label: 'Compatible', icon: 'icon-[mdi--check-circle]', style: 'text-green-700' },
+	warning: { label: 'Risky', icon: 'icon-[mdi--alert]', style: 'text-amber-700' },
+	unsupported: { label: 'Unsupported', icon: 'icon-[mdi--close-circle]', style: 'text-red-700' },
 } as const
 </script>
 
@@ -76,16 +76,14 @@ const statuses = {
 				{model.languages === 'english' ? _('English only') : _('Multilingual')}
 			</li>
 			<li
-				class="rounded-full bg-gray-100 px-2 py-1"
-				title={cached ? undefined : _('{0} download', formatSize(weights.downloadMB * 1e6))}
+				class={['rounded-full px-2 py-1', cached ? 'bg-green-100 font-semibold text-green-800' : 'bg-gray-100']}
+				title={cached ? _('Downloaded') : _('{0} download', formatSize(weights.downloadMB * 1e6))}
 			>
+				<span class={['icon icon-align', cached ? 'icon-[mdi--check-circle]' : 'icon-[mdi--download]']}></span>
 				{#if cached}
-					<span class="icon icon-[mdi--check] icon-align"></span>
-					{_('Downloaded')}
-				{:else}
-					<span class="icon icon-[mdi--download] icon-align"></span>
-					{formatSize(weights.downloadMB * 1e6)}
+					<span class="sr-only">{_('Downloaded')}</span>
 				{/if}
+				{formatSize(weights.downloadMB * 1e6)}
 			</li>
 			<li class="rounded-full bg-gray-100 px-2 py-1">
 				<span class="icon icon-[mdi--memory] icon-align"></span>
@@ -107,6 +105,10 @@ const statuses = {
 		<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
 			<ModelRating label={_('Speed')} icon="icon-[mdi--speedometer]" value={model.speed} />
 			<ModelRating label={_('Accuracy')} icon="icon-[mdi--target]" value={model.accuracy} />
+			<div class="ml-auto flex items-center gap-1 font-semibold text-gray-500" role="img" aria-label={score} title={score}>
+				<span class="icon icon-[mdi--chart-box-outline] text-base"></span>
+				{scoreModel(model)}
+			</div>
 		</div>
 	{/if}
 

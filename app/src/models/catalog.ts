@@ -5,6 +5,8 @@ export interface Weights
 {
 	/** Precision of each ONNX file of the model, by file name */
 	dtype: Readonly<Record<string, Dtype>>
+	/** Weights stored beside the ONNX files, also needed to run the model */
+	dataFiles?: readonly string[]
 	/** Approximate download */
 	downloadMB: number
 }
@@ -34,6 +36,9 @@ const hybrid = { encoder_model: 'fp32', decoder_model_merged: 'q4' } as const
 const quantized = { encoder_model: 'q4', decoder_model_merged: 'q4' } as const
 
 const single = (type: Dtype) => ({ model: type })
+
+/** Languages offered for the models not limited to a few */
+export const commonLanguages = [ 'ar', 'de', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'ru', 'tr', 'uk', 'zh' ]
 
 const cohereLanguages = [ 'ar', 'de', 'el', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'vi', 'zh' ]
 
@@ -161,8 +166,8 @@ export const speechModels = [
 		repo: 'onnx-community/parakeet-ctc-0.6b-ONNX',
 		languages: 'english',
 		backends: {
-			webgpu: { dtype: single('q4'), downloadMB: 643 },
-			wasm: { dtype: single('q8'), downloadMB: 612 },
+			webgpu: { dtype: single('q4'), dataFiles: [ 'model_q4.onnx_data' ], downloadMB: 643 },
+			wasm: { dtype: single('q8'), dataFiles: [ 'model_quantized.onnx_data' ], downloadMB: 612 },
 		},
 		memoryGB: 3,
 		speed: 4,
@@ -177,8 +182,8 @@ export const speechModels = [
 		languages: 'multilingual',
 		languageCodes: cohereLanguages,
 		backends: {
-			webgpu: { dtype: quantized, downloadMB: 544 },
-			wasm: { dtype: quantized, downloadMB: 544 },
+			webgpu: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 544 },
+			wasm: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 544 },
 		},
 		memoryGB: 3,
 		speed: 3,
@@ -193,7 +198,7 @@ export const speechModels = [
 		languages: 'multilingual',
 		languageCodes: cohereLanguages,
 		backends: {
-			webgpu: { dtype: quantized, downloadMB: 2286 },
+			webgpu: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'encoder_model_q4.onnx_data_1', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 2286 },
 		},
 		memoryGB: 8,
 		speed: 1,
@@ -203,8 +208,6 @@ export const speechModels = [
 ] as const satisfies readonly SpeechModel[]
 
 export type SpeechModelId = typeof speechModels[number]['id']
-
-export const defaultModelId: SpeechModelId = 'whisper-base'
 
 /** Language to transcribe in, `null` when the model only knows one */
 export function resolveLanguage(model: SpeechModel, chosen: string, pageLocale = 'en'): string | null
@@ -218,9 +221,3 @@ export function resolveLanguage(model: SpeechModel, chosen: string, pageLocale =
 }
 
 export const modelFamilies = [ ...new Set(speechModels.map(model => model.family)) ]
-
-export function getSpeechModel(id: string): typeof speechModels[number]
-{
-	return speechModels.find(model => model.id === id)
-		?? speechModels.find(model => model.id === defaultModelId)!
-}
