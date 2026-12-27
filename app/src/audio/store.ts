@@ -1,8 +1,18 @@
+import type { Turn } from '~/diarization/turns'
 import type { Recording } from './capture'
 
 const DATABASE = 'audio-transcriber'
 const STORE = 'recordings'
 const LAST = 'last'
+const SPEAKERS = 'speakers'
+
+/** Speakers found in one recording, for each speaker count asked for */
+interface SpeakerCache
+{
+	recording: string
+	version: number
+	turns: Record<number, Turn[]>
+}
 
 function request<T>(source: IDBRequest<T>): Promise<T>
 {
@@ -46,4 +56,39 @@ export async function saveRecordings(recordings: Recording[]): Promise<void>
 export async function loadRecordings(): Promise<Recording[]>
 {
 	return await withStore<Recording[] | undefined>('readonly', store => store.get(LAST)) ?? []
+}
+
+/** Tells recordings apart by their content, `null` where the browser cannot (insecure origins) */
+export async function fingerprint(blob: Blob): Promise<string | null>
+{
+	if (!globalThis.crypto?.subtle)
+	{
+		return null
+	}
+	const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
+	return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+}
+
+async function loadSpeakerCache(recording: string, version: number): Promise<SpeakerCache | null>
+{
+	const cache = await withStore<SpeakerCache | undefined>('readonly', store => store.get(SPEAKERS))
+	return cache?.recording === recording && cache.version === version ? cache : null
+}
+
+export async function loadSpeakerTurns(recording: string, speakers: number, version: number): Promise<Turn[] | null>
+{
+	return (await loadSpeakerCache(recording, version))?.turns[speakers] ?? null
+}
+
+export async function loadSavedSpeakerCounts(recording: string, version: number): Promise<number[]>
+{
+	return Object.keys((await loadSpeakerCache(recording, version))?.turns ?? {}).map(Number)
+}
+
+/** Only the speakers of the latest recording are kept, as only that one is */
+export async function saveSpeakerTurns(recording: string, speakers: number, version: number, turns: Turn[]): Promise<void>
+{
+	const previous = await loadSpeakerCache(recording, version)
+	const cache: SpeakerCache = { recording, version, turns: { ...previous?.turns, [speakers]: turns } }
+	await withStore('readwrite', store => store.put(cache, SPEAKERS))
 }

@@ -20,6 +20,7 @@ import { cachedModelIds, device, refreshDevice } from '~/models/device'
 import { defaultModelId, getSpeechModel } from '~/models/ranking'
 import { markModelUsed } from '~/models/expiry'
 import { DIARIZATION_MB } from '~/diarization/pipeline'
+import { savedSpeakerCounts } from '~/diarization/saved'
 import { diarization, selectedLanguage, selectedModelId, showTimestamps, speakerCount, transcriptMode } from '~/models/selection'
 
 interface Props
@@ -43,6 +44,7 @@ let mode = $state<'verbatim' | 'clean'>('verbatim')
 let timestamps = $state(false)
 let diarize = $state(false)
 let speakers = $state(0)
+let savedCounts = $state.raw<number[]>([])
 let deviceInfo = $state.raw<DeviceInfo | null>(null)
 let cachedIds = $state.raw<string[]>([])
 let engineState = $state.raw<EngineState>(engine.state.get())
@@ -71,6 +73,7 @@ onMount(() =>
 		showTimestamps.subscribe(value => timestamps = value),
 		diarization.subscribe(value => diarize = value),
 		speakerCount.subscribe(value => speakers = value),
+		savedSpeakerCounts.subscribe(value => savedCounts = value),
 		device.subscribe(value => deviceInfo = value),
 		cachedModelIds.subscribe(value => cachedIds = value),
 		activeJob.subscribe(value => job = value),
@@ -294,7 +297,14 @@ async function openPicker()
 					{/each}
 				</select>
 			</label>
-			<InfoTooltip align="right" text={_('Diarization downloads {0} more.', formatSize(DIARIZATION_MB * 1e6))} />
+			<!-- Takes the place of the download note, so that nothing moves -->
+			{#if savedCounts.includes(speakers)}
+				<InfoTooltip align="right" class="text-green-700" text={_('Speakers already identified for this recording.')}>
+					<span class="icon icon-[mdi--check-circle] text-base"></span>
+				</InfoTooltip>
+			{:else}
+				<InfoTooltip align="right" text={_('Diarization downloads {0} more.', formatSize(DIARIZATION_MB * 1e6))} />
+			{/if}
 		</div>
 	</div>
 

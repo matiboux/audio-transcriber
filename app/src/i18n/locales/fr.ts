@@ -186,6 +186,8 @@ const locale = {
 	'Speaker {0}': 'Intervenant {0}',
 	'Identifying speakers…': 'Identification des intervenants…',
 	'Diarization downloads {0} more.': 'La diarisation télécharge {0} de plus.',
+	// Saved speakers
+	'Speakers already identified for this recording.': 'Intervenants déjà identifiés pour cet enregistrement.',
 } as const
 
 export default locale satisfies
