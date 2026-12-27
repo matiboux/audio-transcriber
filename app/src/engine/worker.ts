@@ -12,7 +12,24 @@ import type { EngineRequest, EngineResponse } from './protocol'
 import { setVerbose } from './runtime'
 
 let transcriber: AutomaticSpeechRecognitionPipeline | null = null
-const stopping = new InterruptableStoppingCriteria()
+
+/** Also notes when tokens come out, which tells where the time of a part goes */
+class Stopping extends InterruptableStoppingCriteria
+{
+	tokens = 0
+	firstAt = 0
+
+	override _call(...args: Parameters<InterruptableStoppingCriteria['_call']>)
+	{
+		if (!this.tokens++)
+		{
+			this.firstAt = performance.now()
+		}
+		return super._call(...args)
+	}
+}
+
+const stopping = new Stopping()
 
 function send(response: EngineResponse)
 {
@@ -90,6 +107,7 @@ async function handle(request: EngineRequest)
 			input.set(segment)
 		}
 		const partStarted = performance.now()
+		stopping.tokens = 0
 		const output = await transcriber(input, {
 			stopping_criteria: stopping,
 			...language && { language },
@@ -135,7 +153,13 @@ async function handle(request: EngineRequest)
 		{
 			text = `${text} ${said}`.trim()
 		}
-		logDebug(`Part ${index + 1} of ${parts.length}: ${(segment.length / SAMPLE_RATE).toFixed(1)} s of audio in ${since(partStarted)}`)
+		// The first token comes after preparing the audio and encoding it, the others from the decoder alone
+		const rate = (stopping.tokens - 1) / ((performance.now() - stopping.firstAt) / 1000)
+		logDebug(`Part ${index + 1} of ${parts.length}: ${(segment.length / SAMPLE_RATE).toFixed(1)} s of audio in ${since(partStarted)}`
+			+ (stopping.tokens > 1
+				? `, first token after ${((stopping.firstAt - partStarted) / 1000).toFixed(2)} s,`
+					+ ` then ${stopping.tokens - 1} tokens at ${rate.toFixed(1)} tokens/s`
+				: ''))
 		processed += segment.length
 		send({ type: 'partial', text, done: index + 1, total: parts.length, progress: processed / length })
 	}
