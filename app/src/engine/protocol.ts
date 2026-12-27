@@ -30,7 +30,7 @@ export type EngineResponse =
 	| { type: 'progress', loaded: number }
 	| { type: 'ready' }
 	/** `done` counts the finished parts, `progress` is the share of the audio they cover */
-	| { type: 'partial', text: string, done: number, total: number, progress: number }
+	| { type: 'partial', text: string, done: number, total: number, progress: number, tokensPerSecond?: number }
 	| { type: 'done', text: string }
 	| { type: 'cancelled' }
 	| { type: 'error', message: string }

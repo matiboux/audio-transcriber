@@ -54,6 +54,7 @@ let mounted = false
 let run = 0
 
 const running = $derived(job === recording.url)
+const speed = $derived(progress?.tokensPerSecond === undefined ? null : `${progress.tokensPerSecond.toFixed(1)} tokens/s`)
 const steps = $derived(1 + Number(findsSpeakers) + Number(loadsFirst))
 
 onMount(() =>
@@ -298,6 +299,9 @@ function download()
 					{steps > 1 ? `(${steps}/${steps})` : ''}
 					<span class="ml-2 text-gray-500">
 						<TaskTime {locale} progress={progress?.progress ?? 0} since={startedAt} />
+						{#if speed}
+							<span class="tabular-nums">· {speed}</span>
+						{/if}
 					</span>
 				</span>
 			{/if}
@@ -328,6 +332,7 @@ function download()
 				<span class="ml-auto text-sm text-gray-500">
 					<span class="icon icon-[mdi--timer-outline] icon-align"></span>
 					{_('Transcribed in {0}', formatTimeSpan(took))}
+					{speed ? `· ${speed}` : ''}
 				</span>
 			{/if}
 		</div>

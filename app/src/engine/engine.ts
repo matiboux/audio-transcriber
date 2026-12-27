@@ -20,6 +20,8 @@ export interface TranscriptionProgress
 	total: number
 	/** From 0 to 1 */
 	progress: number
+	/** Speed of the decoder so far, for the models that have one */
+	tokensPerSecond?: number
 }
 
 export type EngineWorker = Pick<Worker, 'postMessage' | 'terminate' | 'onmessage' | 'onerror'>
