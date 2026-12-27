@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
-import { deleteModelFiles, hasModelFiles, isModelCached } from '~/models/cache'
+import { deleteModelFiles, deleteUnusedWeights, hasModelFiles, isModelCached, weightFiles } from '~/models/cache'
 import { getSpeechModel } from '~/models/ranking'
 
 function stubCache(files: string[])
@@ -44,5 +44,34 @@ describe('deleteModelFiles', () =>
 
 		expect(await hasModelFiles(tiny)).toBe(false)
 		expect(remaining()).toEqual([ `https://huggingface.co/${other}` ])
+	})
+})
+
+describe('weight files', () =>
+{
+	const cohere = getSpeechModel('cohere-transcribe-2-nano')
+
+	test('are named after the precision asked for, the encoder included', () =>
+	{
+		expect(weightFiles(cohere.backends.webgpu!)).toContain('onnx/encoder_model_q4.onnx')
+		expect(weightFiles(cohere.backends.webgpu!)).not.toContain('onnx/encoder_model.onnx')
+	})
+
+	test('that no backend uses are deleted, the rest kept', async () =>
+	{
+		const files = `${cohere.repo}/resolve/main`
+		const remaining = stubCache([
+			`${files}/config.json`,
+			`${files}/onnx/encoder_model_q4.onnx`,
+			`${files}/onnx/encoder_model.onnx`,
+			`${files}/onnx/encoder_model.onnx_data`,
+		])
+
+		await deleteUnusedWeights(cohere)
+
+		expect(remaining()).toEqual([
+			`https://huggingface.co/${files}/config.json`,
+			`https://huggingface.co/${files}/onnx/encoder_model_q4.onnx`,
+		])
 	})
 })
