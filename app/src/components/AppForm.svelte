@@ -319,10 +319,13 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 		{#if phase === 'done'}
 			<div class="flex flex-wrap items-center justify-between gap-2">
 				<h2 class="text-sm font-semibold text-gray-700">{_('Last recording')}</h2>
-				<button type="button" class="btn btn-primary text-sm" onclick={reset}>
-					<span class="icon icon-[mdi--plus]"></span>
-					{_('New recording')}
-				</button>
+				<div class="flex flex-wrap items-center gap-3">
+					<p class="text-xs text-gray-500">{_('or drop an audio file here')}</p>
+					<button type="button" class="btn btn-primary text-sm" onclick={reset}>
+						<span class="icon icon-[mdi--plus]"></span>
+						{_('New recording')}
+					</button>
+				</div>
 			</div>
 			<ul class="flex flex-col gap-3">
 				{#each recordings as recording (recording.url)}
@@ -344,7 +347,6 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 					</li>
 				{/each}
 			</ul>
-			<p class="text-center text-xs text-gray-500">{_('or drop an audio file here')}</p>
 		{:else}
 			<SourcePicker
 				{locale}
