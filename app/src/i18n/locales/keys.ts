@@ -200,6 +200,13 @@ export const localeKeys = [
 	'Speaker models loaded on {0}.',
 	'Speaker models downloaded.',
 	'Diarization downloads two models ({0}).',
+	// Funding
+	'Support the project',
+	'Audio Transcriber is free and runs on your device. If it helps you, consider supporting its development.',
+	// Funding footer
+	'Finding it useful?',
+	// Funding link
+	'!',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

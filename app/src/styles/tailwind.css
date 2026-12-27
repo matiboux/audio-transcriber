@@ -28,16 +28,16 @@
 /* You may optionally declare a safelist of classes to always include in the final CSS output. */
 /* Syntax example: `@source inline("{sm:,md,lg:,xl:,}bg-red-{100..900..50}");` */
 
-/* Buttons shared by the app components */
+/* Buttons shared by the app components, links among them: `enabled:` would leave those out */
 @utility btn {
-	@apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-1.5 font-semibold transition enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600;
+	@apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-1.5 font-semibold transition not-disabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600;
 }
 @utility btn-primary {
-	@apply bg-blue-600 text-white enabled:hover:bg-blue-700;
+	@apply bg-blue-600 text-white not-disabled:hover:bg-blue-700 not-disabled:active:bg-blue-800;
 }
 @utility btn-danger {
-	@apply bg-red-600 text-white enabled:hover:bg-red-700;
+	@apply bg-red-600 text-white not-disabled:hover:bg-red-700 not-disabled:active:bg-red-800;
 }
 @utility btn-secondary {
-	@apply border border-gray-300 bg-white text-gray-700 enabled:hover:bg-gray-100;
+	@apply border border-gray-300 bg-white text-gray-700 not-disabled:hover:bg-gray-100 not-disabled:active:bg-gray-200;
 }

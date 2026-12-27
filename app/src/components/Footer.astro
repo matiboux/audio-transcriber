@@ -1,4 +1,5 @@
 ---
+import Funding from '~/components/Funding.svelte'
 import { i18nFactory } from '~/i18n'
 const _ = i18nFactory(Astro.currentLocale as any)
 
@@ -29,6 +30,11 @@ const buildVersion = githubSha ? githubSha.slice(0, 7) : 'dev'
 			<a href={githubRepositoryUrl ?? '#'}>GitHub</a>{' '}
 			<small>(v. {buildVersion})</small>
 		</p>
+		<div>
+			<span class="icon icon-[mdi--hand-heart] icon-align"></span>{' '}
+			{_('Finding it useful?')}{' '}
+			<Funding locale={Astro.currentLocale} client:load />
+		</div>
 		<p>
 			<span class="icon icon-[mdi--fire] icon-align"></span>{' '}
 			{_('Built with')}{' '}

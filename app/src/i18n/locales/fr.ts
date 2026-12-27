@@ -202,6 +202,13 @@ const locale = {
 	'Speaker models loaded on {0}.': 'Modèles de diarisation chargés sur {0}.',
 	'Speaker models downloaded.': 'Modèles de diarisation téléchargés.',
 	'Diarization downloads two models ({0}).': 'La diarisation télécharge deux modèles ({0}).',
+	// Funding
+	'Support the project': 'Soutenez le projet',
+	'Audio Transcriber is free and runs on your device. If it helps you, consider supporting its development.': 'Audio Transcriber est gratuit et fonctionne sur votre appareil. S’il vous est utile, pensez à soutenir son développement.',
+	// Funding footer
+	'Finding it useful?': 'Il vous est utile ?',
+	// Funding link
+	'!': '\u00a0!',
 } as const
 
 export default locale satisfies
