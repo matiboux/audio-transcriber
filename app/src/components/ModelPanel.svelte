@@ -151,7 +151,10 @@ async function openPicker()
 					</button>
 				{/if}
 				{#if job !== null}
-					<button type="button" class="btn btn-secondary" onclick={onCancel}>{_('Cancel')}</button>
+					<button type="button" class="btn btn-secondary" onclick={onCancel}>
+						<span class="icon icon-[mdi--close] text-lg"></span>
+						{_('Cancel')}
+					</button>
 				{:else if engineState.status === 'idle'}
 					{#if cached}
 						<button
@@ -178,7 +181,13 @@ async function openPicker()
 					{/if}
 				{:else}
 					<button type="button" class="btn btn-secondary" onclick={() => engine.unload()}>
-						{engineState.status === 'loading' ? _('Cancel') : _('Unload')}
+						{#if engineState.status === 'loading'}
+							<span class="icon icon-[mdi--close] text-lg"></span>
+							{_('Cancel')}
+						{:else}
+							<span class="icon icon-[mdi--eject]"></span>
+							{_('Unload')}
+						{/if}
 					</button>
 				{/if}
 				<button type="button" class="btn btn-secondary" disabled={job !== null} onclick={openPicker}>
