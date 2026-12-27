@@ -150,25 +150,32 @@ async function openPicker()
 						{_('Transcribe')}
 					</button>
 				{/if}
-				{#if !cached && engineState.status === 'idle'}
-					<DownloadButton {locale} {model} backends={compatibility?.backends ?? []} />
-				{/if}
 				{#if job !== null}
 					<button type="button" class="btn btn-secondary" onclick={onCancel}>{_('Cancel')}</button>
 				{:else if engineState.status === 'idle'}
-					<button
-						type="button"
-						class={['btn', onTranscribe ? 'btn-secondary' : 'btn-primary']}
-						disabled={downloading || !compatibility || compatibility.status === 'unsupported'}
-						onclick={load}
-					>
-						<span class="icon icon-[mdi--memory]"></span>
-						{#if onTranscribe}
-							{_('Load')}
-						{:else}
-							{compatibility?.status === 'warning' ? _('Load anyway') : _('Load model')}
-						{/if}
-					</button>
+					{#if cached}
+						<button
+							type="button"
+							class={['btn', onTranscribe ? 'btn-secondary' : 'btn-primary']}
+							disabled={downloading || !compatibility || compatibility.status === 'unsupported'}
+							onclick={load}
+						>
+							<span class="icon icon-[mdi--memory]"></span>
+							{#if onTranscribe}
+								{_('Load')}
+							{:else}
+								{compatibility?.status === 'warning' ? _('Load anyway') : _('Load model')}
+							{/if}
+						</button>
+					{:else}
+						<DownloadButton
+							{locale}
+							{model}
+							backends={compatibility?.backends ?? []}
+							primary={!onTranscribe}
+							withText
+						/>
+					{/if}
 				{:else}
 					<button type="button" class="btn btn-secondary" onclick={() => engine.unload()}>
 						{engineState.status === 'loading' ? _('Cancel') : _('Unload')}

@@ -12,9 +12,12 @@ interface Props
 	model: SpeechModel
 	/** Best first, none when the model cannot run here */
 	backends: Backend[]
+	/** Names the action beside the icon, which is otherwise alone */
+	withText?: boolean
+	primary?: boolean
 }
 
-let { locale, model, backends }: Props = $props()
+let { locale, model, backends, withText = false, primary = false }: Props = $props()
 
 const _ = $derived(i18nFactory(locale))
 
@@ -43,7 +46,7 @@ function toggle()
 
 <button
 	type="button"
-	class="btn btn-secondary px-2.5"
+	class={['btn', primary ? 'btn-primary' : 'btn-secondary', !withText && 'px-2.5']}
 	aria-label={label}
 	title={label}
 	disabled={backends.length === 0 || (busy && !running)}
@@ -51,8 +54,14 @@ function toggle()
 >
 	{#if running}
 		<span class="icon icon-[mdi--close] text-lg"></span>
+		{#if withText}
+			{_('Cancel')}
+		{/if}
 		<span class="text-xs tabular-nums">{percent}%</span>
 	{:else}
 		<span class="icon icon-[mdi--download] text-lg"></span>
+		{#if withText}
+			{_('Download')}
+		{/if}
 	{/if}
 </button>
