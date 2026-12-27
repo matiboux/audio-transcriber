@@ -69,7 +69,7 @@ const locale = {
 	'Probably too large for a phone or tablet.': 'Probablement trop gros pour un téléphone ou une tablette.',
 	'The download may not fit in the browser storage.': 'Le téléchargement risque de ne pas tenir dans le stockage du navigateur.',
 	'Will run on the processor, expect it to be slow.': 'S’exécutera sur le processeur, ce qui sera lent.',
-	'Your browser does not share the device memory, so it was not checked.': 'Votre navigateur ne communique pas la mémoire de l’appareil : elle n’a pas été vérifiée.',
+	'Device memory unknown, not checked.': 'Mémoire inconnue, non vérifiée.',
 	// Model loading and transcription
 	'Should run well': 'Devrait bien fonctionner',
 	'May struggle': 'Risque de peiner',

@@ -47,7 +47,7 @@ describe('assessModel', () =>
 		const { status, reasons, notes } = assessModel(small, { ...desktop, memoryGB: null })
 		expect(status).toBe('ok')
 		expect(reasons).toEqual([])
-		expect(notes).toEqual([ 'Your browser does not share the device memory, so it was not checked.' ])
+		expect(notes).toEqual([ 'Device memory unknown, not checked.' ])
 	})
 
 	test('only gives translatable reasons', () =>

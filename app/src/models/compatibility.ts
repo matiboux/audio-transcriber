@@ -97,7 +97,7 @@ export function assessModel(model: SpeechModel, device: DeviceInfo, cached = fal
 	}
 	if (device.memoryGB === null && model.memoryGB >= 2)
 	{
-		notes.push('Your browser does not share the device memory, so it was not checked.')
+		notes.push('Device memory unknown, not checked.')
 	}
 
 	return { status, backends, reasons, notes }

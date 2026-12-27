@@ -67,7 +67,7 @@ export const localeKeys = [
 	'Probably too large for a phone or tablet.',
 	'The download may not fit in the browser storage.',
 	'Will run on the processor, expect it to be slow.',
-	'Your browser does not share the device memory, so it was not checked.',
+	'Device memory unknown, not checked.',
 	// Model loading and transcription
 	'Should run well',
 	'May struggle',
