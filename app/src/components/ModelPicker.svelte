@@ -270,11 +270,13 @@ function select(id: string)
 			{#each results as model (model.id)}
 				{@const selected = model.id === selectedId}
 				{@const cached = cachedIds.includes(model.id)}
-				{@const loaded = engineState.modelId === model.id
-					&& (engineState.status === 'ready' || engineState.status === 'transcribing')}
+				{@const loadedOn = engineState.modelId === model.id
+					&& (engineState.status === 'ready' || engineState.status === 'transcribing')
+						? engineState.backend
+						: null}
 				{@const compatibility = device ? assessModel(model, device, cached) : undefined}
 				<li>
-					<ModelCard {model} {locale} {selected} {cached} {loaded} {compatibility}>
+					<ModelCard {model} {locale} {selected} {cached} {loadedOn} {compatibility}>
 						{#snippet actions()}
 							<div class="flex gap-2">
 								<button

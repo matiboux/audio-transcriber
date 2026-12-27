@@ -51,8 +51,10 @@ const model = $derived(getSpeechModel(modelId))
 const cached = $derived(cachedIds.includes(model.id))
 // Loading it now would fetch the same files twice
 const downloading = $derived(download?.modelId === model.id && download.error === null)
-const loaded = $derived(
-	engineState.modelId === model.id && (engineState.status === 'ready' || engineState.status === 'transcribing'),
+const loadedOn = $derived(
+	engineState.modelId === model.id && (engineState.status === 'ready' || engineState.status === 'transcribing')
+		? engineState.backend
+		: null,
 )
 const canDiarize = $derived('diarization' in model && !!model.diarization)
 const compatibility = $derived(deviceInfo ? assessModel(model, deviceInfo, cached) : undefined)
@@ -134,7 +136,7 @@ async function openPicker()
 
 <section class="flex flex-col gap-2" aria-label={_('Transcription model')}>
 	<h2 class="text-sm font-semibold text-gray-700">{_('Transcription model')}</h2>
-	<ModelCard {model} {locale} {compatibility} {cached} {loaded} compact>
+	<ModelCard {model} {locale} {compatibility} {cached} {loadedOn} compact>
 		{#snippet actions()}
 			<div class="flex flex-wrap gap-2">
 				{#if onTranscribe}
@@ -183,13 +185,6 @@ async function openPicker()
 			{#if job === null}
 				<LoadingProgress {locale} progress={engineState.progress} />
 			{/if}
-		{:else if engineState.status !== 'idle'}
-			<p class="text-green-700">
-				<span class="icon icon-[mdi--check-circle] icon-align"></span>
-				{engineState.backend === 'webgpu'
-					? _('Model ready, running on the graphics card.')
-					: _('Model ready, running on the processor.')}
-			</p>
 		{/if}
 		{#if download?.error && download.modelId === model.id}
 			<p class="rounded-lg bg-red-50 p-3 text-red-700">{_('The download failed: {0}', download.error)}</p>
