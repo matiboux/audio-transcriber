@@ -40,7 +40,7 @@ async function handle(request: EngineRequest)
 			{
 				if (info.status === 'progress_total')
 				{
-					send({ type: 'progress', loaded: info.loaded, total: info.total })
+					send({ type: 'progress', loaded: info.loaded })
 				}
 			},
 		})
