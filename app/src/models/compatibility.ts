@@ -10,6 +10,8 @@ export interface DeviceInfo
 	mobile: boolean
 	/** Space the browser still allows this site to store */
 	freeStorageMB: number | null
+	/** By everything the site stores, mostly models */
+	usedStorageMB: number | null
 }
 
 export interface Compatibility
@@ -47,6 +49,7 @@ export async function detectDevice(): Promise<DeviceInfo>
 		freeStorageMB: estimate?.quota === undefined
 			? null
 			: (estimate.quota - (estimate.usage ?? 0)) / 1e6,
+		usedStorageMB: estimate?.usage === undefined ? null : estimate.usage / 1e6,
 	}
 }
 

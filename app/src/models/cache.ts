@@ -56,6 +56,50 @@ export async function deleteUnusedWeights(model: SpeechModel): Promise<void>
 		.map(request => cache!.delete(request)))
 }
 
+/** Writing many small chunks to the cache is slow in some browsers */
+const BLOCK_BYTES = 4e6
+
+/** Gathers the chunks of a download into large blocks, counting bytes as they arrive */
+function inBlocks(onBytes: (bytes: number) => void)
+{
+	let chunks: Uint8Array[] = []
+	let size = 0
+
+	const send = (controller: TransformStreamDefaultController<Uint8Array>) =>
+	{
+		const block = new Uint8Array(size)
+		let at = 0
+		for (const chunk of chunks)
+		{
+			block.set(chunk, at)
+			at += chunk.byteLength
+		}
+		chunks = []
+		size = 0
+		controller.enqueue(block)
+	}
+
+	return new TransformStream<Uint8Array, Uint8Array>({
+		transform(chunk, controller)
+		{
+			onBytes(chunk.byteLength)
+			chunks.push(chunk)
+			size += chunk.byteLength
+			if (size >= BLOCK_BYTES)
+			{
+				send(controller)
+			}
+		},
+		flush(controller)
+		{
+			if (size)
+			{
+				send(controller)
+			}
+		},
+	})
+}
+
 /**
  * Stores files of a model where Transformers.js looks for them,
  * without loading anything into memory. Returns how many had to be fetched.
@@ -88,13 +132,7 @@ export async function cacheModelFiles(
 			throw new Error(`${response.status} ${file}`)
 		}
 
-		const counted = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
-			transform(chunk, controller)
-			{
-				onBytes(chunk.byteLength)
-				controller.enqueue(chunk)
-			},
-		}))
+		const counted = response.body.pipeThrough(inBlocks(onBytes))
 		// Only kept once complete, an interrupted download stores nothing
 		await cache.put(url, new Response(counted, { headers: response.headers }))
 		fetched++

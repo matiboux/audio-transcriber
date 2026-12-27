@@ -290,6 +290,7 @@ function download()
 					<LoadingProgress
 						{locale}
 						progress={engineState.status === 'loading' ? engineState.progress : 0}
+						preparing={engineState.status === 'loading' && engineState.progress >= 1}
 						step={`${steps - 1}/${steps}`}
 						since={startedAt}
 					/>

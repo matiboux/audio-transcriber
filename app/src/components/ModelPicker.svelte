@@ -140,7 +140,16 @@ function select(id: string)
 >
 	<div class="flex flex-col gap-4 p-4 sm:p-6">
 		<div class="flex items-center justify-between gap-4">
-			<h2 id="model-picker-title" class="text-xl font-bold">{_('Choose a model')}</h2>
+			<div class="flex flex-col gap-1">
+				<h2 id="model-picker-title" class="text-xl font-bold">{_('Choose a model')}</h2>
+				{#if device?.usedStorageMB != null && device.freeStorageMB !== null}
+					<p class="relative flex items-center gap-1 text-xs text-gray-600">
+						<span class="icon icon-[mdi--harddisk]"></span>
+						{_('Storage: {0} used, {1} free', formatSize(device.usedStorageMB * 1e6), formatSize(device.freeStorageMB * 1e6))}
+						<InfoTooltip text={_('The browser sets this limit, which can be lower than the free space on the disk.')} />
+					</p>
+				{/if}
+			</div>
 			<button type="button" class="btn btn-secondary" onclick={() => dialog.close()}>
 				{_('Close')}
 			</button>

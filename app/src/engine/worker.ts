@@ -44,6 +44,7 @@ async function handle(request: EngineRequest)
 		const name = `${request.repo} on ${request.backend} (${Object.values(request.dtype).join(', ')})`
 		logInfo(`Loading ${name}`)
 		const started = performance.now()
+		let preparing = false
 		transcriber = await pipeline('automatic-speech-recognition', request.repo, {
 			device: request.backend,
 			dtype: request.dtype,
@@ -52,6 +53,16 @@ async function handle(request: EngineRequest)
 				if (info.status === 'progress_total')
 				{
 					send({ type: 'progress', loaded: info.loaded })
+					const read = (file: string) =>
+					{
+						const { loaded = 0, total = 0 } = info.files[file] ?? {}
+						return total > 0 && loaded >= total
+					}
+					if (!preparing && request.files.every(read))
+					{
+						preparing = true
+						send({ type: 'preparing' })
+					}
 				}
 			},
 		})

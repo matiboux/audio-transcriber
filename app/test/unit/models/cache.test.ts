@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
-import { deleteModelFiles, deleteUnusedWeights, hasModelFiles, isModelCached, weightFiles } from '~/models/cache'
+import { cacheModelFiles, deleteModelFiles, deleteUnusedWeights, hasModelFiles, isModelCached, weightFiles } from '~/models/cache'
 import { getSpeechModel } from '~/models/ranking'
 
 function stubCache(files: string[])
@@ -73,5 +73,42 @@ describe('weight files', () =>
 			`https://huggingface.co/${files}/config.json`,
 			`https://huggingface.co/${files}/onnx/encoder_model_q4.onnx`,
 		])
+	})
+})
+
+describe('cacheModelFiles', () =>
+{
+	test('writes the chunks in large blocks, losing none', async () =>
+	{
+		const chunks = [ 3e6, 3e6, 1 ].map((length, index) => new Uint8Array(length).fill(index + 1))
+		const written: Uint8Array[] = []
+		vi.stubGlobal('caches', { open: async () => ({
+			match: async () => undefined,
+			put: async (_: string, response: Response) =>
+			{
+				const reader = response.body!.getReader()
+				for (let read = await reader.read(); !read.done; read = await reader.read())
+				{
+					written.push(read.value)
+				}
+			},
+		}) })
+		vi.stubGlobal('fetch', async () => new Response(new ReadableStream({
+			start(controller)
+			{
+				for (const chunk of chunks)
+				{
+					controller.enqueue(chunk)
+				}
+				controller.close()
+			},
+		})))
+		let counted = 0
+
+		await expect(cacheModelFiles('org/model', [ 'onnx/model.onnx' ], bytes => counted += bytes)).resolves.toBe(1)
+
+		expect(written.map(block => block.byteLength)).toEqual([ 6e6, 1 ])
+		expect([ written[0]![0], written[0]!.at(-1), written[1]![0] ]).toEqual([ 1, 2, 3 ])
+		expect(counted).toBe(6e6 + 1)
 	})
 })

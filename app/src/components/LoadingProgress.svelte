@@ -16,15 +16,17 @@ interface Props
 	stage?: string | undefined
 	/** Whether to guess the time left */
 	timed?: boolean
+	/** What is left cannot be measured, the bar then only shows that it goes on */
+	preparing?: boolean
 	/** `performance.now()` the time elapsed counts from, when not from being shown */
 	since?: number | undefined
 }
 
-let { locale, progress, title, step, stage, timed = true, since }: Props = $props()
+let { locale, progress, title, step, stage, timed = true, since, preparing = false }: Props = $props()
 
 const _ = $derived(i18nFactory(locale))
 const percent = $derived(Math.round(progress * 100))
-const name = $derived(title ?? _('Loading model…'))
+const name = $derived(preparing ? _('Preparing model…') : title ?? _('Loading model…'))
 const label = $derived(step ? `${name} (${step})` : name)
 </script>
 
@@ -35,8 +37,10 @@ const label = $derived(step ? `${name} (${step})` : name)
 			{label}
 		</span>
 		<span class="ml-auto flex items-center gap-2">
-			<TaskTime {locale} {progress} {stage} {since} estimate={timed} />
-			<span class="font-semibold tabular-nums">{percent}%</span>
+			<TaskTime {locale} {progress} {stage} {since} estimate={timed && !preparing} />
+			{#if !preparing}
+				<span class="font-semibold tabular-nums">{percent}%</span>
+			{/if}
 		</span>
 	</p>
 	<div
@@ -45,8 +49,8 @@ const label = $derived(step ? `${name} (${step})` : name)
 		aria-label={label}
 		aria-valuemin="0"
 		aria-valuemax="100"
-		aria-valuenow={percent}
+		aria-valuenow={preparing ? undefined : percent}
 	>
-		<div class="h-full rounded-full bg-blue-600 transition-[width] duration-300" style={`width: ${percent}%`}></div>
+		<div class={['h-full rounded-full bg-blue-600 transition-[width] duration-300', preparing && 'animate-pulse']} style={`width: ${preparing ? 100 : percent}%`}></div>
 	</div>
 </div>

@@ -5,8 +5,8 @@ import { getSpeechModel } from '~/models/ranking'
 import { assessModel } from '~/models/compatibility'
 import type { DeviceInfo } from '~/models/compatibility'
 
-const desktop: DeviceInfo = { wasm: true, webgpu: true, memoryGB: 8, cores: 8, mobile: false, freeStorageMB: 10_000 }
-const phone: DeviceInfo = { wasm: true, webgpu: false, memoryGB: 4, cores: 8, mobile: true, freeStorageMB: 100 }
+const desktop: DeviceInfo = { wasm: true, webgpu: true, memoryGB: 8, cores: 8, mobile: false, freeStorageMB: 10_000, usedStorageMB: 0 }
+const phone: DeviceInfo = { wasm: true, webgpu: false, memoryGB: 4, cores: 8, mobile: true, freeStorageMB: 100, usedStorageMB: 0 }
 
 const turbo = getSpeechModel('whisper-large-v3-turbo')
 const small = getSpeechModel('whisper-small')
