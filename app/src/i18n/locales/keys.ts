@@ -46,8 +46,6 @@ export const localeKeys = [
 	'Upload Recording',
 	'Input level',
 	'or drop an audio file here',
-	'Recordings',
-	'Reset',
 	'Download',
 	// Footer
 	'Open source project',
@@ -147,6 +145,11 @@ export const localeKeys = [
 	'No sound from the microphone “{0}”. Check that it is not muted, or pick another one.',
 	// Microphone picker
 	'Default microphone',
+	// Last recording
+	'Last recording',
+	'New recording',
+	'Show the last recording',
+	'This recording could not be saved in the browser. Download it before leaving the page.',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

@@ -8,6 +8,7 @@ import Transcript from './Transcript.svelte'
 import { CaptureError, startCapture } from '~/audio/capture'
 import type { CaptureErrorCode, CaptureSession, Recording, RecordingKind, SourceType } from '~/audio/capture'
 import { formatDuration, formatSize } from '~/audio/format'
+import { loadRecordings, saveRecordings } from '~/audio/store'
 import { getScreenAudioSupport, screenAudioConfirmed } from '~/audio/support'
 import type { ScreenAudioSupport } from '~/audio/support'
 import { engine } from '~/engine/engine'
@@ -62,6 +63,9 @@ let phase = $state<'idle' | 'starting' | 'recording' | 'stopping' | 'done'>('idl
 let recordings = $state.raw<(Recording & { url: string })[]>([])
 let errorMessage = $state<string | null>(null)
 let errorDetail = $state('')
+// Kept to come back to it until a new recording replaces it
+let lastRecordings = $state.raw<Recording[]>([])
+let saving = $state<'saved' | 'pending' | 'failed'>('saved')
 let elapsed = $state(0)
 let size = $state(0)
 let level = $state(0)
@@ -97,6 +101,7 @@ onMount(() =>
 		.catch(error => console.error(error))
 		.finally(refreshDevice)
 
+	restoreRecordings()
 	listMicrophones()
 	navigator.mediaDevices?.addEventListener('devicechange', listMicrophones)
 
@@ -129,6 +134,45 @@ function showRecordings(results: Recording[])
 	clearRecordings()
 	recordings = results.map(recording => ({ ...recording, url: URL.createObjectURL(recording.blob) }))
 	phase = 'done'
+}
+
+// Saves a new recording or file over the previous one
+function keepRecordings(results: Recording[])
+{
+	showRecordings(results)
+
+	// An empty capture must not overwrite a real recording
+	if (results.every(({ blob }) => blob.size === 0))
+	{
+		return
+	}
+
+	lastRecordings = results
+	saving = 'pending'
+	saveRecordings(results).then(
+		() => saving = 'saved',
+		error =>
+		{
+			console.error(error)
+			saving = 'failed'
+		},
+	)
+}
+
+async function restoreRecordings()
+{
+	const stored = await loadRecordings().catch(error =>
+		{
+			console.error(error)
+			return []
+		})
+
+	// Too late if something else was started meanwhile
+	if (stored.length > 0 && lastRecordings.length === 0 && phase === 'idle')
+	{
+		lastRecordings = stored
+		showRecordings(stored)
+	}
 }
 
 function reset()
@@ -206,7 +250,7 @@ async function stop()
 	level = 0
 	const results = await session.stop()
 	session = null
-	showRecordings(results)
+	keepRecordings(results)
 }
 
 function loadFile(file: File | undefined)
@@ -216,14 +260,14 @@ function loadFile(file: File | undefined)
 		return
 	}
 
-	reset()
 	if (file.type && !/^(audio|video)\//.test(file.type))
 	{
 		errorMessage = 'This file is not an audio file.'
 		return
 	}
+	reset()
 	size = file.size
-	showRecordings([ { kind: 'upload', blob: file, filename: file.name } ])
+	keepRecordings([ { kind: 'upload', blob: file, filename: file.name } ])
 }
 
 function onFileChange()
@@ -251,7 +295,7 @@ function onDragOver(event: DragEvent)
 
 function onBeforeUnload(event: BeforeUnloadEvent)
 {
-	if (phase === 'recording')
+	if (phase === 'recording' || saving !== 'saved')
 	{
 		event.preventDefault()
 	}
@@ -267,111 +311,18 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 			'flex flex-col gap-4 rounded-xl border-2 border-dashed p-4 transition',
 			dragging ? 'border-blue-600 bg-blue-50' : 'border-gray-200',
 		]}
-		aria-label={_('Audio input')}
+		aria-label={phase === 'done' ? _('Last recording') : _('Audio input')}
 		ondragover={onDragOver}
 		ondragleave={() => dragging = false}
 		ondrop={onDrop}
 	>
-		<SourcePicker
-			{locale}
-			selected={activeSource}
-			disabled={busy}
-			{screenAudio}
-			onSelect={value => selectedSource.set(value)}
-		/>
-
-		{#if !screenAudio}
-			<p class="text-xs text-gray-500">
-				{#if screenSupport === 'unlikely'}
-					{_('Firefox does not share screen audio yet.')}
-					<button type="button" class="cursor-pointer underline" disabled={busy} onclick={() => tryScreenAudio = true}>
-						{_('Try anyway')}
-					</button>
-				{:else}
-					{_('This browser cannot share the screen.')}
-				{/if}
-			</p>
-		{/if}
-
-		{#if activeSource !== 'speakers' && microphones.length > 0}
-			<label class="flex items-center gap-2 text-sm text-gray-700">
-				{_('Microphone')}
-				<select
-					class="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-2 py-1"
-					disabled={busy}
-					value={microphones.some(device => device.deviceId === microphoneId) ? microphoneId : ''}
-					onchange={event => selectedMicrophone.set(event.currentTarget.value)}
-				>
-					<option value="">{_('Default microphone')}</option>
-					{#each microphones as device (device.deviceId)}
-						<option value={device.deviceId}>{device.label}</option>
-					{/each}
-				</select>
-			</label>
-		{/if}
-
-		{#if activeSource === 'both'}
-			<label class="flex items-center gap-2 text-sm text-gray-700">
-				<input type="checkbox" class="h-4 w-4 accent-blue-600" bind:checked={keepIndividual} disabled={busy} />
-				{_('Also keep individual recordings')}
-			</label>
-		{/if}
-
-		<div class="flex flex-col gap-1">
-			<div class="flex flex-wrap items-center justify-center gap-3">
-				{#if phase === 'recording' || phase === 'stopping'}
-					<button type="button" class="btn btn-danger px-6" disabled={phase === 'stopping'} onclick={stop}>
-						<span class="icon icon-[mdi--stop]"></span>
-						{_('Stop Capture')}
-					</button>
-				{:else}
-					<button type="button" class="btn btn-primary px-6" disabled={phase === 'starting'} onclick={start}>
-						<span class="icon icon-[mdi--record]"></span>
-						{phase === 'starting' ? _('Waiting for permission…') : _('Start Capture')}
-					</button>
-					<button type="button" class="btn btn-secondary" disabled={busy} onclick={() => fileInput.click()}>
-						<span class="icon icon-[mdi--upload]"></span>
-						{_('Upload Recording')}
-					</button>
-				{/if}
-			</div>
-			<input type="file" accept="audio/*" class="hidden" bind:this={fileInput} onchange={onFileChange} />
-
-			{#if phase === 'recording'}
-				<div class="flex flex-col gap-2 pt-2">
-					<div class="flex items-center justify-center gap-3 text-gray-700">
-						<span class="h-3 w-3 animate-pulse rounded-full bg-red-600"></span>
-						<span class="font-mono text-2xl" role="timer">{formatDuration(elapsed)}</span>
-						<span class="text-sm">{formatSize(size)}</span>
-					</div>
-					<meter class="h-3 w-full" min="0" max="1" value={level} aria-label={_('Input level')}></meter>
-				</div>
-			{:else}
-				<p class="text-center text-xs text-gray-500">{_('or drop an audio file here')}</p>
-			{/if}
-		</div>
-	</section>
-
-	<div aria-live="polite">
-		{#if silentMicrophone !== null}
-			<p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-				<span class="icon icon-[mdi--microphone-off] icon-align"></span>
-				{_('No sound from the microphone “{0}”. Check that it is not muted, or pick another one.', silentMicrophone || '?')}
-			</p>
-		{/if}
-		{#if errorMessage}
-			<p id="error" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-				<span class="icon icon-[mdi--alert] icon-align"></span>
-				{_(errorMessage, errorDetail)}
-			</p>
-		{/if}
-	</div>
-
-	{#if phase === 'done'}
-		<section class="flex flex-col gap-3" aria-label={_('Recordings')}>
-			<div class="flex items-center justify-between gap-2">
-				<h2 class="text-sm font-semibold text-gray-700">{_('Recordings')}</h2>
-				<button type="button" class="btn btn-secondary text-sm" onclick={reset}>{_('Reset')}</button>
+		{#if phase === 'done'}
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<h2 class="text-sm font-semibold text-gray-700">{_('Last recording')}</h2>
+				<button type="button" class="btn btn-primary text-sm" onclick={reset}>
+					<span class="icon icon-[mdi--plus]"></span>
+					{_('New recording')}
+				</button>
 			</div>
 			<ul class="flex flex-col gap-3">
 				{#each recordings as recording (recording.url)}
@@ -393,8 +344,114 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 					</li>
 				{/each}
 			</ul>
-		</section>
-	{/if}
+			<p class="text-center text-xs text-gray-500">{_('or drop an audio file here')}</p>
+		{:else}
+			<SourcePicker
+				{locale}
+				selected={activeSource}
+				disabled={busy}
+				{screenAudio}
+				onSelect={value => selectedSource.set(value)}
+			/>
+
+			{#if !screenAudio}
+				<p class="text-xs text-gray-500">
+					{#if screenSupport === 'unlikely'}
+						{_('Firefox does not share screen audio yet.')}
+						<button type="button" class="cursor-pointer underline" disabled={busy} onclick={() => tryScreenAudio = true}>
+							{_('Try anyway')}
+						</button>
+					{:else}
+						{_('This browser cannot share the screen.')}
+					{/if}
+				</p>
+			{/if}
+
+			{#if activeSource !== 'speakers' && microphones.length > 0}
+				<label class="flex items-center gap-2 text-sm text-gray-700">
+					{_('Microphone')}
+					<select
+						class="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-2 py-1"
+						disabled={busy}
+						value={microphones.some(device => device.deviceId === microphoneId) ? microphoneId : ''}
+						onchange={event => selectedMicrophone.set(event.currentTarget.value)}
+					>
+						<option value="">{_('Default microphone')}</option>
+						{#each microphones as device (device.deviceId)}
+							<option value={device.deviceId}>{device.label}</option>
+						{/each}
+					</select>
+				</label>
+			{/if}
+
+			{#if activeSource === 'both'}
+				<label class="flex items-center gap-2 text-sm text-gray-700">
+					<input type="checkbox" class="h-4 w-4 accent-blue-600" bind:checked={keepIndividual} disabled={busy} />
+					{_('Also keep individual recordings')}
+				</label>
+			{/if}
+
+			<div class="flex flex-col gap-1">
+				<div class="flex flex-wrap items-center justify-center gap-3">
+					{#if phase === 'recording' || phase === 'stopping'}
+						<button type="button" class="btn btn-danger px-6" disabled={phase === 'stopping'} onclick={stop}>
+							<span class="icon icon-[mdi--stop]"></span>
+							{_('Stop Capture')}
+						</button>
+					{:else}
+						<button type="button" class="btn btn-primary px-6" disabled={phase === 'starting'} onclick={start}>
+							<span class="icon icon-[mdi--record]"></span>
+							{phase === 'starting' ? _('Waiting for permission…') : _('Start Capture')}
+						</button>
+						<button type="button" class="btn btn-secondary" disabled={busy} onclick={() => fileInput.click()}>
+							<span class="icon icon-[mdi--upload]"></span>
+							{_('Upload Recording')}
+						</button>
+					{/if}
+				</div>
+				{#if phase === 'recording'}
+					<div class="flex flex-col gap-2 pt-2">
+						<div class="flex items-center justify-center gap-3 text-gray-700">
+							<span class="h-3 w-3 animate-pulse rounded-full bg-red-600"></span>
+							<span class="font-mono text-2xl" role="timer">{formatDuration(elapsed)}</span>
+							<span class="text-sm">{formatSize(size)}</span>
+						</div>
+						<meter class="h-3 w-full" min="0" max="1" value={level} aria-label={_('Input level')}></meter>
+					</div>
+				{:else}
+					<p class="text-center text-xs text-gray-500">{_('or drop an audio file here')}</p>
+				{/if}
+			</div>
+
+			{#if phase === 'idle' && lastRecordings.length > 0}
+				<button type="button" class="cursor-pointer self-center text-xs text-gray-600 underline" onclick={() => showRecordings(lastRecordings)}>
+					{_('Show the last recording')}
+				</button>
+			{/if}
+		{/if}
+		<input type="file" accept="audio/*" class="hidden" bind:this={fileInput} onchange={onFileChange} />
+	</section>
+
+	<div aria-live="polite">
+		{#if saving === 'failed'}
+			<p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+				<span class="icon icon-[mdi--alert] icon-align"></span>
+				{_('This recording could not be saved in the browser. Download it before leaving the page.')}
+			</p>
+		{/if}
+		{#if silentMicrophone !== null}
+			<p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+				<span class="icon icon-[mdi--microphone-off] icon-align"></span>
+				{_('No sound from the microphone “{0}”. Check that it is not muted, or pick another one.', silentMicrophone || '?')}
+			</p>
+		{/if}
+		{#if errorMessage}
+			<p id="error" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+				<span class="icon icon-[mdi--alert] icon-align"></span>
+				{_(errorMessage, errorDetail)}
+			</p>
+		{/if}
+	</div>
 
 	<fieldset disabled={job !== null}>
 		<legend class="mb-2 text-sm font-semibold text-gray-700">{_('Options')}</legend>
