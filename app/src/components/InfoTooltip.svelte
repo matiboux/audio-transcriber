@@ -7,10 +7,12 @@ interface Props
 	/** Replaces the information icon as what opens the tooltip */
 	children?: Snippet
 	class?: string
+	/** Side of the positioned ancestor to open on */
+	align?: 'left' | 'right'
 }
 
-// The tooltip takes the width of the closest positioned ancestor, so it never overflows it
-let { text, children, class: userClass = 'text-gray-500' }: Props = $props()
+// The tooltip fits its text within the closest positioned ancestor, so it never overflows it
+let { text, children, class: userClass = 'text-gray-500', align = 'left' }: Props = $props()
 </script>
 
 <span class="group inline-flex">
@@ -29,7 +31,11 @@ let { text, children, class: userClass = 'text-gray-500' }: Props = $props()
 		{/if}
 	</button>
 	<span
-		class="invisible absolute inset-x-3 z-10 mt-5 rounded-lg bg-gray-900 p-2 text-xs font-normal text-white shadow-lg group-focus-within:visible group-hover:visible"
+		class={[
+			'invisible absolute inset-x-3 z-10 mt-5 w-fit max-w-72 rounded-lg bg-gray-900 p-2 text-xs font-normal text-white shadow-lg',
+			'group-focus-within:visible group-hover:visible',
+			align === 'right' && 'ml-auto',
+		]}
 		aria-hidden="true"
 	>
 		{text}

@@ -47,7 +47,7 @@ const statuses = {
 			<span class={['icon', status.icon]}></span>
 			{_(status.label)}
 			{#if compatibility.notes.length > 0}
-				<InfoTooltip text={compatibility.notes.map(note => _(note)).join(' ')} />
+				<InfoTooltip text={compatibility.notes.map(note => _(note)).join(' ')} align={compact ? 'left' : 'right'} />
 			{/if}
 		</div>
 	{/if}
