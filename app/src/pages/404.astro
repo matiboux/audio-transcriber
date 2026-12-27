@@ -1,0 +1,33 @@
+---
+import Layout from '~/layouts/Layout.astro'
+
+import { i18nFactory, getRelativeLocaleUrl } from '~/i18n'
+const _ = i18nFactory(Astro.currentLocale)
+---
+
+<Layout
+	bodyClass="bg-gray-100 h-screen"
+>
+
+	<div class="flex flex-col justify-center items-center min-h-full gap-4 p-8">
+		<p>
+			<span class="icon icon-[mdi--emoticon-sad] icon-align icon-fw"></span>
+			{_({
+				en: 'Page not found',
+				fr: 'Page introuvable',
+			})}
+		</p>
+
+		<a
+			class="text-blue-600 hover:text-blue-700 hover:underline"
+			href={getRelativeLocaleUrl(Astro.currentLocale, '/')}
+		>
+			<span class="icon icon-[mdi--arrow-left] icon-align icon-fw"></span>
+			{_({
+				en: 'Go back to homepage',
+				fr: "Retour à la page d'accueil",
+			})}
+		</a>
+	</div>
+
+</Layout>
