@@ -43,7 +43,8 @@ The table follows the model cards and the Transformers.js version pinned by the 
 Speakers are identified before transcribing, then each of their turns is transcribed on its own,
 so it works with every model. Each line starts with the time of the turn and the speaker.
 
-Two more models are downloaded on first use (about 33 MB), and run on WebAssembly:
+Two more models are downloaded on first use (about 33 MB). Voices are compared with WebGPU when
+there is one, except on phones, and everything else runs on WebAssembly:
 
 - [pyannote segmentation 3.0](https://huggingface.co/onnx-community/pyannote-segmentation-3.0) (MIT)
   finds speech and speaker changes.

@@ -1,5 +1,9 @@
+import { atom } from 'nanostores'
+
 import { debugging } from '~/debug/log'
 import { CancelledError } from '~/engine/engine'
+import type { Backend } from '~/models/catalog'
+import { device, diarizationCached } from '~/models/device'
 import type { Turn } from './turns'
 
 export interface DiarizationRequest
@@ -8,6 +12,8 @@ export interface DiarizationRequest
 	/** How many speakers to find, 0 leaves it to be guessed */
 	speakers: number
 	debug: boolean
+	/** Whether to try the graphics card */
+	webgpu: boolean
 }
 
 export interface DiarizationProgress
@@ -19,6 +25,8 @@ export interface DiarizationProgress
 
 export type DiarizationResponse =
 	| { type: 'progress' } & DiarizationProgress
+	/** Both models are in memory, voices being compared on `device` */
+	| { type: 'loaded', device: Backend }
 	| { type: 'done', turns: Turn[] }
 	| { type: 'error', message: string }
 
@@ -31,6 +39,8 @@ const createWorker = (): DiarizationWorker =>
 export function createDiarizer(spawn: () => DiarizationWorker = createWorker)
 {
 	let abort: (() => void) | null = null
+	// Where voices are compared, while the models are in memory
+	const loadedOn = atom<Backend | null>(null)
 
 	function cancel()
 	{
@@ -55,7 +65,17 @@ export function createDiarizer(spawn: () => DiarizationWorker = createWorker)
 				{
 					if (data.type === 'progress')
 					{
+						// A fallback loads them again
+						if (data.step === 'loading')
+						{
+							loadedOn.set(null)
+						}
 						onProgress(data)
+					}
+					else if (data.type === 'loaded')
+					{
+						loadedOn.set(data.device)
+						diarizationCached.set(true)
 					}
 					else if (data.type === 'done')
 					{
@@ -67,11 +87,15 @@ export function createDiarizer(spawn: () => DiarizationWorker = createWorker)
 					}
 				}
 				worker.onerror = event => reject(new Error(event.message || 'The speaker worker crashed'))
-				worker.postMessage({ audio, speakers, debug: debugging() } satisfies DiarizationRequest, [ audio.buffer as ArrayBuffer ])
+				const detected = device.get()
+				// Phones are left on the processor, as for the speech models
+				const webgpu = !!detected?.webgpu && !detected.mobile
+				worker.postMessage({ audio, speakers, debug: debugging(), webgpu } satisfies DiarizationRequest, [ audio.buffer as ArrayBuffer ])
 			})
 			.finally(() =>
 				{
 					worker.terminate()
+					loadedOn.set(null)
 					if (abort === stop)
 					{
 						abort = null
@@ -79,7 +103,7 @@ export function createDiarizer(spawn: () => DiarizationWorker = createWorker)
 				})
 	}
 
-	return { run, cancel }
+	return { run, cancel, loadedOn }
 }
 
 export const diarizer = createDiarizer()

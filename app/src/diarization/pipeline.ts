@@ -13,6 +13,11 @@ export interface DiarizationModels
 /** Raise when the same recording would now give other turns, to drop the saved ones */
 export const DIARIZATION_VERSION = 1
 
+/** Finds speech and speaker changes, about 6 MB */
+export const SEGMENTATION_REPO = 'onnx-community/pyannote-segmentation-3.0'
+/** Compares voices, about 27 MB */
+export const EMBEDDING_REPO = 'onnx-community/wespeaker-voxceleb-resnet34-LM'
+
 /** Approximate download of both models */
 export const DIARIZATION_MB = 33
 

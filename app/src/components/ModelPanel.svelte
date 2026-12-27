@@ -7,6 +7,7 @@ import LoadingProgress from './LoadingProgress.svelte'
 import ModelCard from './ModelCard.svelte'
 import ModelPicker from './ModelPicker.svelte'
 import { formatSize } from '~/audio/format'
+import { diarizer } from '~/diarization/diarizer'
 import { downloader } from '~/engine/download'
 import type { DownloadState } from '~/engine/download'
 import { CancelledError, engine } from '~/engine/engine'
@@ -15,8 +16,9 @@ import { activeJob } from '~/engine/job'
 import { i18nFactory } from '~/i18n'
 import { commonLanguages, resolveLanguage } from '~/models/catalog'
 import { assessModel } from '~/models/compatibility'
+import type { Backend } from '~/models/catalog'
 import type { DeviceInfo } from '~/models/compatibility'
-import { cachedModelIds, device, refreshDevice } from '~/models/device'
+import { cachedModelIds, device, diarizationCached, refreshDevice } from '~/models/device'
 import { defaultModelId, getSpeechModel } from '~/models/ranking'
 import { markModelUsed } from '~/models/expiry'
 import { DIARIZATION_MB } from '~/diarization/pipeline'
@@ -45,6 +47,8 @@ let timestamps = $state(false)
 let diarize = $state(false)
 let speakers = $state(0)
 let savedCounts = $state.raw<number[]>([])
+let speakersOn = $state<Backend | null>(null)
+let speakersCached = $state(false)
 let deviceInfo = $state.raw<DeviceInfo | null>(null)
 let cachedIds = $state.raw<string[]>([])
 let engineState = $state.raw<EngineState>(engine.state.get())
@@ -74,6 +78,8 @@ onMount(() =>
 		diarization.subscribe(value => diarize = value),
 		speakerCount.subscribe(value => speakers = value),
 		savedSpeakerCounts.subscribe(value => savedCounts = value),
+		diarizer.loadedOn.subscribe(value => speakersOn = value),
+		diarizationCached.subscribe(value => speakersCached = value),
 		device.subscribe(value => deviceInfo = value),
 		cachedModelIds.subscribe(value => cachedIds = value),
 		activeJob.subscribe(value => job = value),
@@ -297,13 +303,22 @@ async function openPicker()
 					{/each}
 				</select>
 			</label>
-			<!-- Takes the place of the download note, so that nothing moves -->
-			{#if savedCounts.includes(speakers)}
+			<!-- One icon for what is known of the speakers, so that nothing moves -->
+			{#if speakersOn}
+				<InfoTooltip align="right" class="text-green-700" text={_('Speaker models loaded on {0}.', speakersOn === 'webgpu' ? 'GPU' : 'CPU')}>
+					<span class="icon icon-[mdi--lightning-bolt] text-base"></span>
+				</InfoTooltip>
+			{:else if savedCounts.includes(speakers)}
 				<InfoTooltip align="right" class="text-green-700" text={_('Speakers already identified for this recording.')}>
 					<span class="icon icon-[mdi--check-circle] text-base"></span>
 				</InfoTooltip>
 			{:else}
-				<InfoTooltip align="right" text={_('Diarization downloads {0} more.', formatSize(DIARIZATION_MB * 1e6))} />
+				<InfoTooltip
+					align="right"
+					text={speakersCached
+						? _('Speaker models downloaded.')
+						: _('Diarization downloads two models ({0}).', formatSize(DIARIZATION_MB * 1e6))}
+				/>
 			{/if}
 		</div>
 	</div>
