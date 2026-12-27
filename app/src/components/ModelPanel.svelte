@@ -162,6 +162,7 @@ async function openPicker()
 						disabled={downloading || !compatibility || compatibility.status === 'unsupported'}
 						onclick={load}
 					>
+						<span class="icon icon-[mdi--memory]"></span>
 						{#if onTranscribe}
 							{_('Load')}
 						{:else}
