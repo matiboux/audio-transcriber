@@ -69,9 +69,9 @@ export const localeKeys = [
 	'Will run on the processor, expect it to be slow.',
 	'Device RAM unknown: compatibility is estimated.',
 	// Model loading and transcription
-	'Should run well',
-	'May struggle',
-	'Not supported',
+	'Compatible',
+	'Risky',
+	'Unsupported',
 	'Downloaded',
 	'Load model',
 	'Load anyway',

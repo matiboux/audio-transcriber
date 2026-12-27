@@ -31,9 +31,9 @@ const weights = $derived(getWeights(model, compatibility?.backends[0]))
 const score = $derived(`${_('Score')}: ${scoreModel(model)}/100`)
 
 const statuses = {
-	ok: { label: 'Should run well', icon: 'icon-[mdi--check-circle]', style: 'text-green-700' },
-	warning: { label: 'May struggle', icon: 'icon-[mdi--alert]', style: 'text-amber-700' },
-	unsupported: { label: 'Not supported', icon: 'icon-[mdi--close-circle]', style: 'text-red-700' },
+	ok: { label: 'Compatible', icon: 'icon-[mdi--check-circle]', style: 'text-green-700' },
+	warning: { label: 'Risky', icon: 'icon-[mdi--alert]', style: 'text-amber-700' },
+	unsupported: { label: 'Unsupported', icon: 'icon-[mdi--close-circle]', style: 'text-red-700' },
 } as const
 </script>
 

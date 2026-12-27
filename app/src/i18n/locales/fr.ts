@@ -71,9 +71,9 @@ const locale = {
 	'Will run on the processor, expect it to be slow.': 'S’exécutera sur le processeur, ce qui sera lent.',
 	'Device RAM unknown: compatibility is estimated.': 'RAM de l’appareil inconnue : compatibilité estimée.',
 	// Model loading and transcription
-	'Should run well': 'Devrait bien fonctionner',
-	'May struggle': 'Risque de peiner',
-	'Not supported': 'Non pris en charge',
+	'Compatible': 'Compatible',
+	'Risky': 'Risqué',
+	'Unsupported': 'Incompatible',
 	'Downloaded': 'Téléchargé',
 	'Load model': 'Charger le modèle',
 	'Load anyway': 'Charger quand même',
