@@ -54,6 +54,8 @@ let mounted = false
 let run = 0
 
 const running = $derived(job === recording.url)
+// Still being written, or given up before the end
+const partial = $derived(running || took === null)
 const speed = $derived(progress?.tokensPerSecond === undefined ? null : `${progress.tokensPerSecond.toFixed(1)} tokens/s`)
 const steps = $derived(1 + Number(findsSpeakers) + Number(loadsFirst))
 
@@ -208,6 +210,8 @@ export async function transcribe()
 				if (current === run)
 				{
 					progress = update
+					// What was copied no longer is the whole of it
+					copied = copied && text === update.text
 					text = update.text
 				}
 			}, {
@@ -260,7 +264,7 @@ function download()
 	const url = URL.createObjectURL(new Blob([ text ], { type: 'text/plain' }))
 	const link = document.createElement('a')
 	link.href = url
-	link.download = recording.filename.replace(/\.[^.]+$/, '') + '.txt'
+	link.download = recording.filename.replace(/\.[^.]+$/, '') + (partial ? '_partial' : '') + '.txt'
 	link.click()
 	URL.revokeObjectURL(url)
 }
@@ -322,11 +326,11 @@ function download()
 		<div class="flex flex-wrap items-center gap-2">
 			<button type="button" class="btn btn-secondary text-sm" onclick={copy}>
 				<span class="icon icon-[mdi--content-copy]"></span>
-				{copied ? _('Copied') : _('Copy')}
+				{copied ? _('Copied') : partial ? _('Copy partial text') : _('Copy')}
 			</button>
 			<button type="button" class="btn btn-secondary text-sm" onclick={download}>
 				<span class="icon icon-[mdi--download]"></span>
-				{_('Download text')}
+				{partial ? _('Download partial text') : _('Download text')}
 			</button>
 			{#if took !== null}
 				<span class="ml-auto text-sm text-gray-500">
