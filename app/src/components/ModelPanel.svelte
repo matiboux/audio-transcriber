@@ -181,7 +181,7 @@ async function openPicker()
 		{/snippet}
 	</ModelCard>
 
-	<div aria-live="polite" class="text-sm">
+	<div aria-live="polite" class="text-sm [&:not(:has(*))]:-mt-2">
 		{#if engineState.status === 'loading'}
 			<!-- A transcription shows the progress itself -->
 			{#if job === null}

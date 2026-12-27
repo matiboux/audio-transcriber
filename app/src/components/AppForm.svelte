@@ -425,7 +425,8 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 		<input type="file" accept="audio/*" class="hidden" bind:this={fileInput} onchange={onFileChange} />
 	</section>
 
-	<div aria-live="polite">
+	<!-- Stays in the page to announce messages, without its gap while empty -->
+	<div aria-live="polite" class="[&:not(:has(p))]:-mt-6">
 		{#if saving === 'failed'}
 			<p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
 				<span class="icon icon-[mdi--alert] icon-align"></span>
