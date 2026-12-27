@@ -45,3 +45,14 @@ export const showTimestamps = persistentAtom<boolean>('transcriptTimestamps', fa
 	encode: String,
 	decode: stored => stored === 'true',
 })
+
+export const diarization = persistentAtom<boolean>('transcriptDiarization', false, {
+	encode: String,
+	decode: stored => stored === 'true',
+})
+
+/** How many speakers to look for, 0 to guess */
+export const speakerCount = persistentAtom<number>('transcriptSpeakers', 0, {
+	encode: String,
+	decode: stored => Number.parseInt(stored, 10) || 0,
+})

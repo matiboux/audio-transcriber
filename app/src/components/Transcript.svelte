@@ -5,6 +5,7 @@ import LoadingProgress from './LoadingProgress.svelte'
 
 import { decodeAudio } from '~/audio/decode'
 import type { Recording } from '~/audio/capture'
+import { diarizer } from '~/diarization/diarizer'
 import { CancelledError, engine } from '~/engine/engine'
 import type { EngineState, TranscriptionProgress } from '~/engine/engine'
 import { activeJob } from '~/engine/job'
@@ -13,7 +14,7 @@ import { resolveLanguage } from '~/models/catalog'
 import { assessModel } from '~/models/compatibility'
 import { device, refreshDevice } from '~/models/device'
 import { getSpeechModel } from '~/models/ranking'
-import { selectedLanguage, selectedModelId, transcriptMode, showTimestamps } from '~/models/selection'
+import { diarization, selectedLanguage, selectedModelId, showTimestamps, speakerCount, transcriptMode } from '~/models/selection'
 
 interface Props
 {
@@ -31,12 +32,17 @@ let errorMessage = $state<string | null>(null)
 let job = $state<string | null>(null)
 let engineState = $state.raw<EngineState>(engine.state.get())
 let copied = $state(false)
-// Whether the model has to be loaded first, making two steps
+// Finding the speakers and loading the model are steps before the transcription itself.
+// Which ones there are is settled at the start, so that the numbering holds.
+let phase = $state<'speakers' | 'model' | 'transcription'>('transcription')
+let speakersProgress = $state(0)
+let findsSpeakers = $state(false)
 let loadsFirst = $state(false)
 // Tells apart a cancelled run from the one started after it
 let run = 0
 
 const running = $derived(job === recording.url)
+const steps = $derived(1 + Number(findsSpeakers) + Number(loadsFirst))
 
 onMount(() =>
 {
@@ -59,6 +65,7 @@ export function cancel()
 {
 	run++
 	activeJob.set(null)
+	diarizer.cancel()
 	// A model being loaded is given up, a loaded one is kept
 	if (engine.state.get().status === 'loading')
 	{
@@ -80,7 +87,12 @@ export async function transcribe()
 	progress = null
 	text = ''
 	copied = false
-	loadsFirst = false
+	findsSpeakers = diarization.get()
+	speakersProgress = 0
+	const model = getSpeechModel(selectedModelId.get())
+	const { modelId, status } = engine.state.get()
+	loadsFirst = modelId !== model.id || status === 'loading'
+	phase = findsSpeakers ? 'speakers' : loadsFirst ? 'model' : 'transcription'
 	activeJob.set(recording.url)
 	element.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 
@@ -98,7 +110,6 @@ export async function transcribe()
 			return
 		}
 
-		const model = getSpeechModel(selectedModelId.get())
 		const compatibility = assessModel(model, device.get() ?? await refreshDevice())
 		if (compatibility.status === 'unsupported')
 		{
@@ -110,8 +121,31 @@ export async function transcribe()
 			return
 		}
 
-		const { modelId, status } = engine.state.get()
-		loadsFirst = modelId !== model.id || status === 'loading'
+		let turns: { start: number, end: number, label: string }[] | undefined
+		if (findsSpeakers)
+		{
+			// The worker takes the samples it is given
+			const found = await diarizer.run(audio.slice(), speakerCount.get(), update =>
+				{
+					if (current === run)
+					{
+						// Its own models take the start of the bar, the recording the rest
+						speakersProgress = update.step === 'loading' ? update.progress * 0.3 : 0.3 + update.progress * 0.7
+					}
+				})
+			if (current !== run)
+			{
+				return
+			}
+			if (!found.length)
+			{
+				errorMessage = _('No speech was found.')
+				return
+			}
+			turns = found.map(({ start, end, speaker }) => ({ start, end, label: _('Speaker {0}', speaker + 1) }))
+		}
+
+		phase = loadsFirst ? 'model' : 'transcription'
 		await engine.load(model, compatibility.backends)
 		// A cancelled transcription may still be finishing its last part
 		await engine.settled()
@@ -119,6 +153,8 @@ export async function transcribe()
 		{
 			return
 		}
+
+		phase = 'transcription'
 
 		const language = resolveLanguage(model, selectedLanguage.get(), locale)
 		const result = await engine.transcribe(audio, language, update =>
@@ -129,6 +165,7 @@ export async function transcribe()
 					text = update.text
 				}
 			}, {
+				...turns && { turns },
 				...'transcriptOptions' in model && { mode: transcriptMode.get() },
 				...showTimestamps.get() && {
 					...'transcriptOptions' in model && { timestamps: 'word' as const },
@@ -182,17 +219,30 @@ function download()
 <div bind:this={element} class={['flex flex-col gap-2', !running && !text && !errorMessage && 'hidden']}>
 	{#if running}
 		<div class="flex items-center justify-between gap-2 text-sm text-gray-700">
-			{#if engineState.status === 'loading'}
+			{#if phase === 'speakers'}
 				<div class="min-w-0 flex-1">
-					<LoadingProgress {locale} progress={engineState.progress} step="1/2" />
+					<LoadingProgress
+						{locale}
+						title={_('Identifying speakers…')}
+						progress={speakersProgress}
+						step={`1/${steps}`}
+					/>
+				</div>
+			{:else if phase === 'model'}
+				<div class="min-w-0 flex-1">
+					<LoadingProgress
+						{locale}
+						progress={engineState.status === 'loading' ? engineState.progress : 0}
+						step={`${steps - 1}/${steps}`}
+					/>
 				</div>
 			{:else}
 				<span>
 					<span class="icon icon-[mdi--loading] icon-align animate-spin"></span>
 					{progress
-						? _('Transcribing… part {0} of {1}', progress.done, progress.total)
+						? _('Transcribing (part {0} of {1})…', progress.done, progress.total)
 						: _('Preparing transcription…')}
-					{loadsFirst ? '(2/2)' : ''}
+					{steps > 1 ? `(${steps}/${steps})` : ''}
 				</span>
 			{/if}
 			<button type="button" class="btn btn-secondary text-sm" onclick={cancel}>{_('Cancel')}</button>
