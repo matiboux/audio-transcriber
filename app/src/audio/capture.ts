@@ -1,0 +1,187 @@
+import { recordingFilename } from './format'
+
+export type SourceType = 'microphone' | 'speakers' | 'both'
+export type RecordingKind = 'microphone' | 'speakers' | 'combined' | 'upload'
+
+export interface Recording
+{
+	kind: RecordingKind
+	blob: Blob
+	filename: string
+}
+
+export type CaptureErrorCode = 'unsupported' | 'microphone' | 'screen' | 'screen-audio'
+
+export class CaptureError extends Error
+{
+	constructor(public code: CaptureErrorCode, cause?: unknown)
+	{
+		super(cause instanceof Error ? cause.message : code, { cause })
+		this.name = 'CaptureError'
+	}
+}
+
+export interface CaptureSession
+{
+	/** Bytes recorded so far, all tracks included */
+	size: () => number
+	/** Current input level, from 0 to 1 */
+	level: () => number
+	/** Stops recording, releases the devices and returns the recordings */
+	stop: () => Promise<Recording[]>
+}
+
+const TIMESLICE_MS = 500
+
+function stopTracks(streams: MediaStream[])
+{
+	for (const stream of streams)
+	{
+		for (const track of stream.getTracks())
+		{
+			track.stop()
+		}
+	}
+}
+
+async function openStreams(source: SourceType)
+{
+	const streams: Partial<Record<'microphone' | 'speakers', MediaStream>> = {}
+
+	try
+	{
+		if (source !== 'speakers')
+		{
+			try
+			{
+				streams.microphone = await navigator.mediaDevices.getUserMedia({ audio: true })
+			}
+			catch (error)
+			{
+				throw new CaptureError('microphone', error)
+			}
+		}
+
+		if (source !== 'microphone')
+		{
+			try
+			{
+				// Browsers only share screen audio along with a video track
+				streams.speakers = await navigator.mediaDevices.getDisplayMedia({ audio: true, video: true })
+			}
+			catch (error)
+			{
+				throw new CaptureError('screen', error)
+			}
+
+			if (streams.speakers.getAudioTracks().length === 0)
+			{
+				throw new CaptureError('screen-audio')
+			}
+		}
+	}
+	catch (error)
+	{
+		// Do not leave a device open when another one failed
+		stopTracks(Object.values(streams))
+		throw error
+	}
+
+	return streams
+}
+
+export async function startCapture(
+	source: SourceType,
+	keepIndividual: boolean,
+	onSourceEnded: () => void,
+): Promise<CaptureSession>
+{
+	if (!globalThis.navigator?.mediaDevices || !globalThis.MediaRecorder)
+	{
+		throw new CaptureError('unsupported')
+	}
+
+	const streams = await openStreams(source)
+	const audioContext = new AudioContext()
+	const analyser = audioContext.createAnalyser()
+	analyser.fftSize = 512
+	const mix = audioContext.createMediaStreamDestination()
+
+	const targets: { kind: RecordingKind, stream: MediaStream }[] = []
+	for (const [ kind, stream ] of Object.entries(streams))
+	{
+		const node = audioContext.createMediaStreamSource(stream)
+		node.connect(analyser)
+		node.connect(mix)
+
+		if (source !== 'both' || keepIndividual)
+		{
+			targets.push({ kind: kind as RecordingKind, stream: new MediaStream(stream.getAudioTracks()) })
+		}
+
+		// Fired when the user ends the screen share from the browser UI
+		for (const track of stream.getTracks())
+		{
+			track.addEventListener('ended', onSourceEnded, { once: true })
+		}
+	}
+	if (source === 'both')
+	{
+		targets.push({ kind: 'combined', stream: mix.stream })
+	}
+
+	let size = 0
+	const recorders = targets.map(({ kind, stream }) =>
+		{
+			const recorder = new MediaRecorder(stream)
+			const chunks: Blob[] = []
+			recorder.ondataavailable = event =>
+			{
+				chunks.push(event.data)
+				size += event.data.size
+			}
+			const stopped = new Promise<void>(resolve => recorder.addEventListener('stop', () => resolve()))
+			recorder.start(TIMESLICE_MS)
+			return { kind, recorder, chunks, stopped }
+		})
+
+	const samples = new Uint8Array(analyser.fftSize)
+	let result: Promise<Recording[]> | null = null
+
+	async function finish()
+	{
+		const date = new Date()
+		for (const { recorder } of recorders)
+		{
+			if (recorder.state !== 'inactive')
+			{
+				recorder.stop()
+			}
+		}
+		// The last chunk is only delivered before the `stop` event
+		await Promise.all(recorders.map(({ stopped }) => stopped))
+		stopTracks(Object.values(streams))
+		await audioContext.close()
+
+		return recorders.map(({ kind, recorder, chunks }) =>
+			{
+				const type = recorder.mimeType || 'audio/webm'
+				return { kind, blob: new Blob(chunks, { type }), filename: recordingFilename(kind, date, type) }
+			})
+	}
+
+	return {
+		size: () => size,
+		level: () =>
+		{
+			analyser.getByteTimeDomainData(samples)
+			let sum = 0
+			for (const sample of samples)
+			{
+				sum += ((sample - 128) / 128) ** 2
+			}
+			return Math.min(1, Math.sqrt(sum / samples.length) * 3)
+		},
+		stop: () => result ??= finish(),
+	}
+}
