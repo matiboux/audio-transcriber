@@ -78,7 +78,6 @@ export const localeKeys = [
 	'Model ready, running on the processor.',
 	'The model could not be loaded: {0}',
 	'Spoken language',
-	'Free space for models: {0}.',
 	'Could not read this audio file.',
 	'No speech was found.',
 	'Transcription failed: {0}',
@@ -192,6 +191,9 @@ export const localeKeys = [
 	// Partial transcript
 	'Copy partial text',
 	'Download partial text',
+	// Storage
+	'Storage: {0} used, {1} free',
+	'The browser sets this limit, which can be lower than the free space on the disk.',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

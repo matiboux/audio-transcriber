@@ -80,7 +80,6 @@ const locale = {
 	'Model ready, running on the processor.': 'Modèle prêt, exécuté sur le processeur.',
 	'The model could not be loaded: {0}': 'Impossible de charger le modèle : {0}',
 	'Spoken language': 'Langue parlée',
-	'Free space for models: {0}.': 'Espace libre pour les modèles : {0}.',
 	'Could not read this audio file.': 'Impossible de lire ce fichier audio.',
 	'No speech was found.': 'Aucune parole détectée.',
 	'Transcription failed: {0}': 'La transcription a échoué : {0}',
@@ -194,6 +193,9 @@ const locale = {
 	// Partial transcript
 	'Copy partial text': 'Copier le texte partiel',
 	'Download partial text': 'Télécharger le texte partiel',
+	// Storage
+	'Storage: {0} used, {1} free': 'Stockage : {0} utilisés, {1} libres',
+	'The browser sets this limit, which can be lower than the free space on the disk.': 'Cette limite est fixée par le navigateur et peut être inférieure à l’espace libre du disque.',
 } as const
 
 export default locale satisfies
