@@ -1,25 +1,13 @@
 // Runs one model. The page terminates the worker to free its memory.
-import { env, InterruptableStoppingCriteria, pipeline } from '@huggingface/transformers'
+import { InterruptableStoppingCriteria, pipeline } from '@huggingface/transformers'
 import type { AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers'
-
-// Serve the runtime with the app instead of fetching it from a CDN
-import asyncifyWasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url'
-import asyncifyMjsUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url'
-import plainWasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url'
-import plainMjsUrl from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url'
 
 import { SAMPLE_RATE } from '~/audio/decode'
 import { splitAudio } from '~/audio/split'
 import { formatTimestamps } from '~/audio/timestamps'
 import type { Word } from '~/audio/timestamps'
 import type { EngineRequest, EngineResponse } from './protocol'
-
-env.allowLocalModels = false
-// Keep the build the library picked for this browser: older Safari needs the plain one
-const defaultPaths = env.backends.onnx.wasm!.wasmPaths as { mjs?: string } | undefined
-env.backends.onnx.wasm!.wasmPaths = defaultPaths?.mjs && !String(defaultPaths.mjs).includes('asyncify')
-	? { wasm: plainWasmUrl, mjs: plainMjsUrl }
-	: { wasm: asyncifyWasmUrl, mjs: asyncifyMjsUrl }
+import './runtime'
 
 let transcriber: AutomaticSpeechRecognitionPipeline | null = null
 const stopping = new InterruptableStoppingCriteria()
