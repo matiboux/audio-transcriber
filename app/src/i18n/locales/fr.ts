@@ -109,6 +109,12 @@ const locale = {
 	'Accurate in 14 languages, in a mid-sized download.': 'Précis en 14 langues, avec un téléchargement moyen.',
 	'Very large and accurate, in 14 languages.': 'Très gros et précis, en 14 langues.',
 	'Very large model, needs a powerful computer.': 'Très gros modèle, nécessite un ordinateur puissant.',
+	// Model sorting
+	'Score': 'Score',
+	'Download size': 'Taille du téléchargement',
+	'RAM': 'RAM',
+	'Sort by': 'Trier par',
+	'The score combines accuracy (50%), speed (25%), download size and RAM (12.5% each).': 'Le score combine précision (50 %), vitesse (25 %), taille du téléchargement et RAM (12,5 % chacune).',
 } as const
 
 export default locale satisfies

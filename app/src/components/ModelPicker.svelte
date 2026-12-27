@@ -1,9 +1,12 @@
 <script lang="ts">
+import InfoTooltip from './InfoTooltip.svelte'
 import ModelCard from './ModelCard.svelte'
 import { i18nFactory } from '~/i18n'
 import { modelFamilies, speechModels } from '~/models/catalog'
 import { assessModel } from '~/models/compatibility'
 import type { DeviceInfo } from '~/models/compatibility'
+import { getWeights, sortModels } from '~/models/ranking'
+import type { SortKey } from '~/models/ranking'
 import { searchItems } from '~/models/search'
 
 interface Props
@@ -22,6 +25,7 @@ const _ = $derived(i18nFactory(locale))
 let query = $state('')
 // No selected family means all of them
 let families = $state<string[]>([])
+let sortKey = $state<SortKey>('score')
 let dialog: HTMLDialogElement
 let searchInput: HTMLInputElement
 
@@ -29,12 +33,24 @@ let searchInput: HTMLInputElement
 const inFamilies = $derived(
 	speechModels.filter(model => families.length === 0 || families.includes(model.family)),
 )
-const results = $derived(searchItems(inFamilies, query, model => [
+const sorts: { key: SortKey, label: string }[] = [
+	{ key: 'score', label: 'Score' },
+	{ key: 'speed', label: 'Speed' },
+	{ key: 'accuracy', label: 'Accuracy' },
+	{ key: 'size', label: 'Download size' },
+	{ key: 'memory', label: 'RAM' },
+]
+
+const matches = $derived(searchItems(inFamilies, query, model => [
 	model.name,
 	model.languages === 'english' ? _('English only') : _('Multilingual'),
 	_(model.description),
 	cachedIds.includes(model.id) ? _('Downloaded') : '',
 ].join(' ')))
+// Sorts by the download shown on the cards, which depends on the device
+const results = $derived(sortModels(matches, sortKey, model =>
+	getWeights(model, device ? assessModel(model, device).backends[0] : undefined).downloadMB,
+))
 
 export function open()
 {
@@ -94,6 +110,18 @@ function select(id: string)
 					{family}
 				</button>
 			{/each}
+		</div>
+
+		<div class="relative flex items-center gap-2 text-sm text-gray-700">
+			<label class="flex items-center gap-2">
+				{_('Sort by')}
+				<select class="rounded-lg border border-gray-300 bg-white px-2 py-1" bind:value={sortKey}>
+					{#each sorts as sort (sort.key)}
+						<option value={sort.key}>{_(sort.label)}</option>
+					{/each}
+				</select>
+			</label>
+			<InfoTooltip text={_('The score combines accuracy (50%), speed (25%), download size and RAM (12.5% each).')} />
 		</div>
 
 		<p class={['text-center text-sm text-gray-600', results.length > 0 && 'sr-only']} role="status">

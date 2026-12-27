@@ -107,6 +107,12 @@ export const localeKeys = [
 	'Accurate in 14 languages, in a mid-sized download.',
 	'Very large and accurate, in 14 languages.',
 	'Very large model, needs a powerful computer.',
+	// Model sorting
+	'Score',
+	'Download size',
+	'RAM',
+	'Sort by',
+	'The score combines accuracy (50%), speed (25%), download size and RAM (12.5% each).',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

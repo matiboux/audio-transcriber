@@ -7,6 +7,7 @@ import { formatSize } from '~/audio/format'
 import { i18nFactory } from '~/i18n'
 import type { SpeechModel } from '~/models/catalog'
 import type { Compatibility } from '~/models/compatibility'
+import { getWeights, scoreModel } from '~/models/ranking'
 
 interface Props
 {
@@ -26,9 +27,8 @@ let { model, locale, selected = false, compact = false, compatibility, cached = 
 
 const _ = $derived(i18nFactory(locale))
 
-const weights = $derived(
-	model.backends[compatibility?.backends[0] ?? 'wasm'] ?? model.backends.webgpu!,
-)
+const weights = $derived(getWeights(model, compatibility?.backends[0]))
+const score = $derived(`${_('Score')}: ${scoreModel(model)}/100`)
 
 const statuses = {
 	ok: { label: 'Should run well', icon: 'icon-[mdi--check-circle]', style: 'text-green-700' },
@@ -107,6 +107,10 @@ const statuses = {
 		<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
 			<ModelRating label={_('Speed')} icon="icon-[mdi--speedometer]" value={model.speed} />
 			<ModelRating label={_('Accuracy')} icon="icon-[mdi--target]" value={model.accuracy} />
+			<div class="ml-auto flex items-center gap-1 font-semibold" role="img" aria-label={score} title={score}>
+				<span class="icon icon-[mdi--star] text-base text-amber-500"></span>
+				{scoreModel(model)}
+			</div>
 		</div>
 	{/if}
 
