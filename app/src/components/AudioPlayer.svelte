@@ -9,7 +9,8 @@ const _ = $derived(i18nFactory(locale))
 let audio: HTMLAudioElement
 let paused = $state(true)
 let muted = $state(false)
-let volume = $state(1)
+// Half volume, so a loud recording does not hurt
+let volume = $state(0.5)
 let time = $state(0)
 let duration = $state(0)
 let probing = false
