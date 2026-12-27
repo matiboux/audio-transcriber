@@ -178,6 +178,8 @@ export const localeKeys = [
 	'Clean mode',
 	// Model
 	'Downloading model…',
+	// Confirmation
+	'Delete',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

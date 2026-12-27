@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onMount } from 'svelte'
 
+import ConfirmDialog from './ConfirmDialog.svelte'
 import DownloadButton from './DownloadButton.svelte'
 import InfoTooltip from './InfoTooltip.svelte'
 import ModelCard from './ModelCard.svelte'
@@ -51,6 +52,7 @@ let engineState = $state.raw<EngineState>(engine.state.get())
 let download = $state.raw<DownloadState | null>(null)
 let dialog: HTMLDialogElement
 let searchInput: HTMLInputElement
+let confirmation: ConfirmDialog
 
 onMount(() =>
 {
@@ -104,19 +106,21 @@ function toggle<T>(values: readonly T[], value: T): T[]
 		: [ ...values, value ]
 }
 
-async function remove(model: typeof speechModels[number], downloadMB: number)
+function remove(model: typeof speechModels[number], downloadMB: number)
 {
-	if (!confirm(_('Delete {0}? Using it again will download {1}.', model.name, formatSize(downloadMB * 1e6))))
-	{
-		return
-	}
-
-	if (engine.state.get().modelId === model.id)
-	{
-		engine.unload()
-	}
-	await deleteModelFiles(model)
-	await refreshDevice()
+	confirmation.ask(
+		_('Delete {0}? Using it again will download {1}.', model.name, formatSize(downloadMB * 1e6)),
+		async () =>
+		{
+			if (engine.state.get().modelId === model.id)
+			{
+				engine.unload()
+			}
+			await deleteModelFiles(model)
+			await refreshDevice()
+		},
+		model.name,
+	)
 }
 
 function select(id: string)
@@ -332,3 +336,5 @@ function select(id: string)
 		{/if}
 	</div>
 </dialog>
+
+<ConfirmDialog bind:this={confirmation} {locale} confirmLabel={_('Delete')} />
