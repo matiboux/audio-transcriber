@@ -2,554 +2,308 @@
 import { onMount } from 'svelte'
 import { persistentAtom } from '@nanostores/persistent'
 
-import InputRadio from '/src/components/InputRadio.svelte'
-
-// Props
-let userClass: string | undefined = undefined
-let style: string | undefined = undefined
-let locale: string | undefined = undefined
-export {
-	userClass as class,
-	style,
-	locale,
-}
-
+import ModelCard from './ModelCard.svelte'
+import ModelPicker from './ModelPicker.svelte'
+import SourcePicker from './SourcePicker.svelte'
+import { CaptureError, startCapture } from '~/audio/capture'
+import type { CaptureErrorCode, CaptureSession, Recording, RecordingKind, SourceType } from '~/audio/capture'
+import { formatDuration, formatSize } from '~/audio/format'
 import { i18nFactory } from '~/i18n'
-const _ = i18nFactory(locale as any)
+import { defaultModelId, getSpeechModel } from '~/models/catalog'
+import { selectedModelId } from '~/models/selection'
 
-// App state
-const APP_STATES = {
-	idle: 0,
-	recording: 1,
-	done: 2,
+interface Props
+{
+	class?: string
+	locale?: string | undefined
 }
-let appState: typeof APP_STATES[keyof typeof APP_STATES] = APP_STATES.idle
 
-// State types
-const sourceTypes = {
-	microphone: 'Microphone',
-	speakers: 'Speakers (screen audio)',
-	both: 'Both',
+let { class: userClass, locale }: Props = $props()
+
+const _ = $derived(i18nFactory(locale))
+
+const errorMessages: Record<CaptureErrorCode, string> = {
+	'unsupported': 'This browser cannot record audio. You can still upload a file.',
+	'microphone': 'Could not access the microphone. Check the browser permissions.',
+	'screen': 'Screen sharing was cancelled or refused.',
+	'screen-audio': 'No audio was shared. Enable audio sharing in the screen sharing dialog.',
 }
-type SourceType = keyof typeof sourceTypes
-type CombinedRecordingType = boolean
-type IndividualRecordingType = boolean
-type TranscriptionType = boolean
-type DiarizationType = boolean
 
-// State input data
-const selectedSource = persistentAtom<SourceType>('selectedSource', 'both' satisfies SourceType)
-let combinedRecording: CombinedRecordingType = true
-let individualRecordings: IndividualRecordingType = false
-let transcription: TranscriptionType = true
-let diarization: DiarizationType = false
+const recordingLabels: Record<RecordingKind, string> = {
+	microphone: 'Microphone Recording',
+	speakers: 'Screen Audio Recording',
+	combined: 'Combined Audio Recording',
+	upload: 'Uploaded file',
+}
 
-// State output data
-let microphoneRecorder: MediaRecorder | null = null
-let microphoneChunks: Blob[] = []
-let microphoneChunksSize = 0
-let speakersRecorder: MediaRecorder | null = null
-let speakersChunks: Blob[] = []
-let speakersChunksSize = 0
-let combinedRecorder: MediaRecorder | null = null
-let combinedChunks: Blob[] = []
-let combinedChunksSize = 0
-let recordingDate: Date | null = null
+const selectedSource = persistentAtom<SourceType>('selectedSource', 'both')
 
-let logMessage: string | null = null
-let errorMessage: string | null = null
+let source = $state<SourceType>('both')
+let modelId = $state<string>(defaultModelId)
+let keepIndividual = $state(false)
+let phase = $state<'idle' | 'starting' | 'recording' | 'stopping' | 'done'>('idle')
+let recordings = $state.raw<(Recording & { url: string })[]>([])
+let errorMessage = $state<string | null>(null)
+let elapsed = $state(0)
+let size = $state(0)
+let level = $state(0)
+let dragging = $state(false)
 
-let inputFileElement: HTMLInputElement | null = null
+let session: CaptureSession | null = null
+let frame = 0
+let destroyed = false
+let fileInput: HTMLInputElement
+let picker: ModelPicker
 
-const RECORDING_TIMESLICE_MS = 500
+const busy = $derived(phase === 'starting' || phase === 'recording' || phase === 'stopping')
 
 onMount(() =>
 {
-	// ...
+	// Read the stored preferences after hydration, the server only knows the defaults
+	const unsubscribers = [
+		selectedSource.subscribe(value => source = value),
+		selectedModelId.subscribe(value => modelId = value),
+	]
+
+	return () =>
+	{
+		destroyed = true
+		unsubscribers.forEach(unsubscribe => unsubscribe())
+		cancelAnimationFrame(frame)
+		session?.stop()
+		clearRecordings()
+	}
 })
 
-function appLog(message: string)
+function clearRecordings()
 {
-	logMessage = message
-	console.log(message)
+	recordings.forEach(({ url }) => URL.revokeObjectURL(url))
+	recordings = []
 }
 
-function appError(message: string)
+function showRecordings(results: Recording[])
 {
-	errorMessage = message
-	console.error(message)
+	clearRecordings()
+	recordings = results.map(recording => ({ ...recording, url: URL.createObjectURL(recording.blob) }))
+	phase = 'done'
 }
 
-function resetState()
+function reset()
 {
-	appState = APP_STATES.idle
-
-	microphoneRecorder?.stop()
-	microphoneRecorder = null
-	microphoneChunks = []
-	microphoneChunksSize = 0
-
-	speakersRecorder?.stop()
-	speakersRecorder = null
-	speakersChunks = []
-	speakersChunksSize = 0
-
-	combinedRecorder?.stop()
-	combinedRecorder = null
-	combinedChunks = []
-	combinedChunksSize = 0
-
-	recordingDate = null
-
-	logMessage = null
+	clearRecordings()
 	errorMessage = null
+	elapsed = 0
+	size = 0
+	phase = 'idle'
 }
 
-function uploadRecording()
+async function start()
 {
-	if (!inputFileElement)
+	reset()
+	phase = 'starting'
+
+	try
 	{
-		appError('File input element not available.')
-		return
-	}
-
-	appLog('Opening file picker for audio recording upload...')
-	inputFileElement.value = ''
-	inputFileElement.click()
-}
-
-async function startCapture()
-{
-	resetState()
-
-	let microphoneStream: MediaStream | null = null
-	let speakersStream: MediaStream | null = null
-
-	if ($selectedSource === 'microphone' || $selectedSource === 'both')
-	{
-		try
+		const started = await startCapture(source, keepIndividual, stop)
+		if (destroyed)
 		{
-			microphoneStream = await navigator.mediaDevices.getUserMedia({ audio: true })
-		}
-		catch (error)
-		{
-			appError(`Error accessing microphone: ${error instanceof Error ? error.message : String(error)}`)
+			await started.stop()
 			return
 		}
+		session = started
 	}
-
-	if ($selectedSource === 'speakers' || $selectedSource === 'both')
+	catch (error)
 	{
-		try
-		{
-			speakersStream = await navigator.mediaDevices.getDisplayMedia({ audio: true, video: true })
-		}
-		catch (error)
-		{
-			appError(`Error accessing screen audio: ${error instanceof Error ? error.message : String(error)}`)
-			return
-		}
-	}
-
-	if (microphoneStream && ($selectedSource !== 'both' || individualRecordings))
-	{
-		microphoneRecorder = new MediaRecorder(microphoneStream)
-		microphoneChunks = []
-		microphoneChunksSize = 0
-		microphoneRecorder.ondataavailable = e => {
-			microphoneChunks.push(e.data)
-			microphoneChunksSize += e.data.size
-		}
-		microphoneRecorder.start(RECORDING_TIMESLICE_MS)
-		appLog('Microphone audio capture started.')
-	}
-
-	if (speakersStream && ($selectedSource !== 'both' || individualRecordings))
-	{
-		const audioContext = new AudioContext()
-		const speakersSource = audioContext.createMediaStreamSource(speakersStream)
-		const speakersDestination = audioContext.createMediaStreamDestination()
-		speakersSource.connect(speakersDestination)
-		speakersRecorder = new MediaRecorder(speakersDestination.stream)
-		speakersChunks = []
-		speakersChunksSize = 0
-		speakersRecorder.ondataavailable = e => {
-			speakersChunks.push(e.data)
-			speakersChunksSize += e.data.size
-		}
-		speakersRecorder.start(RECORDING_TIMESLICE_MS)
-		appLog('Speakers audio capture started.')
-	}
-
-	if (microphoneStream && speakersStream && $selectedSource === 'both')
-	{
-		const audioContext = new AudioContext()
-		const microphoneSource = audioContext.createMediaStreamSource(microphoneStream)
-		const speakersSource = audioContext.createMediaStreamSource(speakersStream)
-		const combinedDestination = audioContext.createMediaStreamDestination()
-		microphoneSource.connect(combinedDestination)
-		speakersSource.connect(combinedDestination)
-		combinedRecorder = new MediaRecorder(combinedDestination.stream)
-		combinedChunks = []
-		combinedChunksSize = 0
-		combinedRecorder.ondataavailable = e => {
-			combinedChunks.push(e.data)
-			combinedChunksSize += e.data.size
-		}
-		combinedRecorder.start(RECORDING_TIMESLICE_MS)
-		appLog('Combined audio capture started.')
-	}
-
-	if (!microphoneRecorder && !speakersRecorder && !combinedRecorder)
-	{
-		appError('Error starting audio capture: No valid audio source selected or available.')
+		console.error(error)
+		errorMessage = error instanceof CaptureError
+			? errorMessages[error.code]
+			: 'Audio capture failed.'
+		phase = 'idle'
 		return
 	}
 
-	appState = APP_STATES.recording
+	phase = 'recording'
+	const startedAt = performance.now()
+	const update = () =>
+	{
+		elapsed = (performance.now() - startedAt) / 1000
+		size = session?.size() ?? 0
+		level = session?.level() ?? 0
+		frame = requestAnimationFrame(update)
+	}
+	update()
 }
 
-function stopCapture()
+async function stop()
 {
-	if (errorMessage || appState !== APP_STATES.recording)
+	if (phase !== 'recording' || !session)
 	{
 		return
 	}
 
-	microphoneRecorder?.stop()
-	speakersRecorder?.stop()
-	combinedRecorder?.stop()
-	recordingDate = new Date()
-	appLog('Audio capture done.')
-	appState = APP_STATES.done
+	phase = 'stopping'
+	cancelAnimationFrame(frame)
+	level = 0
+	const results = await session.stop()
+	session = null
+	showRecordings(results)
 }
 
-function handleUpdoadedRecording(event: Event)
+function loadFile(file: File | undefined)
 {
-	const files = (event.currentTarget as HTMLInputElement | null)?.files
-	const file = files?.[0]
-	if (!file)
+	if (!file || busy)
 	{
-		appError('No file selected for upload.')
 		return
 	}
 
-	resetState()
-
-	combinedChunks = [file]
-	combinedChunksSize = file.size
-	recordingDate = new Date(file.lastModified)
-	appLog(`Audio recording uploaded (${sizeToString(file.size)}).`)
-	appState = APP_STATES.done
-}
-
-function sizeToString(size: number)
-{
-	if (size < 1024)
+	reset()
+	if (file.type && !/^(audio|video)\//.test(file.type))
 	{
-		return `${size} B`
-	}
-
-	if (size < 1024 * 1024)
-	{
-		return `${(size / 1024).toFixed(2)} KiB`
-	}
-
-	if (size < 1024 * 1024 * 1024)
-	{
-		return `${(size / 1024 / 1024).toFixed(2)} MiB`
-	}
-
-	return `${(size / 1024 / 1024 / 1024).toFixed(2)} GiB`
-}
-
-function downloadRecording(chunks: Blob[], basename: string)
-{
-	if (chunks.length <= 0)
-	{
-		appLog('No recording available to download.')
+		errorMessage = 'This file is not an audio file.'
 		return
 	}
-
-	const blob = new Blob(chunks, { type: 'audio/webm' })
-	const url = URL.createObjectURL(blob)
-	const a = document.createElement('a')
-	a.href = url
-	a.download = `${basename}.webm`
-	a.click()
-	appLog(`Downloaded recording (${sizeToString(blob.size)}).`)
+	size = file.size
+	showRecordings([ { kind: 'upload', blob: file, filename: file.name } ])
 }
 
-function basenameWithDate(basename: string)
+function onFileChange()
 {
-	if (!recordingDate)
+	loadFile(fileInput.files?.[0])
+	// Allow picking the same file again
+	fileInput.value = ''
+}
+
+function onDrop(event: DragEvent)
+{
+	event.preventDefault()
+	dragging = false
+	loadFile(event.dataTransfer?.files[0])
+}
+
+function onDragOver(event: DragEvent)
+{
+	if (event.dataTransfer?.types.includes('Files'))
 	{
-		return basename
+		event.preventDefault()
+		dragging = !busy
 	}
-
-	const dateStr = recordingDate.toISOString().replace(/T/, '_').replace(/:/g, '-').split('.')[0]
-	return `${dateStr}_${basename}`
 }
 
-function downloadMicrophoneRecording()
+function onBeforeUnload(event: BeforeUnloadEvent)
 {
-	downloadRecording(microphoneChunks, basenameWithDate('microphone_recording'))
-}
-
-function downloadSpeakersRecording()
-{
-	downloadRecording(speakersChunks, basenameWithDate('speakers_recording'))
-}
-
-function downloadCombinedRecording()
-{
-	downloadRecording(combinedChunks, basenameWithDate('combined_recording'))
+	if (phase === 'recording')
+	{
+		event.preventDefault()
+	}
 }
 </script>
 
-<div>
-	<!-- Two columns for input & output -->
-	<div class="grid grid-cols-2 gap-4">
+<svelte:window onbeforeunload={onBeforeUnload} />
 
-		<!-- Input file -->
-		<input
-			type="file"
-			accept="audio/*"
-			class="hidden"
-			bind:this={inputFileElement}
-			on:change|preventDefault={handleUpdoadedRecording}
-		/>
+<div class={['space-y-6', userClass]}>
 
-		<!-- Input type -->
-		<div class="space-y-4 col-span-2 sm:col-auto">
-			<div class="block space-y-2">
-				<div class="text-gray-700">
-					{_('Audio capture source')}
-				</div>
-				<InputRadio
-					options={sourceTypes}
-					disabled={appState >= APP_STATES.recording}
-					bind:selectedOption={$selectedSource}
-				/>
-			</div>
-		</div>
+	<section class="space-y-2" aria-label={_('Transcription model')}>
+		<h2 class="text-sm font-semibold text-gray-700">{_('Transcription model')}</h2>
+		<ModelCard model={getSpeechModel(modelId)} {locale} compact>
+			{#snippet actions()}
+				<button type="button" class="btn btn-secondary" disabled={busy} onclick={() => picker.open()}>
+					<span class="icon icon-[mdi--swap-horizontal]"></span>
+					{_('Change model')}
+				</button>
+			{/snippet}
+		</ModelCard>
+		<p class="text-xs text-gray-500">
+			{_('Transcription is not available yet. Your choice is saved for later.')}
+		</p>
+	</section>
 
-		<!-- Output options -->
-		<div class="space-y-4 col-span-2 sm:col-auto row-start-3 sm:row-start-auto">
-			<div class="block space-y-2">
-				<div class="text-gray-700">
-					{_('Output options')}
-				</div>
+	<ModelPicker bind:this={picker} {locale} selectedId={getSpeechModel(modelId).id} onSelect={id => selectedModelId.set(id)} />
 
-				<div class="flex flex-col space-y-2">
-					<label class="inline-flex items-center">
-						<input
-							type="checkbox"
-							class="form-checkbox text-indigo-600 h-4 w-4"
-							bind:checked={combinedRecording}
-							disabled
-							on:change|preventDefault
-						/>
-						<span class="ml-2">{_('Combined recording (when capturing)')}</span>
-					</label>
-				</div>
+	<section
+		class={[
+			'space-y-4 rounded-xl border-2 border-dashed p-4 transition',
+			dragging ? 'border-blue-600 bg-blue-50' : 'border-gray-200',
+		]}
+		aria-label={_('Audio input')}
+		ondragover={onDragOver}
+		ondragleave={() => dragging = false}
+		ondrop={onDrop}
+	>
+		<SourcePicker {locale} selected={source} disabled={busy} onSelect={value => selectedSource.set(value)} />
 
-				<div class="flex flex-col space-y-2">
-					<label class="inline-flex items-center">
-						<input
-							type="checkbox"
-							class="form-checkbox text-indigo-600 h-4 w-4"
-							bind:checked={individualRecordings}
-							disabled={appState >= APP_STATES.recording || $selectedSource !== 'both'}
-							on:change|preventDefault
-						/>
-						<span class="ml-2">{_('Individual recordings (when capturing)')}</span>
-					</label>
-				</div>
-
-				<div class="flex flex-col space-y-2">
-					<label class="inline-flex items-center">
-						<input
-							type="checkbox"
-							class="form-checkbox text-indigo-600 h-4 w-4"
-							bind:checked={transcription}
-							disabled={appState >= APP_STATES.recording}
-							on:change|preventDefault
-						/>
-						<span class="ml-2">{_('Transcription')}</span>
-					</label>
-				</div>
-
-				<div class="flex flex-col space-y-2">
-					<label class="inline-flex items-center">
-						<input
-							type="checkbox"
-							class="form-checkbox text-indigo-600 h-4 w-4"
-							bind:checked={diarization}
-							disabled
-							on:change|preventDefault
-						/>
-						<span class="ml-2">{_('Diarization (future feature)')}</span>
-					</label>
-				</div>
-
-			</div>
-		</div>
-
-		<!-- Input value -->
-		<div class="space-y-4 col-span-2">
-			<div class="flex justify-start items-center gap-4">
-				{#if appState < APP_STATES.recording}
-					<button
-						class="btn btn-primary"
-						on:click|preventDefault={uploadRecording}
-					>
-						<span class="icon icon-[mdi--upload] icon-align"></span>
-						{_('Upload Recording')}
-					</button>
-				{/if}
-				<div class="flex justify-start items-center gap-2">
-					{#if appState < APP_STATES.recording}
-						<button
-							class="btn btn-primary"
-							on:click|preventDefault={startCapture}
-						>
-							<span class="icon icon-[mdi--record] icon-align"></span>
-							{_('Start Capture')}
-						</button>
-					{:else if appState === APP_STATES.recording}
-						<button
-							class="btn btn-danger"
-							on:click|preventDefault={stopCapture}
-						>
-							<span class="icon icon-[mdi--stop] icon-align"></span>
-							{_('Stop Capture')}
-						</button>
-					{/if}
-					<button
-						class="btn btn-secondary"
-						on:click|preventDefault={resetState}
-					>
-						{_('Reset')}
-					</button>
-				</div>
-				{#if appState >= APP_STATES.recording && appState <= APP_STATES.done}
-					<div class="flex justify-start items-center gap-4">
-						{#if microphoneRecorder !== null}
-							<div class="text-sm text-gray-600">
-								<span class="icon icon-[mdi--microphone] icon-align"></span>
-								{sizeToString(microphoneChunksSize)}
-							</div>
-						{/if}
-						{#if speakersRecorder !== null}
-							<div class="text-sm text-gray-600">
-								<span class="icon icon-[mdi--speaker] icon-align"></span>
-								{sizeToString(speakersChunksSize)}
-							</div>
-						{/if}
-						{#if combinedRecorder !== null}
-							<div class="text-sm text-gray-600">
-								<span class="icon icon-[mdi--speakerphone] icon-align"></span>
-								{sizeToString(combinedChunksSize)}
-							</div>
-						{/if}
-					</div>
-				{/if}
-			</div>
-		</div>
-
-		<!-- Log Output -->
-		<div class="col-span-2 flex flex-col gap-4">
-			{#if logMessage}
-				<div id="log" class="text-sm text-gray-600">
-					<span class="icon icon-[mdi--information] icon-align"></span>
-					{logMessage}
-				</div>
-			{/if}
-			{#if errorMessage}
-				<div id="error" class="text-sm text-red-600">
-					<span class="icon icon-[mdi--alert] icon-align"></span>
-					{errorMessage}
-				</div>
-			{/if}
-		</div>
-
-		{#if appState === APP_STATES.done}
-			<!-- Download Buttons -->
-			<div class="space-y-4 col-span-2">
-				<div class="flex justify-start items-center gap-2">
-					{#if microphoneRecorder}
-						<button class="btn btn-primary" on:click={downloadMicrophoneRecording}>
-							<span class="icon icon-[mdi--download] icon-align"></span>
-							{_('Microphone Recording')}
-						</button>
-					{/if}
-					{#if speakersRecorder}
-						<button class="btn btn-primary" on:click={downloadSpeakersRecording}>
-							<span class="icon icon-[mdi--download] icon-align"></span>
-							{_('Screen Audio Recording')}
-						</button>
-					{/if}
-					{#if combinedRecorder}
-						<button class="btn btn-primary" on:click={downloadCombinedRecording}>
-							<span class="icon icon-[mdi--download] icon-align"></span>
-							{_('Combined Audio Recording')}
-						</button>
-					{/if}
-				</div>
-			</div>
+		{#if source === 'both'}
+			<label class="flex items-center gap-2 text-sm text-gray-700">
+				<input type="checkbox" class="h-4 w-4 accent-blue-600" bind:checked={keepIndividual} disabled={busy} />
+				{_('Also keep individual recordings')}
+			</label>
 		{/if}
 
+		<div class="flex flex-wrap items-center justify-center gap-3">
+			{#if phase === 'recording' || phase === 'stopping'}
+				<button type="button" class="btn btn-danger px-6 py-3" disabled={phase === 'stopping'} onclick={stop}>
+					<span class="icon icon-[mdi--stop]"></span>
+					{_('Stop Capture')}
+				</button>
+			{:else}
+				<button type="button" class="btn btn-primary px-6 py-3" disabled={phase === 'starting'} onclick={start}>
+					<span class="icon icon-[mdi--record]"></span>
+					{phase === 'starting' ? _('Waiting for permission…') : _('Start Capture')}
+				</button>
+				<button type="button" class="btn btn-secondary py-3" disabled={busy} onclick={() => fileInput.click()}>
+					<span class="icon icon-[mdi--upload]"></span>
+					{_('Upload Recording')}
+				</button>
+			{/if}
+		</div>
+		<input type="file" accept="audio/*" class="hidden" bind:this={fileInput} onchange={onFileChange} />
+
+		{#if phase === 'recording'}
+			<div class="space-y-2">
+				<div class="flex items-center justify-center gap-3 text-gray-700">
+					<span class="h-3 w-3 animate-pulse rounded-full bg-red-600"></span>
+					<span class="font-mono text-2xl" role="timer">{formatDuration(elapsed)}</span>
+					<span class="text-sm">{formatSize(size)}</span>
+				</div>
+				<meter class="h-3 w-full" min="0" max="1" value={level} aria-label={_('Input level')}></meter>
+			</div>
+		{:else}
+			<p class="text-center text-xs text-gray-500">{_('or drop an audio file here')}</p>
+		{/if}
+	</section>
+
+	<div aria-live="polite">
+		{#if errorMessage}
+			<p id="error" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+				<span class="icon icon-[mdi--alert] icon-align"></span>
+				{_(errorMessage)}
+			</p>
+		{/if}
 	</div>
 
+	{#if phase === 'done'}
+		<section class="space-y-3" aria-label={_('Recordings')}>
+			<div class="flex items-center justify-between gap-2">
+				<h2 class="text-sm font-semibold text-gray-700">{_('Recordings')}</h2>
+				<button type="button" class="btn btn-secondary text-sm" onclick={reset}>{_('Reset')}</button>
+			</div>
+			<ul class="space-y-3">
+				{#each recordings as recording (recording.url)}
+					<li class="space-y-2 rounded-xl border border-gray-200 p-3">
+						<div class="flex flex-wrap items-center justify-between gap-2">
+							<div class="min-w-0">
+								<p class="font-semibold text-gray-900">{_(recordingLabels[recording.kind])}</p>
+								<p class="truncate text-xs text-gray-500">{recording.filename} · {formatSize(recording.blob.size)}</p>
+							</div>
+							<a class="btn btn-primary text-sm" href={recording.url} download={recording.filename}>
+								<span class="icon icon-[mdi--download]"></span>
+								{_('Download')}
+							</a>
+						</div>
+						<audio class="w-full" controls src={recording.url}></audio>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
 </div>
-
-<style lang="scss">
-@reference "#tailwind.css";
-
-.btn {
-	@apply
-		bg-gray-400
-		enabled:hover:bg-gray-500
-		disabled:bg-gray-300
-		px-4
-		py-2
-		text-white
-		font-semibold
-		rounded-md
-		disabled:cursor-not-allowed
-		;
-
-	&.btn-primary {
-		@apply
-			bg-blue-500
-			enabled:hover:bg-blue-600
-			disabled:bg-blue-300
-			;
-	}
-
-	&.btn-danger {
-		@apply
-			bg-red-600
-			enabled:hover:bg-red-700
-			disabled:bg-red-300
-			;
-	}
-}
-
-textarea {
-	@apply
-		border
-		border-gray-300
-		;
-
-	&.default {
-		@apply text-gray-600
-	}
-
-	&.error {
-		@apply border-red-600 text-red-600;
-	}
-}
-
-</style>
