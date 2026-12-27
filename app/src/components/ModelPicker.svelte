@@ -9,6 +9,7 @@ import { formatSize } from '~/audio/format'
 import { downloader } from '~/engine/download'
 import type { DownloadState } from '~/engine/download'
 import { engine } from '~/engine/engine'
+import type { EngineState } from '~/engine/engine'
 import { activeJob } from '~/engine/job'
 import { deleteModelFiles } from '~/models/cache'
 import { commonLanguages, modelFamilies, speechModels } from '~/models/catalog'
@@ -46,6 +47,7 @@ let filtersOpen = $state(false)
 let sortKey = $state<SortKey>('score')
 let grouped = $state(true)
 let job = $state<string | null>(null)
+let engineState = $state.raw<EngineState>(engine.state.get())
 let download = $state.raw<DownloadState | null>(null)
 let dialog: HTMLDialogElement
 let searchInput: HTMLInputElement
@@ -57,6 +59,7 @@ onMount(() =>
 		modelSort.subscribe(value => sortKey = value),
 		groupDownloaded.subscribe(value => grouped = value),
 		activeJob.subscribe(value => job = value),
+		engine.state.subscribe(value => engineState = value),
 		downloader.state.subscribe(value => download = value),
 	]
 	return () => unsubscribers.forEach(unsubscribe => unsubscribe())
@@ -267,9 +270,11 @@ function select(id: string)
 			{#each results as model (model.id)}
 				{@const selected = model.id === selectedId}
 				{@const cached = cachedIds.includes(model.id)}
+				{@const loaded = engineState.modelId === model.id
+					&& (engineState.status === 'ready' || engineState.status === 'transcribing')}
 				{@const compatibility = device ? assessModel(model, device, cached) : undefined}
 				<li>
-					<ModelCard {model} {locale} {selected} {cached} {compatibility}>
+					<ModelCard {model} {locale} {selected} {cached} {loaded} {compatibility}>
 						{#snippet actions()}
 							<div class="flex gap-2">
 								<button

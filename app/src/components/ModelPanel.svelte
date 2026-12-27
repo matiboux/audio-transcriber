@@ -51,6 +51,9 @@ const model = $derived(getSpeechModel(modelId))
 const cached = $derived(cachedIds.includes(model.id))
 // Loading it now would fetch the same files twice
 const downloading = $derived(download?.modelId === model.id && download.error === null)
+const loaded = $derived(
+	engineState.modelId === model.id && (engineState.status === 'ready' || engineState.status === 'transcribing'),
+)
 const canDiarize = $derived('diarization' in model && !!model.diarization)
 const compatibility = $derived(deviceInfo ? assessModel(model, deviceInfo, cached) : undefined)
 
@@ -131,7 +134,7 @@ async function openPicker()
 
 <section class="flex flex-col gap-2" aria-label={_('Transcription model')}>
 	<h2 class="text-sm font-semibold text-gray-700">{_('Transcription model')}</h2>
-	<ModelCard {model} {locale} {compatibility} {cached} compact>
+	<ModelCard {model} {locale} {compatibility} {cached} {loaded} compact>
 		{#snippet actions()}
 			<div class="flex flex-wrap gap-2">
 				{#if onTranscribe}

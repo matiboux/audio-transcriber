@@ -20,10 +20,12 @@ interface Props
 	compatibility?: Compatibility | undefined
 	/** Whether the weights are already stored by the browser */
 	cached?: boolean
+	/** Whether the model is in memory, ready to run */
+	loaded?: boolean
 	actions?: Snippet
 }
 
-let { model, locale, selected = false, compact = false, compatibility, cached = false, actions }: Props = $props()
+let { model, locale, selected = false, compact = false, compatibility, cached = false, loaded = false, actions }: Props = $props()
 
 const _ = $derived(i18nFactory(locale))
 
@@ -69,6 +71,12 @@ const statuses = {
 			{@render statusLabel()}
 		</div>
 		<ul class="flex flex-wrap gap-1.5 text-xs text-gray-700">
+			{#if loaded}
+				<li class="rounded-full bg-green-700 px-2 py-1 font-semibold text-white">
+					<span class="icon icon-[mdi--lightning-bolt] icon-align"></span>
+					{_('Loaded')}
+				</li>
+			{/if}
 			<li class="rounded-full bg-gray-100 px-2 py-1">
 				<span class="icon icon-[mdi--translate] icon-align"></span>
 				{model.languages === 'english' ? _('English only') : _('Multilingual')}
