@@ -125,6 +125,8 @@ const locale = {
 	'Downloaded only': 'Téléchargés uniquement',
 	// Model grouping
 	'Selected and downloaded first': 'Sélectionné et téléchargés d’abord',
+	// Compact grouping label
+	'Downloaded first': 'Téléchargés d’abord',
 } as const
 
 export default locale satisfies

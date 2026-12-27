@@ -123,6 +123,8 @@ export const localeKeys = [
 	'Downloaded only',
 	// Model grouping
 	'Selected and downloaded first',
+	// Compact grouping label
+	'Downloaded first',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

@@ -110,10 +110,10 @@ function select(id: string)
 			</button>
 		</div>
 
-		<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+		<div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
 			<input
 				type="search"
-				class="w-full rounded-lg sm:w-auto sm:flex-1 border border-gray-300 px-3 py-1.5"
+				class="w-full rounded-lg sm:w-auto sm:min-w-48 sm:flex-1 border border-gray-300 px-3 py-1.5"
 				placeholder={_('Search models')}
 				aria-label={_('Search models')}
 				bind:this={searchInput}
@@ -155,17 +155,17 @@ function select(id: string)
 				</label>
 				<InfoTooltip text={_('The score combines accuracy (50%), speed (25%), download size and RAM (12.5% each).')} />
 			</div>
-		</div>
 
-		<label class="flex items-center gap-2 self-end text-sm text-gray-700">
-			<input
-				type="checkbox"
-				class="h-4 w-4 accent-blue-600"
-				checked={grouped}
-				onchange={event => groupDownloaded.set(event.currentTarget.checked)}
-			/>
-			{_('Selected and downloaded first')}
-		</label>
+			<label class="flex items-center gap-2 text-sm text-gray-700" title={_('Selected and downloaded first')}>
+				<input
+					type="checkbox"
+					class="h-4 w-4 accent-blue-600"
+					checked={grouped}
+					onchange={event => groupDownloaded.set(event.currentTarget.checked)}
+				/>
+				{_('Downloaded first')}
+			</label>
+		</div>
 
 		<div id="model-filters" class={['flex-col gap-3 rounded-lg bg-gray-50 p-3 text-sm text-gray-700', filtersOpen ? 'flex' : 'hidden']}>
 			{#if cachedIds.length > 0}
