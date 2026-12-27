@@ -1,25 +1,34 @@
 <script lang="ts">
 import { i18nFactory } from '~/i18n'
 
-/** `progress` goes from 0 to 1 */
-let { locale, progress }: { locale?: string | undefined, progress: number } = $props()
+interface Props
+{
+	locale?: string | undefined
+	/** From 0 to 1 */
+	progress: number
+	/** Position among the steps to go through, such as `1/2` */
+	step?: string | undefined
+}
+
+let { locale, progress, step }: Props = $props()
 
 const _ = $derived(i18nFactory(locale))
 const percent = $derived(Math.round(progress * 100))
+const label = $derived(step ? `${_('Loading model…')} (${step})` : _('Loading model…'))
 </script>
 
 <div class="flex flex-col gap-2 rounded-lg bg-blue-50 p-3 text-sm text-blue-900">
 	<p class="flex items-center justify-between gap-2">
 		<span class="flex items-center gap-2">
 			<span class="icon icon-[mdi--loading] animate-spin"></span>
-			{_('Loading model…')}
+			{label}
 		</span>
 		<span class="font-semibold tabular-nums">{percent}%</span>
 	</p>
 	<div
 		class="h-2 overflow-hidden rounded-full bg-blue-200"
 		role="progressbar"
-		aria-label={_('Loading model…')}
+		aria-label={label}
 		aria-valuemin="0"
 		aria-valuemax="100"
 		aria-valuenow={percent}

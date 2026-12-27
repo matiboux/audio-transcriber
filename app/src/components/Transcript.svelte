@@ -31,6 +31,8 @@ let errorMessage = $state<string | null>(null)
 let job = $state<string | null>(null)
 let engineState = $state.raw<EngineState>(engine.state.get())
 let copied = $state(false)
+// Whether the model has to be loaded first, making two steps
+let loadsFirst = $state(false)
 let cancelled = false
 
 const running = $derived(job === recording.url)
@@ -69,6 +71,7 @@ export async function transcribe()
 	progress = null
 	text = ''
 	copied = false
+	loadsFirst = false
 	activeJob.set(recording.url)
 	element.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 
@@ -98,6 +101,8 @@ export async function transcribe()
 			return
 		}
 
+		const { modelId, status } = engine.state.get()
+		loadsFirst = modelId !== model.id || status === 'loading'
 		await engine.load(model, compatibility.backends)
 
 		const language = resolveLanguage(model, selectedLanguage.get(), locale)
@@ -152,7 +157,7 @@ function download()
 		<div class="flex items-center justify-between gap-2 text-sm text-gray-700">
 			{#if engineState.status === 'loading'}
 				<div class="min-w-0 flex-1">
-					<LoadingProgress {locale} progress={engineState.progress} />
+					<LoadingProgress {locale} progress={engineState.progress} step="1/2" />
 				</div>
 			{:else}
 				<span>
@@ -160,6 +165,7 @@ function download()
 					{progress
 						? _('Transcribing… part {0} of {1}', progress.done, progress.total)
 						: _('Preparing transcription…')}
+					{loadsFirst ? '(2/2)' : ''}
 				</span>
 			{/if}
 			<button type="button" class="btn btn-secondary text-sm" onclick={cancel}>{_('Cancel')}</button>
