@@ -172,7 +172,6 @@ const locale = {
 	'Clean removes hesitations and repetitions.': 'Épuré retire les hésitations et les répétitions.',
 	'Timestamps': 'Horodatage',
 	// Loaded indicator
-	'Loaded': 'Chargé',
 	// Load beside transcribe
 	'Load': 'Charger',
 } as const

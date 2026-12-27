@@ -170,7 +170,6 @@ export const localeKeys = [
 	'Clean removes hesitations and repetitions.',
 	'Timestamps',
 	// Loaded indicator
-	'Loaded',
 	// Load beside transcribe
 	'Load',
 ] as const satisfies DefaultLocale

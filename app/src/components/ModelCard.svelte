@@ -85,7 +85,7 @@ const statuses = {
 							: _('Model ready, running on the processor.')}
 					>
 						<span class="icon icon-[mdi--lightning-bolt]"></span>
-						{_('Loaded')} {size} {loadedOn === 'webgpu' ? 'GPU' : 'CPU'}
+						{size} {loadedOn === 'webgpu' ? 'GPU' : 'CPU'}
 					</InfoTooltip>
 				</li>
 			{:else}
