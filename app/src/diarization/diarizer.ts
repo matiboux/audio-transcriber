@@ -1,3 +1,4 @@
+import { debugging } from '~/debug/log'
 import { CancelledError } from '~/engine/engine'
 import type { Turn } from './turns'
 
@@ -6,6 +7,7 @@ export interface DiarizationRequest
 	audio: Float32Array
 	/** How many speakers to find, 0 leaves it to be guessed */
 	speakers: number
+	debug: boolean
 }
 
 export interface DiarizationProgress
@@ -65,7 +67,7 @@ export function createDiarizer(spawn: () => DiarizationWorker = createWorker)
 					}
 				}
 				worker.onerror = event => reject(new Error(event.message || 'The speaker worker crashed'))
-				worker.postMessage({ audio, speakers } satisfies DiarizationRequest, [ audio.buffer as ArrayBuffer ])
+				worker.postMessage({ audio, speakers, debug: debugging() } satisfies DiarizationRequest, [ audio.buffer as ArrayBuffer ])
 			})
 			.finally(() =>
 				{

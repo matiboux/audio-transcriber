@@ -58,14 +58,15 @@ export async function deleteUnusedWeights(model: SpeechModel): Promise<void>
 
 /**
  * Stores files of a model where Transformers.js looks for them,
- * without loading anything into memory.
+ * without loading anything into memory. Returns how many had to be fetched.
  */
 export async function cacheModelFiles(
 	repo: string,
 	files: readonly string[],
 	onBytes: (bytes: number) => void,
-): Promise<void>
+): Promise<number>
 {
+	let fetched = 0
 	const cache = await caches.open(CACHE_NAME)
 
 	for (const file of files)
@@ -96,5 +97,8 @@ export async function cacheModelFiles(
 		}))
 		// Only kept once complete, an interrupted download stores nothing
 		await cache.put(url, new Response(counted, { headers: response.headers }))
+		fetched++
 	}
+
+	return fetched
 }

@@ -1,5 +1,5 @@
 // How models run, for the workers that load them
-import { env } from '@huggingface/transformers'
+import { env, LogLevel } from '@huggingface/transformers'
 
 // Serve the runtime with the app instead of fetching it from a CDN
 import asyncifyWasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url'
@@ -13,3 +13,12 @@ const defaultPaths = env.backends.onnx.wasm!.wasmPaths as { mjs?: string } | und
 env.backends.onnx.wasm!.wasmPaths = defaultPaths?.mjs && !String(defaultPaths.mjs).includes('asyncify')
 	? { wasm: plainWasmUrl, mjs: plainMjsUrl }
 	: { wasm: asyncifyWasmUrl, mjs: asyncifyMjsUrl }
+
+/** Makes the library and ONNX Runtime tell everything, which is a lot */
+export function setVerbose(verbose: boolean)
+{
+	if (verbose)
+	{
+		env.logLevel = LogLevel.DEBUG
+	}
+}

@@ -5,13 +5,31 @@ import type { AutomaticSpeechRecognitionPipeline } from '@huggingface/transforme
 import { SAMPLE_RATE } from '~/audio/decode'
 import { formatDuration } from '~/audio/format'
 import { splitAudio } from '~/audio/split'
+import { logDebug, logInfo, since } from '~/debug/log'
 import { formatTimestamps } from '~/audio/timestamps'
 import type { Word } from '~/audio/timestamps'
 import type { EngineRequest, EngineResponse } from './protocol'
-import './runtime'
+import { setVerbose } from './runtime'
 
 let transcriber: AutomaticSpeechRecognitionPipeline | null = null
-const stopping = new InterruptableStoppingCriteria()
+
+/** Also notes when tokens come out, which tells where the time of a part goes */
+class Stopping extends InterruptableStoppingCriteria
+{
+	tokens = 0
+	firstAt = 0
+
+	override _call(...args: Parameters<InterruptableStoppingCriteria['_call']>)
+	{
+		if (!this.tokens++)
+		{
+			this.firstAt = performance.now()
+		}
+		return super._call(...args)
+	}
+}
+
+const stopping = new Stopping()
 
 function send(response: EngineResponse)
 {
@@ -22,6 +40,10 @@ async function handle(request: EngineRequest)
 {
 	if (request.type === 'load')
 	{
+		setVerbose(request.debug)
+		const name = `${request.repo} on ${request.backend} (${Object.values(request.dtype).join(', ')})`
+		logInfo(`Loading ${name}`)
+		const started = performance.now()
 		transcriber = await pipeline('automatic-speech-recognition', request.repo, {
 			device: request.backend,
 			dtype: request.dtype,
@@ -33,6 +55,7 @@ async function handle(request: EngineRequest)
 				}
 			},
 		})
+		logInfo(`Loaded ${name} in ${since(started)}`)
 		send({ type: 'ready' })
 		return
 	}
@@ -70,6 +93,10 @@ async function handle(request: EngineRequest)
 	// Parts differ a lot in length, so progress is measured in audio rather than in parts
 	const length = parts.reduce((sum, part) => sum + part.segment.length, 0)
 	let processed = 0
+	const seconds = length / SAMPLE_RATE
+	const started = performance.now()
+	logInfo(`Transcribing ${seconds.toFixed(1)} s of audio in ${parts.length} parts`
+		+ ` (language: ${language ?? 'auto'}${turns ? `, ${turns.length} speaker turns` : ''})`)
 	send({ type: 'partial', text, done: 0, total: parts.length, progress: 0 })
 	for (const [ index, { segment, offset, turn } ] of parts.entries())
 	{
@@ -79,6 +106,8 @@ async function handle(request: EngineRequest)
 		{
 			input.set(segment)
 		}
+		const partStarted = performance.now()
+		stopping.tokens = 0
 		const output = await transcriber(input, {
 			stopping_criteria: stopping,
 			...language && { language },
@@ -89,6 +118,7 @@ async function handle(request: EngineRequest)
 		await new Promise(resolve => setTimeout(resolve))
 		if (stopping.interrupted)
 		{
+			logInfo(`Transcription cancelled after ${since(started)}, ${index} of ${parts.length} parts done`)
 			send({ type: 'cancelled' })
 			return
 		}
@@ -123,9 +153,18 @@ async function handle(request: EngineRequest)
 		{
 			text = `${text} ${said}`.trim()
 		}
+		// The first token comes after preparing the audio and encoding it, the others from the decoder alone
+		const rate = (stopping.tokens - 1) / ((performance.now() - stopping.firstAt) / 1000)
+		logDebug(`Part ${index + 1} of ${parts.length}: ${(segment.length / SAMPLE_RATE).toFixed(1)} s of audio in ${since(partStarted)}`
+			+ (stopping.tokens > 1
+				? `, first token after ${((stopping.firstAt - partStarted) / 1000).toFixed(2)} s,`
+					+ ` then ${stopping.tokens - 1} tokens at ${rate.toFixed(1)} tokens/s`
+				: ''))
 		processed += segment.length
 		send({ type: 'partial', text, done: index + 1, total: parts.length, progress: processed / length })
 	}
+	const speed = seconds / ((performance.now() - started) / 1000)
+	logInfo(`Transcribed in ${since(started)}, ${speed.toFixed(1)}× real time`)
 	send({ type: 'done', text })
 }
 

@@ -1,5 +1,6 @@
 import { atom } from 'nanostores'
 
+import { debugging } from '~/debug/log'
 import type { Backend, SpeechModel } from '~/models/catalog'
 import type { EngineRequest, EngineResponse, TranscriptionOptions } from './protocol'
 
@@ -112,7 +113,7 @@ export function createEngine(spawn: () => EngineWorker = createWorker)
 			try
 			{
 				await request(
-					{ type: 'load', repo: model.repo, backend, dtype: weights.dtype },
+					{ type: 'load', repo: model.repo, backend, dtype: weights.dtype, debug: debugging() },
 					'ready',
 					response =>
 					{
@@ -134,6 +135,7 @@ export function createEngine(spawn: () => EngineWorker = createWorker)
 					throw error
 				}
 				failure = error
+				console.warn(`[transcriber] ${model.id} failed to load on ${backend}:`, error)
 				worker.terminate()
 				worker = null
 			}

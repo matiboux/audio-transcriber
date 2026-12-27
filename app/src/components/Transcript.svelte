@@ -8,6 +8,7 @@ import { decodeAudio } from '~/audio/decode'
 import { formatTimeSpan } from '~/audio/format'
 import { fingerprint, loadSavedSpeakerCounts, loadSpeakerTurns, saveSpeakerTurns } from '~/audio/store'
 import type { Recording } from '~/audio/capture'
+import { logInfo } from '~/debug/log'
 import { diarizer } from '~/diarization/diarizer'
 import { DIARIZATION_VERSION } from '~/diarization/pipeline'
 import { savedSpeakerCounts } from '~/diarization/saved'
@@ -120,6 +121,10 @@ export async function transcribe()
 		return
 	}
 	findsSpeakers = diarize && !saved
+	if (saved)
+	{
+		logInfo('Reusing the speakers saved for this recording')
+	}
 	const model = getSpeechModel(selectedModelId.get())
 	const { modelId, status } = engine.state.get()
 	loadsFirst = modelId !== model.id || status === 'loading'
