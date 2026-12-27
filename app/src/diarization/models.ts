@@ -2,12 +2,8 @@ import { AutoModel, AutoModelForAudioFrameClassification, AutoProcessor } from '
 import type { ProgressCallback, Tensor } from '@huggingface/transformers'
 
 import type { Backend } from '~/models/catalog'
+import { EMBEDDING_REPO, SEGMENTATION_REPO } from './pipeline'
 import type { DiarizationModels } from './pipeline'
-
-/** Finds speech and speaker changes, about 6 MB */
-const SEGMENTATION = 'onnx-community/pyannote-segmentation-3.0'
-/** Compares voices, about 27 MB */
-const EMBEDDING = 'onnx-community/wespeaker-voxceleb-resnet34-LM'
 
 /** Seconds spent in each part of the work, to know what is worth speeding up */
 export interface DiarizationTimes
@@ -29,10 +25,10 @@ export async function loadDiarizationModels(
 		dtype: 'fp32' as const,
 		...progress_callback && { progress_callback: (info: Parameters<ProgressCallback>[0]) => progress_callback(repo, info) },
 	})
-	const segmentation = await AutoModelForAudioFrameClassification.from_pretrained(SEGMENTATION, options(0))
-	const embedding = await AutoModel.from_pretrained(EMBEDDING, options(1, voiceDevice))
-	const processor = await AutoProcessor.from_pretrained(EMBEDDING)
-	const segmentationProcessor = await AutoProcessor.from_pretrained(SEGMENTATION)
+	const segmentation = await AutoModelForAudioFrameClassification.from_pretrained(SEGMENTATION_REPO, options(0))
+	const embedding = await AutoModel.from_pretrained(EMBEDDING_REPO, options(1, voiceDevice))
+	const processor = await AutoProcessor.from_pretrained(EMBEDDING_REPO)
+	const segmentationProcessor = await AutoProcessor.from_pretrained(SEGMENTATION_REPO)
 
 	const times: DiarizationTimes = { speech: 0, features: 0, voices: 0 }
 	const timed = async <T>(name: keyof DiarizationTimes, task: () => Promise<T>) =>

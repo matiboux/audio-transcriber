@@ -196,6 +196,9 @@ export const localeKeys = [
 	'The browser sets this limit, which can be lower than the free space on the disk.',
 	// Preparing
 	'Preparing model…',
+	// Speaker models
+	'Speaker models loaded on {0}.',
+	'Speaker models downloaded.',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

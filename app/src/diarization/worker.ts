@@ -29,6 +29,7 @@ async function identify(audio: Float32Array, speakers: number, voiceDevice: Back
 			}
 		})
 	logInfo(`Loaded the speaker models in ${since(started)}`)
+	send({ type: 'loaded', device: voiceDevice })
 
 	started = performance.now()
 	send({ type: 'progress', step: 'analysing', progress: 0 })

@@ -1,4 +1,5 @@
 import type { Dtype, SpeechModel, Weights } from './catalog'
+import { EMBEDDING_REPO, SEGMENTATION_REPO } from '~/diarization/pipeline'
 
 const suffixes: Record<Dtype, string> = { fp32: '', q4: '_q4', q8: '_quantized' }
 
@@ -139,4 +140,15 @@ export async function cacheModelFiles(
 	}
 
 	return fetched
+}
+
+/** Whether both speaker models are already stored by the browser */
+export async function isDiarizationCached(): Promise<boolean>
+{
+	const cache = await globalThis.caches?.open(CACHE_NAME)
+	const urls = (await cache?.keys() ?? []).map(request => request.url)
+
+	return [ SEGMENTATION_REPO, EMBEDDING_REPO ].every(repo =>
+		urls.some(url => url.includes(`/${repo}/`) && url.endsWith('/onnx/model.onnx')),
+	)
 }

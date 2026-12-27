@@ -198,6 +198,9 @@ const locale = {
 	'The browser sets this limit, which can be lower than the free space on the disk.': 'Cette limite est fixée par le navigateur et peut être inférieure à l’espace libre du disque.',
 	// Preparing
 	'Preparing model…': 'Préparation du modèle…',
+	// Speaker models
+	'Speaker models loaded on {0}.': 'Modèles de diarisation chargés sur {0}.',
+	'Speaker models downloaded.': 'Modèles de diarisation téléchargés.',
 } as const
 
 export default locale satisfies
