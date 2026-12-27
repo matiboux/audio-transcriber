@@ -71,7 +71,7 @@ const statuses = {
 			<h3 class="font-semibold text-gray-900">{model.name}</h3>
 			{@render statusLabel()}
 		</div>
-		<ul class="flex flex-wrap gap-1.5 text-xs text-gray-700">
+		<ul class="flex flex-wrap gap-1.5 text-xs text-gray-700 [&_li_.icon]:text-[1.1em]">
 			<li class="rounded-full bg-gray-100 px-2 py-1">
 				<span class="icon icon-[mdi--translate] icon-align"></span>
 				{model.languages === 'english' ? _('English only') : _('Multilingual')}
