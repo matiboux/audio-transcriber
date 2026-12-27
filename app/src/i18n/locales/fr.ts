@@ -39,7 +39,7 @@ const locale = {
 	'Combined Audio Recording': 'Enregistrement combiné',
 	'Uploaded file': 'Fichier importé',
 	'Transcription model': 'Modèle de transcription',
-	'Change model': 'Changer de modèle',
+	'Change model': 'Changer',
 	'Audio input': 'Entrée audio',
 	'Also keep individual recordings': 'Conserver aussi les enregistrements individuels',
 	'Stop Capture': 'Arrêter la capture',
