@@ -16,11 +16,13 @@ export async function isModelCached(model: SpeechModel): Promise<boolean>
 	const cache = await caches.open(CACHE_NAME)
 	const urls = (await cache.keys()).map(request => request.url)
 
-	return Object.values(model.backends).some(({ dtype }) =>
-		Object.entries(dtype).every(([ file, type ]) =>
-			urls.some(url =>
-				url.includes(`/${model.repo}/`) && url.endsWith(`/onnx/${file}${suffixes[type]}.onnx`),
-			),
-		),
+	const isStored = (file: string) =>
+		urls.some(url => url.includes(`/${model.repo}/`) && url.endsWith(`/onnx/${file}`))
+
+	return Object.values(model.backends).some(({ dtype, dataFiles = [] }) =>
+		Object.entries(dtype)
+			.map(([ name, type ]) => `${name}${suffixes[type]}.onnx`)
+			.concat(dataFiles)
+			.every(isStored),
 	)
 }
