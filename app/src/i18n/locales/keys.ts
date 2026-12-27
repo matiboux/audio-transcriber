@@ -83,7 +83,7 @@ export const localeKeys = [
 	'No speech was found.',
 	'Transcription failed: {0}',
 	'Transcribing (part {0} of {1})…',
-	'Preparing transcription…',
+	'Transcribing (preparing)…',
 	'Transcribe',
 	'Copied',
 	'Copy',

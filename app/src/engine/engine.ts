@@ -17,6 +17,8 @@ export interface TranscriptionProgress
 	text: string
 	done: number
 	total: number
+	/** From 0 to 1 */
+	progress: number
 }
 
 export type EngineWorker = Pick<Worker, 'postMessage' | 'terminate' | 'onmessage' | 'onerror'>

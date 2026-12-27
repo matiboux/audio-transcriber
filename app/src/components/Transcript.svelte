@@ -270,8 +270,8 @@ function download()
 				<span>
 					<span class="icon icon-[mdi--loading] icon-align animate-spin"></span>
 					{progress
-						? _('Transcribing (part {0} of {1})…', progress.done, progress.total)
-						: _('Preparing transcription…')}
+						? _('Transcribing (part {0} of {1})…', Math.min(progress.done + 1, progress.total), progress.total)
+						: _('Transcribing (preparing)…')}
 					{steps > 1 ? `(${steps}/${steps})` : ''}
 				</span>
 			{/if}

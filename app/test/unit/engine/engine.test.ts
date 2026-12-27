@@ -97,7 +97,7 @@ describe('engine', () =>
 	{
 		const { engine } = setup(request => request.type === 'load'
 			? [ { type: 'ready' } ]
-			: [ { type: 'partial', text: 'hello', done: 1, total: 2 }, { type: 'done', text: 'hello world' } ],
+			: [ { type: 'partial', text: 'hello', done: 1, total: 2, progress: 0.5 }, { type: 'done', text: 'hello world' } ],
 		)
 		const onProgress = vi.fn()
 

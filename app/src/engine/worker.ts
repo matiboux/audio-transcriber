@@ -67,6 +67,10 @@ async function handle(request: EngineRequest)
 	const words: Word[] = []
 	const lines: { turn: object, start: string, label: string, text: string }[] = []
 	let text = ''
+	// Parts differ a lot in length, so progress is measured in audio rather than in parts
+	const length = parts.reduce((sum, part) => sum + part.segment.length, 0)
+	let processed = 0
+	send({ type: 'partial', text, done: 0, total: parts.length, progress: 0 })
 	for (const [ index, { segment, offset, turn } ] of parts.entries())
 	{
 		// Some models write nothing at all for less than a second
@@ -119,7 +123,8 @@ async function handle(request: EngineRequest)
 		{
 			text = `${text} ${said}`.trim()
 		}
-		send({ type: 'partial', text, done: index + 1, total: parts.length })
+		processed += segment.length
+		send({ type: 'partial', text, done: index + 1, total: parts.length, progress: processed / length })
 	}
 	send({ type: 'done', text })
 }

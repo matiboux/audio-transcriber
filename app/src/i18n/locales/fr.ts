@@ -85,7 +85,7 @@ const locale = {
 	'No speech was found.': 'Aucune parole détectée.',
 	'Transcription failed: {0}': 'La transcription a échoué : {0}',
 	'Transcribing (part {0} of {1})…': 'Transcription (partie {0} sur {1})…',
-	'Preparing transcription…': 'Préparation de la transcription…',
+	'Transcribing (preparing)…': 'Transcription (préparation)…',
 	'Transcribe': 'Transcrire',
 	'Copied': 'Copié',
 	'Copy': 'Copier',
