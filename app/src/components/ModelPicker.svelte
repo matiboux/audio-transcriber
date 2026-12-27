@@ -90,7 +90,7 @@ function select(id: string)
 			</button>
 		</div>
 
-		<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+		<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-6">
 			<input
 				type="search"
 				class="w-full rounded-lg sm:w-auto sm:flex-1 border border-gray-300 px-3 py-1.5"
