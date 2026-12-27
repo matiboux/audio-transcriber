@@ -10,6 +10,8 @@ import plainMjsUrl from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url'
 
 import { SAMPLE_RATE } from '~/audio/decode'
 import { splitAudio } from '~/audio/split'
+import { formatTimestamps } from '~/audio/timestamps'
+import type { Word } from '~/audio/timestamps'
 import type { EngineRequest, EngineResponse } from './protocol'
 
 env.allowLocalModels = false
@@ -50,16 +52,34 @@ async function handle(request: EngineRequest)
 		throw new Error('No model loaded')
 	}
 
+	const { language, options: { mode, timestamps } } = request
 	const segments = splitAudio(request.audio, SAMPLE_RATE)
+	const words: Word[] = []
+	let offset = 0
 	let text = ''
 	for (const [ index, segment ] of segments.entries())
 	{
-		const output = await transcriber(
-			segment,
-			request.language ? { language: request.language } : {},
-		)
+		const output = await transcriber(segment, {
+			...language && { language },
+			...mode && { transcript_mode: mode },
+			...timestamps && { return_timestamps: 'word' as const },
+		})
 		const result = Array.isArray(output) ? output[0]! : output
-		text = `${text} ${result.text.trim()}`.trim()
+
+		if (timestamps)
+		{
+			// Times are relative to the segment
+			for (const { text: word, timestamp: [ start, end ] } of result.chunks ?? [])
+			{
+				words.push({ text: word, timestamp: [ offset + start, offset + (end ?? start) ] })
+			}
+			text = formatTimestamps(words)
+		}
+		else
+		{
+			text = `${text} ${result.text.trim()}`.trim()
+		}
+		offset += segment.length / SAMPLE_RATE
 		send({ type: 'partial', text, done: index + 1, total: segments.length })
 	}
 	send({ type: 'done', text })

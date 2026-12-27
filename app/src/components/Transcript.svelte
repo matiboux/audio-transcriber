@@ -11,7 +11,7 @@ import { resolveLanguage } from '~/models/catalog'
 import { assessModel } from '~/models/compatibility'
 import { device, refreshDevice } from '~/models/device'
 import { getSpeechModel } from '~/models/ranking'
-import { selectedLanguage, selectedModelId } from '~/models/selection'
+import { selectedLanguage, selectedModelId, transcriptMode, wordTimestamps } from '~/models/selection'
 
 interface Props
 {
@@ -99,7 +99,9 @@ export async function transcribe()
 			{
 				progress = update
 				text = update.text
-			})
+			}, 'transcriptOptions' in model
+				? { mode: transcriptMode.get(), timestamps: wordTimestamps.get() }
+				: {})
 		if (!text)
 		{
 			errorMessage = _('No speech was found.')

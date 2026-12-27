@@ -75,7 +75,7 @@ const locale = {
 	'Load anyway': 'Charger quand même',
 	'Cancel': 'Annuler',
 	'Unload': 'Décharger',
-	'Loading model… {0}%': 'Chargement du modèle… {0} %',
+	'Loading model…': 'Chargement du modèle…',
 	'Model ready, running on the graphics card.': 'Modèle prêt, exécuté sur la carte graphique.',
 	'Model ready, running on the processor.': 'Modèle prêt, exécuté sur le processeur.',
 	'The model could not be loaded: {0}': 'Impossible de charger le modèle : {0}',
@@ -158,6 +158,19 @@ const locale = {
 	'Models are downloaded from Hugging Face, without sending it any audio or transcription.': 'Les modèles sont téléchargés depuis Hugging Face, sans lui envoyer d’audio ni de transcription.',
 	'Your last recording, your settings and the models are kept in this browser only.': 'Votre dernier enregistrement, vos réglages et les modèles sont conservés uniquement dans ce navigateur.',
 	'The model is downloaded once from Hugging Face.': 'Le modèle est téléchargé une seule fois depuis Hugging Face.',
+	// Audio player
+	'Play': 'Lire',
+	'Pause': 'Pause',
+	'Playback position': 'Position de lecture',
+	'Mute': 'Couper le son',
+	// Volume
+	'Volume': 'Volume',
+	// Transcript options
+	'Mode': 'Mode',
+	'Verbatim': 'Mot à mot',
+	'Clean': 'Épuré',
+	'Clean removes hesitations and repetitions.': 'Épuré retire les hésitations et les répétitions.',
+	'Timestamps': 'Horodatage',
 } as const
 
 export default locale satisfies

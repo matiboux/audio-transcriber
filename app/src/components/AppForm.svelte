@@ -2,6 +2,7 @@
 import { onMount } from 'svelte'
 import { persistentAtom } from '@nanostores/persistent'
 
+import AudioPlayer from './AudioPlayer.svelte'
 import ModelPanel from './ModelPanel.svelte'
 import SourcePicker from './SourcePicker.svelte'
 import Transcript from './Transcript.svelte'
@@ -333,7 +334,7 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 								{_('Download')}
 							</a>
 						</div>
-						<audio class="w-full" controls src={recording.url}></audio>
+						<AudioPlayer {locale} src={recording.url} />
 					</li>
 				{/each}
 			</ul>

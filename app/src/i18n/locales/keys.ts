@@ -73,7 +73,7 @@ export const localeKeys = [
 	'Load anyway',
 	'Cancel',
 	'Unload',
-	'Loading model… {0}%',
+	'Loading model…',
 	'Model ready, running on the graphics card.',
 	'Model ready, running on the processor.',
 	'The model could not be loaded: {0}',
@@ -156,6 +156,19 @@ export const localeKeys = [
 	'Models are downloaded from Hugging Face, without sending it any audio or transcription.',
 	'Your last recording, your settings and the models are kept in this browser only.',
 	'The model is downloaded once from Hugging Face.',
+	// Audio player
+	'Play',
+	'Pause',
+	'Playback position',
+	'Mute',
+	// Volume
+	'Volume',
+	// Transcript options
+	'Mode',
+	'Verbatim',
+	'Clean',
+	'Clean removes hesitations and repetitions.',
+	'Timestamps',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys
