@@ -26,7 +26,7 @@ export const localeKeys = [
 	'Could not access the microphone. Check the browser permissions.',
 	'Screen sharing was cancelled or refused.',
 	'No audio was shared. Enable audio sharing in the screen sharing dialog.',
-	'Audio capture failed.',
+	'Audio capture failed: {0}',
 	'This file is not an audio file.',
 	'Microphone',
 	'Screen audio',
@@ -130,6 +130,23 @@ export const localeKeys = [
 	'Delete download',
 	// Automatic deletion
 	'Downloads unused for {0} days are deleted.',
+	// Feature options
+	'Options',
+	'Transcription',
+	'Diarization (future feature)',
+	'Not available with this model',
+	// Screen audio support
+	'Firefox does not share screen audio yet.',
+	'Try anyway',
+	'This browser cannot share the screen.',
+	'This browser still does not share screen audio.',
+	// Microphone errors
+	'No microphone was found.',
+	'The microphone is unavailable. Check that no other app is using it and that your system allows the browser to use it.',
+	// Silent microphone
+	'No sound from the microphone “{0}”. Check that it is not muted, or pick another one.',
+	// Microphone picker
+	'Default microphone',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

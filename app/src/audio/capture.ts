@@ -10,7 +10,13 @@ export interface Recording
 	filename: string
 }
 
-export type CaptureErrorCode = 'unsupported' | 'microphone' | 'screen' | 'screen-audio'
+export type CaptureErrorCode =
+	| 'unsupported'
+	| 'microphone'
+	| 'microphone-missing'
+	| 'microphone-busy'
+	| 'screen'
+	| 'screen-audio'
 
 export class CaptureError extends Error
 {
@@ -27,11 +33,26 @@ export interface CaptureSession
 	size: () => number
 	/** Current input level, from 0 to 1 */
 	level: () => number
+	/** The device being recorded, and whether it has stayed silent so far */
+	microphone: () => { label: string, silent: boolean } | null
 	/** Stops recording, releases the devices and returns the recordings */
 	stop: () => Promise<Recording[]>
 }
 
 const TIMESLICE_MS = 500
+/** Even a quiet room is louder than this with a working microphone */
+const SILENCE_PEAK = 0.001
+
+function microphoneErrorCode(error: unknown): CaptureErrorCode
+{
+	const name = error instanceof Error ? error.name : ''
+	if (name === 'NotFoundError' || name === 'OverconstrainedError')
+	{
+		return 'microphone-missing'
+	}
+	// Permission was given but the system or another app holds the device
+	return name === 'NotReadableError' || name === 'AbortError' ? 'microphone-busy' : 'microphone'
+}
 
 function stopTracks(streams: MediaStream[])
 {
@@ -44,7 +65,28 @@ function stopTracks(streams: MediaStream[])
 	}
 }
 
-async function openStreams(source: SourceType)
+/** Falls back to the default device when the chosen one is gone */
+async function openMicrophone(deviceId: string)
+{
+	const { mediaDevices } = navigator
+	if (deviceId)
+	{
+		try
+		{
+			return await mediaDevices.getUserMedia({ audio: { deviceId: { exact: deviceId } } })
+		}
+		catch (error)
+		{
+			if (microphoneErrorCode(error) !== 'microphone-missing')
+			{
+				throw error
+			}
+		}
+	}
+	return mediaDevices.getUserMedia({ audio: true })
+}
+
+async function openStreams(source: SourceType, deviceId: string)
 {
 	const streams: Partial<Record<'microphone' | 'speakers', MediaStream>> = {}
 
@@ -54,11 +96,11 @@ async function openStreams(source: SourceType)
 		{
 			try
 			{
-				streams.microphone = await navigator.mediaDevices.getUserMedia({ audio: true })
+				streams.microphone = await openMicrophone(deviceId)
 			}
 			catch (error)
 			{
-				throw new CaptureError('microphone', error)
+				throw new CaptureError(microphoneErrorCode(error), error)
 			}
 		}
 
@@ -94,6 +136,7 @@ export async function startCapture(
 	source: SourceType,
 	keepIndividual: boolean,
 	onSourceEnded: () => void,
+	microphoneId = '',
 ): Promise<CaptureSession>
 {
 	if (!globalThis.navigator?.mediaDevices || !globalThis.MediaRecorder)
@@ -101,11 +144,42 @@ export async function startCapture(
 		throw new CaptureError('unsupported')
 	}
 
-	const streams = await openStreams(source)
+	const streams = await openStreams(source, microphoneId)
+	try
+	{
+		return await record(streams, source, keepIndividual, onSourceEnded)
+	}
+	catch (error)
+	{
+		stopTracks(Object.values(streams))
+		throw error
+	}
+}
+
+async function record(
+	streams: Awaited<ReturnType<typeof openStreams>>,
+	source: SourceType,
+	keepIndividual: boolean,
+	onSourceEnded: () => void,
+): Promise<CaptureSession>
+{
 	const audioContext = new AudioContext()
 	const analyser = audioContext.createAnalyser()
 	analyser.fftSize = 512
 	const mix = audioContext.createMediaStreamDestination()
+	// May start paused when the permission prompt delayed it past the click.
+	// Not awaited: it never resolves if the browser refuses.
+	audioContext.resume().catch(error => console.warn(error))
+
+	// Watched on its own, screen audio would hide a silent microphone
+	const track = streams.microphone?.getAudioTracks()[0]
+	const microphoneAnalyser = audioContext.createAnalyser()
+	const microphoneSamples = new Float32Array(microphoneAnalyser.fftSize)
+	let heard = false
+	if (streams.microphone)
+	{
+		audioContext.createMediaStreamSource(streams.microphone).connect(microphoneAnalyser)
+	}
 
 	const targets: { kind: RecordingKind, stream: MediaStream }[] = []
 	for (const [ kind, stream ] of Object.entries(streams))
@@ -181,6 +255,21 @@ export async function startCapture(
 				sum += ((sample - 128) / 128) ** 2
 			}
 			return Math.min(1, Math.sqrt(sum / samples.length) * 3)
+		},
+		microphone: () =>
+		{
+			if (!track)
+			{
+				return null
+			}
+			if (!heard)
+			{
+				microphoneAnalyser.getFloatTimeDomainData(microphoneSamples)
+				heard = microphoneSamples.some(sample => Math.abs(sample) > SILENCE_PEAK)
+			}
+			// A paused context only reads zeros, which proves nothing
+			const silent = !heard && (track.muted || audioContext.state === 'running')
+			return { label: track.label, silent }
 		},
 		stop: () => result ??= finish(),
 	}

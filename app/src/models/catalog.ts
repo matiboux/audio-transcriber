@@ -25,6 +25,8 @@ export interface SpeechModel
 	backends: Partial<Record<Backend, Weights>>
 	/** Approximate memory needed to run the model */
 	memoryGB: number
+	/** Whether the model can tell speakers apart. No model does yet. */
+	diarization?: boolean
 	/** Ratings from 1 to 5, relative to the other models of the catalog */
 	speed: number
 	accuracy: number
