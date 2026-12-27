@@ -98,7 +98,7 @@ export const localeKeys = [
 	'A lighter Whisper Small, English speech only.',
 	'Near Large accuracy for English, at a higher speed.',
 	'The smallest download, English speech only.',
-	'Fast and accurate on English speech.',
+	'Fast on English, in lowercase without punctuation.',
 	'Accurate in 14 languages, in a mid-sized download.',
 	'Very large and accurate, in 14 languages.',
 	'Very large model, needs a powerful computer.',

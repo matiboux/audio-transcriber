@@ -201,7 +201,7 @@ export const speechModels = [
 		memoryGB: 3,
 		speed: 4,
 		accuracy: 4,
-		description: 'Fast and accurate on English speech.',
+		description: 'Fast on English, in lowercase without punctuation.',
 	},
 	{
 		id: 'cohere-transcribe-2-nano',
