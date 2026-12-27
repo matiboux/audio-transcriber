@@ -90,14 +90,28 @@ function select(id: string)
 			</button>
 		</div>
 
-		<input
-			type="search"
-			class="w-full rounded-lg border border-gray-300 px-3 py-1.5"
-			placeholder={_('Search models')}
-			aria-label={_('Search models')}
-			bind:this={searchInput}
-			bind:value={query}
-		/>
+		<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+			<input
+				type="search"
+				class="w-full rounded-lg sm:w-auto sm:flex-1 border border-gray-300 px-3 py-1.5"
+				placeholder={_('Search models')}
+				aria-label={_('Search models')}
+				bind:this={searchInput}
+				bind:value={query}
+			/>
+
+			<div class="relative flex items-center gap-2 text-sm text-gray-700">
+				<label class="flex items-center gap-2">
+					{_('Sort by')}
+					<select class="rounded-lg border border-gray-300 bg-white px-2 py-1" bind:value={sortKey}>
+						{#each sorts as sort (sort.key)}
+							<option value={sort.key}>{_(sort.label)}</option>
+						{/each}
+					</select>
+				</label>
+				<InfoTooltip text={_('The score combines accuracy (50%), speed (25%), download size and RAM (12.5% each).')} />
+			</div>
+		</div>
 
 		<div class="flex flex-wrap gap-2" role="group" aria-label={_('Model family')}>
 			{#each modelFamilies as family (family)}
@@ -110,18 +124,6 @@ function select(id: string)
 					{family}
 				</button>
 			{/each}
-		</div>
-
-		<div class="relative flex items-center gap-2 text-sm text-gray-700">
-			<label class="flex items-center gap-2">
-				{_('Sort by')}
-				<select class="rounded-lg border border-gray-300 bg-white px-2 py-1" bind:value={sortKey}>
-					{#each sorts as sort (sort.key)}
-						<option value={sort.key}>{_(sort.label)}</option>
-					{/each}
-				</select>
-			</label>
-			<InfoTooltip text={_('The score combines accuracy (50%), speed (25%), download size and RAM (12.5% each).')} />
 		</div>
 
 		<p class={['text-center text-sm text-gray-600', results.length > 0 && 'sr-only']} role="status">
