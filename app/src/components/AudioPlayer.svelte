@@ -85,40 +85,47 @@ function seek(event: Event & { currentTarget: HTMLInputElement })
 	onpause={() => paused = true}
 ></audio>
 
-<div class="flex flex-wrap items-center gap-3 rounded-lg bg-gray-100 p-2">
-	<button type="button" class="btn btn-primary size-9 shrink-0 rounded-full p-0" aria-label={paused ? _('Play') : _('Pause')} onclick={toggle}>
-		<span class={['icon text-xl', paused ? 'icon-[mdi--play]' : 'icon-[mdi--pause]']}></span>
-	</button>
-	<input
-		type="range"
-		class="seek min-w-24 flex-1"
-		style={`--filled: ${filled}%`}
-		min="0"
-		max={duration || 1}
-		step="any"
-		value={time}
-		disabled={duration === 0}
-		aria-label={_('Playback position')}
-		aria-valuetext={formatDuration(time)}
-		oninput={seek}
-	/>
-	<span class="shrink-0 text-xs tabular-nums text-gray-600">{formatDuration(time)} / {formatDuration(duration)}</span>
-	<div class="flex shrink-0 items-center gap-1">
-		<button type="button" class="btn shrink-0 px-1.5 text-gray-600 enabled:hover:bg-gray-200" aria-label={_('Mute')} aria-pressed={muted} onclick={() => muted = !muted}>
-			<span class={['icon text-lg', muted ? 'icon-[mdi--volume-off]' : 'icon-[mdi--volume-high]']}></span>
+<!-- Too narrow for one line, the time line goes below play and volume -->
+<div class="@container">
+	<div class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-gray-100 px-3 py-2">
+		<!-- A short button with its name on the narrow layout, a round one otherwise -->
+		<button type="button" class="btn btn-primary h-7 shrink-0 rounded-full px-3 py-0 text-sm @md:size-9 @md:p-0" onclick={toggle}>
+			<span class={['icon text-lg @md:text-xl', paused ? 'icon-[mdi--play]' : 'icon-[mdi--pause]']}></span>
+			<span class="@md:sr-only">{paused ? _('Play') : _('Pause')}</span>
 		</button>
-		<input
-			type="range"
-			class="seek w-20"
-			style={`--filled: ${heard * 100}%`}
-			min="0"
-			max="1"
-			step="0.05"
-			value={heard}
-			aria-label={_('Volume')}
-			aria-valuetext={`${Math.round(heard * 100)}%`}
-			oninput={setVolume}
-		/>
+		<div class="order-last flex w-full items-center gap-3 @md:order-none @md:w-auto @md:flex-1">
+			<input
+				type="range"
+				class="seek min-w-0 flex-1"
+				style={`--filled: ${filled}%`}
+				min="0"
+				max={duration || 1}
+				step="any"
+				value={time}
+				disabled={duration === 0}
+				aria-label={_('Playback position')}
+				aria-valuetext={formatDuration(time)}
+				oninput={seek}
+			/>
+			<span class="shrink-0 text-xs tabular-nums text-gray-600">{formatDuration(time)} / {formatDuration(duration)}</span>
+		</div>
+		<div class="ml-auto flex shrink-0 items-center gap-1">
+			<button type="button" class="btn shrink-0 px-1.5 text-gray-600 enabled:hover:bg-gray-200" aria-label={_('Mute')} aria-pressed={muted} onclick={() => muted = !muted}>
+				<span class={['icon text-lg', muted ? 'icon-[mdi--volume-off]' : 'icon-[mdi--volume-high]']}></span>
+			</button>
+			<input
+				type="range"
+				class="seek w-20"
+				style={`--filled: ${heard * 100}%`}
+				min="0"
+				max="1"
+				step="0.05"
+				value={heard}
+				aria-label={_('Volume')}
+				aria-valuetext={`${Math.round(heard * 100)}%`}
+				oninput={setVolume}
+			/>
+		</div>
 	</div>
 </div>
 
