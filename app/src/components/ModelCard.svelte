@@ -79,7 +79,8 @@ const statuses = {
 				{model.languages === 'english' ? _('English only') : _('Multilingual')}
 			</li>
 			{#if loadedOn}
-				<li class="rounded-full bg-green-700 font-semibold text-white">
+				<!-- Orange tells that the processor runs it, which is slower -->
+				<li class={['rounded-full font-semibold text-white', loadedOn === 'webgpu' ? 'bg-green-700' : 'bg-orange-700']}>
 					<InfoTooltip
 						class="px-2 py-1"
 						text={loadedOn === 'webgpu'

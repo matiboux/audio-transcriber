@@ -305,7 +305,7 @@ async function openPicker()
 			</label>
 			<!-- One icon for what is known of the speakers, so that nothing moves -->
 			{#if speakersOn}
-				<InfoTooltip align="right" class="text-green-700" text={_('Speaker models loaded on {0}.', speakersOn === 'webgpu' ? 'GPU' : 'CPU')}>
+				<InfoTooltip align="right" class={speakersOn === 'webgpu' ? 'text-green-700' : 'text-orange-700'} text={_('Speaker models loaded on {0}.', speakersOn === 'webgpu' ? 'GPU' : 'CPU')}>
 					<span class="icon icon-[mdi--lightning-bolt] text-base"></span>
 				</InfoTooltip>
 			{:else if savedCounts.includes(speakers)}
