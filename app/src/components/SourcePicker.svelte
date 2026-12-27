@@ -21,7 +21,7 @@ const sources = [
 ] as const
 </script>
 
-<fieldset class="space-y-2" {disabled}>
+<fieldset {disabled}>
 	<legend class="mb-2 text-sm font-semibold text-gray-700">{_('Audio capture source')}</legend>
 	<div class="grid grid-cols-3 gap-2">
 		{#each sources as source (source.id)}

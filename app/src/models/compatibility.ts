@@ -17,8 +17,10 @@ export interface Compatibility
 	status: 'ok' | 'warning' | 'unsupported'
 	/** Backends to try, best first */
 	backends: Backend[]
-	/** Translation keys */
+	/** Translation keys, why the model may not run well */
 	reasons: string[]
+	/** Translation keys, caveats about the prediction itself */
+	notes: string[]
 }
 
 export async function detectDevice(): Promise<DeviceInfo>
@@ -53,17 +55,18 @@ export function assessModel(model: SpeechModel, device: DeviceInfo, cached = fal
 {
 	if (!device.wasm)
 	{
-		return { status: 'unsupported', backends: [], reasons: [ 'This browser cannot run models (WebAssembly is missing).' ] }
+		return { status: 'unsupported', backends: [], reasons: [ 'This browser cannot run models (WebAssembly is missing).' ], notes: [] }
 	}
 
 	const order: Backend[] = device.mobile ? [ 'wasm', 'webgpu' ] : [ 'webgpu', 'wasm' ]
 	const backends = order.filter(backend => model.backends[backend] && (backend === 'wasm' || device.webgpu))
 	if (backends.length === 0)
 	{
-		return { status: 'unsupported', backends, reasons: [ 'Needs WebGPU, which this browser or device does not provide.' ] }
+		return { status: 'unsupported', backends, reasons: [ 'Needs WebGPU, which this browser or device does not provide.' ], notes: [] }
 	}
 
 	const reasons: string[] = []
+	const notes: string[] = []
 	let status: Compatibility['status'] = 'ok'
 	const warn = (reason: string) =>
 	{
@@ -94,8 +97,8 @@ export function assessModel(model: SpeechModel, device: DeviceInfo, cached = fal
 	}
 	if (device.memoryGB === null && model.memoryGB >= 2)
 	{
-		reasons.push('Your browser does not report memory, so this is a guess.')
+		notes.push('Device memory unknown, not checked.')
 	}
 
-	return { status, backends, reasons }
+	return { status, backends, reasons, notes }
 }

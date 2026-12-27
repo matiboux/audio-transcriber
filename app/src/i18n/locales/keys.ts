@@ -14,7 +14,7 @@ export const localeKeys = [
 	'English only',
 	'Multilingual',
 	'{0} download',
-	'~{0} GB memory',
+	'~{0} GB RAM',
 	'Speed',
 	'Accuracy',
 	'Choose a model',
@@ -67,7 +67,7 @@ export const localeKeys = [
 	'Probably too large for a phone or tablet.',
 	'The download may not fit in the browser storage.',
 	'Will run on the processor, expect it to be slow.',
-	'Your browser does not report memory, so this is a guess.',
+	'Device memory unknown, not checked.',
 	// Model loading and transcription
 	'Should run well',
 	'May struggle',
@@ -93,6 +93,12 @@ export const localeKeys = [
 	'Copied',
 	'Copy',
 	'Download text',
+	// Model search
+	'Search models',
+	'Models found: {0}',
+	'No model matches your search.',
+	// Model family filter
+	'Model family',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

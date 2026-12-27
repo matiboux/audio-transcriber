@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Snippet } from 'svelte'
 
+import InfoTooltip from './InfoTooltip.svelte'
 import ModelRating from './ModelRating.svelte'
 import { formatSize } from '~/audio/format'
 import { i18nFactory } from '~/i18n'
@@ -36,53 +37,76 @@ const statuses = {
 } as const
 </script>
 
+{#snippet statusLabel()}
+	{#if compatibility}
+		{@const status = statuses[compatibility.status]}
+		<div class={['flex items-center gap-1 text-xs font-semibold', status.style]}>
+			<span class={['icon', status.icon]}></span>
+			{_(status.label)}
+			{#if compatibility.notes.length > 0}
+				<InfoTooltip text={compatibility.notes.map(note => _(note)).join(' ')} />
+			{/if}
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet warnings()}
+	{#each compatibility?.reasons ?? [] as reason (reason)}
+		<p class="text-xs text-amber-700">{_(reason)}</p>
+	{/each}
+{/snippet}
+
 <article
 	class={[
-		'flex gap-3 rounded-xl border p-4',
-		compact ? 'flex-wrap items-center justify-between' : 'h-full flex-col',
+		'relative flex rounded-xl border p-4',
+		compact ? 'flex-wrap items-center justify-between gap-3' : 'h-full flex-col gap-2',
 		selected && !compact ? 'border-blue-600 bg-blue-50' : 'border-gray-200',
 	]}
 >
-	<div class="space-y-2">
-		<h3 class="font-semibold text-gray-900">{model.name}</h3>
+	<div class="flex flex-col gap-2">
+		<div class="flex flex-wrap items-center justify-between gap-x-3">
+			<h3 class="font-semibold text-gray-900">{model.name}</h3>
+			{#if !compact}
+				{@render statusLabel()}
+			{/if}
+		</div>
 		<ul class="flex flex-wrap gap-1.5 text-xs text-gray-700">
 			<li class="rounded-full bg-gray-100 px-2 py-1">
 				<span class="icon icon-[mdi--translate] icon-align"></span>
 				{model.languages === 'english' ? _('English only') : _('Multilingual')}
 			</li>
-			<li class="rounded-full bg-gray-100 px-2 py-1">
+			<li
+				class="rounded-full bg-gray-100 px-2 py-1"
+				title={cached ? undefined : _('{0} download', formatSize(weights.downloadMB * 1e6))}
+			>
 				{#if cached}
 					<span class="icon icon-[mdi--check] icon-align"></span>
 					{_('Downloaded')}
 				{:else}
 					<span class="icon icon-[mdi--download] icon-align"></span>
-					{_('{0} download', formatSize(weights.downloadMB * 1e6))}
+					{formatSize(weights.downloadMB * 1e6)}
 				{/if}
 			</li>
 			<li class="rounded-full bg-gray-100 px-2 py-1">
 				<span class="icon icon-[mdi--memory] icon-align"></span>
-				{_('~{0} GB memory', model.memoryGB)}
+				{_('~{0} GB RAM', model.memoryGB)}
 			</li>
 		</ul>
-		{#if compatibility}
-			{@const status = statuses[compatibility.status]}
-			<div class="text-xs">
-				<p class={['font-semibold', status.style]}>
-					<span class={['icon icon-align', status.icon]}></span>
-					{_(status.label)}
-				</p>
-				{#each compatibility.reasons as reason (reason)}
-					<p class="text-gray-600">{_(reason)}</p>
-				{/each}
-			</div>
+		{#if compact}
+			{@render statusLabel()}
+			{@render warnings()}
 		{/if}
 	</div>
 
 	{#if !compact}
-		<p class="grow text-sm text-gray-600">{_(model.description)}</p>
-		<div class="space-y-1 text-xs text-gray-600">
-			<ModelRating label={_('Speed')} value={model.speed} />
-			<ModelRating label={_('Accuracy')} value={model.accuracy} />
+		<!-- Warnings come after the description, to keep descriptions aligned between cards -->
+		<div class="flex grow flex-col gap-2">
+			<p class="text-sm text-gray-600">{_(model.description)}</p>
+			{@render warnings()}
+		</div>
+		<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
+			<ModelRating label={_('Speed')} icon="icon-[mdi--speedometer]" value={model.speed} />
+			<ModelRating label={_('Accuracy')} icon="icon-[mdi--target]" value={model.accuracy} />
 		</div>
 	{/if}
 

@@ -136,7 +136,7 @@ function download()
 }
 </script>
 
-<div class="space-y-2">
+<div class="flex flex-col gap-2">
 	{#if running}
 		<div class="flex items-center justify-between gap-2 text-sm text-gray-700">
 			<span>
@@ -148,7 +148,7 @@ function download()
 			<button type="button" class="btn btn-secondary text-sm" onclick={cancel}>{_('Cancel')}</button>
 		</div>
 	{:else}
-		<button type="button" class="btn btn-primary text-sm" disabled={job !== null} onclick={transcribe}>
+		<button type="button" class="btn btn-primary self-start text-sm" disabled={job !== null} onclick={transcribe}>
 			<span class="icon icon-[mdi--text-recognition]"></span>
 			{_('Transcribe')}
 		</button>

@@ -13,10 +13,10 @@ const locale = {
 	'Most accurate, for powerful computers with a graphics card.': 'Le plus précis, pour les ordinateurs puissants avec une carte graphique.',
 	'Small and quick, English speech only.': 'Petit et rapide, pour l’anglais uniquement.',
 	// Model picker
-	'English only': 'Anglais uniquement',
+	'English only': 'Anglais',
 	'Multilingual': 'Multilingue',
 	'{0} download': '{0} à télécharger',
-	'~{0} GB memory': '~{0} Go de mémoire',
+	'~{0} GB RAM': '~{0} GB RAM',
 	'Speed': 'Vitesse',
 	'Accuracy': 'Précision',
 	'Choose a model': 'Choisir un modèle',
@@ -69,7 +69,7 @@ const locale = {
 	'Probably too large for a phone or tablet.': 'Probablement trop gros pour un téléphone ou une tablette.',
 	'The download may not fit in the browser storage.': 'Le téléchargement risque de ne pas tenir dans le stockage du navigateur.',
 	'Will run on the processor, expect it to be slow.': 'S’exécutera sur le processeur, ce qui sera lent.',
-	'Your browser does not report memory, so this is a guess.': 'Votre navigateur n’indique pas la mémoire, ceci est une estimation.',
+	'Device memory unknown, not checked.': 'Mémoire inconnue, non vérifiée.',
 	// Model loading and transcription
 	'Should run well': 'Devrait bien fonctionner',
 	'May struggle': 'Risque de peiner',
@@ -95,6 +95,12 @@ const locale = {
 	'Copied': 'Copié',
 	'Copy': 'Copier',
 	'Download text': 'Télécharger le texte',
+	// Model search
+	'Search models': 'Rechercher un modèle',
+	'Models found: {0}': 'Modèles trouvés : {0}',
+	'No model matches your search.': 'Aucun modèle ne correspond à votre recherche.',
+	// Model family filter
+	'Model family': 'Famille de modèles',
 } as const
 
 export default locale satisfies
