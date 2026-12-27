@@ -158,6 +158,11 @@ const locale = {
 	'Models are downloaded from Hugging Face, without sending it any audio or transcription.': 'Les modèles sont téléchargés depuis Hugging Face, sans lui envoyer d’audio ni de transcription.',
 	'Your last recording, your settings and the models are kept in this browser only.': 'Votre dernier enregistrement, vos réglages et les modèles sont conservés uniquement dans ce navigateur.',
 	'The model is downloaded once from Hugging Face.': 'Le modèle est téléchargé une seule fois depuis Hugging Face.',
+	// Audio player
+	'Play': 'Lire',
+	'Pause': 'Pause',
+	'Playback position': 'Position de lecture',
+	'Mute': 'Couper le son',
 } as const
 
 export default locale satisfies

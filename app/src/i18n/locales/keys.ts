@@ -156,6 +156,11 @@ export const localeKeys = [
 	'Models are downloaded from Hugging Face, without sending it any audio or transcription.',
 	'Your last recording, your settings and the models are kept in this browser only.',
 	'The model is downloaded once from Hugging Face.',
+	// Audio player
+	'Play',
+	'Pause',
+	'Playback position',
+	'Mute',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

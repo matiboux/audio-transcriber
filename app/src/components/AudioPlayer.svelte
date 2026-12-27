@@ -1,0 +1,125 @@
+<script lang="ts">
+import { formatDuration } from '~/audio/format'
+import { i18nFactory } from '~/i18n'
+
+let { locale, src }: { locale?: string | undefined, src: string } = $props()
+
+const _ = $derived(i18nFactory(locale))
+
+let audio: HTMLAudioElement
+let paused = $state(true)
+let muted = $state(false)
+let time = $state(0)
+let duration = $state(0)
+let probing = false
+
+const filled = $derived(duration > 0 ? Math.min(100, (time / duration) * 100) : 0)
+
+function onLoadedMetadata()
+{
+	if (Number.isFinite(audio.duration))
+	{
+		duration = audio.duration
+		return
+	}
+
+	// Browser recordings do not store their length, seeking past the end reveals it
+	probing = true
+	audio.currentTime = 1e101
+}
+
+function onDurationChange()
+{
+	if (!Number.isFinite(audio.duration))
+	{
+		return
+	}
+
+	duration = audio.duration
+	if (probing)
+	{
+		probing = false
+		audio.currentTime = 0
+	}
+}
+
+function toggle()
+{
+	if (audio.paused)
+	{
+		audio.play().catch(error => console.error(error))
+	}
+	else
+	{
+		audio.pause()
+	}
+}
+
+function seek(event: Event & { currentTarget: HTMLInputElement })
+{
+	time = Number(event.currentTarget.value)
+	audio.currentTime = time
+}
+</script>
+
+<audio
+	bind:this={audio}
+	{src}
+	{muted}
+	preload="metadata"
+	onloadedmetadata={onLoadedMetadata}
+	ondurationchange={onDurationChange}
+	ontimeupdate={() => time = probing ? 0 : audio.currentTime}
+	onplay={() => paused = false}
+	onpause={() => paused = true}
+></audio>
+
+<div class="flex items-center gap-3 rounded-lg bg-gray-100 p-2">
+	<button type="button" class="btn btn-primary size-9 shrink-0 rounded-full p-0" aria-label={paused ? _('Play') : _('Pause')} onclick={toggle}>
+		<span class={['icon text-xl', paused ? 'icon-[mdi--play]' : 'icon-[mdi--pause]']}></span>
+	</button>
+	<input
+		type="range"
+		class="seek min-w-0 flex-1"
+		style={`--filled: ${filled}%`}
+		min="0"
+		max={duration || 1}
+		step="any"
+		value={time}
+		disabled={duration === 0}
+		aria-label={_('Playback position')}
+		aria-valuetext={formatDuration(time)}
+		oninput={seek}
+	/>
+	<span class="shrink-0 text-xs tabular-nums text-gray-600">{formatDuration(time)} / {formatDuration(duration)}</span>
+	<button type="button" class="btn shrink-0 px-1.5 text-gray-600 enabled:hover:bg-gray-200" aria-label={_('Mute')} aria-pressed={muted} onclick={() => muted = !muted}>
+		<span class={['icon text-lg', muted ? 'icon-[mdi--volume-off]' : 'icon-[mdi--volume-high]']}></span>
+	</button>
+</div>
+
+<style lang="scss">
+@reference "#tailwind.css";
+
+.seek {
+	@apply h-4 cursor-pointer appearance-none bg-transparent disabled:cursor-default;
+
+	// Each engine styles its own parts, one rule per selector or it is dropped
+	&::-webkit-slider-runnable-track {
+		@apply h-1.5 rounded-full;
+		background: linear-gradient(to right, var(--color-blue-600) var(--filled), var(--color-gray-300) var(--filled));
+	}
+	&::-webkit-slider-thumb {
+		@apply size-3.5 appearance-none rounded-full bg-blue-600;
+		margin-top: -4px;
+	}
+	&::-moz-range-track {
+		@apply h-1.5 rounded-full bg-gray-300;
+	}
+	&::-moz-range-progress {
+		@apply h-1.5 rounded-full bg-blue-600;
+	}
+	&::-moz-range-thumb {
+		@apply size-3.5 rounded-full border-0 bg-blue-600;
+	}
+}
+</style>
