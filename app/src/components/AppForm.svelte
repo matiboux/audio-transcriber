@@ -218,16 +218,16 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 
 		<div class="flex flex-wrap items-center justify-center gap-3">
 			{#if phase === 'recording' || phase === 'stopping'}
-				<button type="button" class="btn btn-danger px-6 py-3" disabled={phase === 'stopping'} onclick={stop}>
+				<button type="button" class="btn btn-danger px-6" disabled={phase === 'stopping'} onclick={stop}>
 					<span class="icon icon-[mdi--stop]"></span>
 					{_('Stop Capture')}
 				</button>
 			{:else}
-				<button type="button" class="btn btn-primary px-6 py-3" disabled={phase === 'starting'} onclick={start}>
+				<button type="button" class="btn btn-primary px-6" disabled={phase === 'starting'} onclick={start}>
 					<span class="icon icon-[mdi--record]"></span>
 					{phase === 'starting' ? _('Waiting for permission…') : _('Start Capture')}
 				</button>
-				<button type="button" class="btn btn-secondary py-3" disabled={busy} onclick={() => fileInput.click()}>
+				<button type="button" class="btn btn-secondary" disabled={busy} onclick={() => fileInput.click()}>
 					<span class="icon icon-[mdi--upload]"></span>
 					{_('Upload Recording')}
 				</button>
