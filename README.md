@@ -24,7 +24,7 @@ What each family can do, and what the app currently offers (✅ offered, ➖ the
 | Word timestamps | ➖ [4] | ➖ [4] | ❌ | ❌ | ✅ |
 | Verbatim or clean mode | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Punctuation and capitals | ✅ | ✅ | ✅ | ❌ [5] | ✅ |
-| Speaker diarization | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Speaker diarization [6] | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 1. Whisper identifies languages, but Transformers.js does not implement it yet and falls back to English,
    so the app always sends a language.
@@ -34,8 +34,25 @@ What each family can do, and what the app currently offers (✅ offered, ➖ the
 4. Needs weights exported with cross-attentions, such as the `_timestamped` repositories
    (e.g. `onnx-community/whisper-base_timestamped`). The ones in the catalog do not have them.
 5. [Parakeet CTC](https://huggingface.co/nvidia/parakeet-ctc-0.6b) writes in the lowercase English alphabet.
+6. No speech model does it by itself, see below.
 
 The table follows the model cards and the Transformers.js version pinned by the app.
+
+### Speaker diarization
+
+Speakers are identified before transcribing, then each of their turns is transcribed on its own,
+so it works with every model. Each line starts with the time of the turn and the speaker.
+
+Two more models are downloaded on first use (about 33 MB), and run on WebAssembly:
+
+- [pyannote segmentation 3.0](https://huggingface.co/onnx-community/pyannote-segmentation-3.0) (MIT)
+  finds speech and speaker changes.
+- [WeSpeaker ResNet34-LM](https://huggingface.co/onnx-community/wespeaker-voxceleb-resnet34-LM)
+  ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), by the [WeSpeaker](https://github.com/wenet-e2e/wespeaker) authors)
+  compares voices, which are then grouped.
+
+The number of speakers is guessed unless set. Expect mistakes with overlapping voices,
+similar voices, very short answers and noisy recordings.
 
 
 ## Getting started
