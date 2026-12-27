@@ -150,28 +150,44 @@ async function openPicker()
 						{_('Transcribe')}
 					</button>
 				{/if}
-				{#if !cached && engineState.status === 'idle'}
-					<DownloadButton {locale} {model} backends={compatibility?.backends ?? []} />
-				{/if}
 				{#if job !== null}
-					<button type="button" class="btn btn-secondary" onclick={onCancel}>{_('Cancel')}</button>
-				{:else if engineState.status === 'idle'}
-					<button
-						type="button"
-						class={['btn', onTranscribe ? 'btn-secondary' : 'btn-primary']}
-						disabled={downloading || !compatibility || compatibility.status === 'unsupported'}
-						onclick={load}
-					>
-						<span class="icon icon-[mdi--memory]"></span>
-						{#if onTranscribe}
-							{_('Load')}
-						{:else}
-							{compatibility?.status === 'warning' ? _('Load anyway') : _('Load model')}
-						{/if}
+					<button type="button" class="btn btn-secondary" onclick={onCancel}>
+						<span class="icon icon-[mdi--close] text-lg"></span>
+						{_('Cancel')}
 					</button>
+				{:else if engineState.status === 'idle'}
+					{#if cached}
+						<button
+							type="button"
+							class={['btn', onTranscribe ? 'btn-secondary' : 'btn-primary']}
+							disabled={downloading || !compatibility || compatibility.status === 'unsupported'}
+							onclick={load}
+						>
+							<span class="icon icon-[mdi--memory]"></span>
+							{#if onTranscribe}
+								{_('Load')}
+							{:else}
+								{compatibility?.status === 'warning' ? _('Load anyway') : _('Load model')}
+							{/if}
+						</button>
+					{:else}
+						<DownloadButton
+							{locale}
+							{model}
+							backends={compatibility?.backends ?? []}
+							primary={!onTranscribe}
+							withText
+						/>
+					{/if}
 				{:else}
 					<button type="button" class="btn btn-secondary" onclick={() => engine.unload()}>
-						{engineState.status === 'loading' ? _('Cancel') : _('Unload')}
+						{#if engineState.status === 'loading'}
+							<span class="icon icon-[mdi--close] text-lg"></span>
+							{_('Cancel')}
+						{:else}
+							<span class="icon icon-[mdi--eject]"></span>
+							{_('Unload')}
+						{/if}
 					</button>
 				{/if}
 				<button type="button" class="btn btn-secondary" disabled={job !== null} onclick={openPicker}>
@@ -188,6 +204,9 @@ async function openPicker()
 			{#if job === null}
 				<LoadingProgress {locale} progress={engineState.progress} />
 			{/if}
+		{/if}
+		{#if downloading}
+			<LoadingProgress {locale} title={_('Downloading model…')} progress={download!.progress} />
 		{/if}
 		{#if download?.error && download.modelId === model.id}
 			<p class="rounded-lg bg-red-50 p-3 text-red-700">{_('The download failed: {0}', download.error)}</p>
