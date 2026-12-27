@@ -189,6 +189,9 @@ export const localeKeys = [
 	// Time
 	'~{0} left',
 	'Transcribed in {0}',
+	// Partial transcript
+	'Copy partial text',
+	'Download partial text',
 ] as const satisfies DefaultLocale
 
 export type DefaultLocaleConst = typeof localeKeys

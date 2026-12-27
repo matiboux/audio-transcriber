@@ -191,6 +191,9 @@ const locale = {
 	// Time
 	'~{0} left': 'reste ~{0}',
 	'Transcribed in {0}': 'Transcrit en {0}',
+	// Partial transcript
+	'Copy partial text': 'Copier le texte partiel',
+	'Download partial text': 'Télécharger le texte partiel',
 } as const
 
 export default locale satisfies

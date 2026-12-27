@@ -93,6 +93,9 @@ async function handle(request: EngineRequest)
 	// Parts differ a lot in length, so progress is measured in audio rather than in parts
 	const length = parts.reduce((sum, part) => sum + part.segment.length, 0)
 	let processed = 0
+	// Tokens written by the decoder alone and the time they took, models without one have none
+	let decoded = 0
+	let decoding = 0
 	const seconds = length / SAMPLE_RATE
 	const started = performance.now()
 	logInfo(`Transcribing ${seconds.toFixed(1)} s of audio in ${parts.length} parts`
@@ -154,14 +157,20 @@ async function handle(request: EngineRequest)
 			text = `${text} ${said}`.trim()
 		}
 		// The first token comes after preparing the audio and encoding it, the others from the decoder alone
-		const rate = (stopping.tokens - 1) / ((performance.now() - stopping.firstAt) / 1000)
+		const elapsed = (performance.now() - stopping.firstAt) / 1000
+		const rate = (stopping.tokens - 1) / elapsed
+		if (stopping.tokens > 1)
+		{
+			decoded += stopping.tokens - 1
+			decoding += elapsed
+		}
 		logDebug(`Part ${index + 1} of ${parts.length}: ${(segment.length / SAMPLE_RATE).toFixed(1)} s of audio in ${since(partStarted)}`
 			+ (stopping.tokens > 1
 				? `, first token after ${((stopping.firstAt - partStarted) / 1000).toFixed(2)} s,`
 					+ ` then ${stopping.tokens - 1} tokens at ${rate.toFixed(1)} tokens/s`
 				: ''))
 		processed += segment.length
-		send({ type: 'partial', text, done: index + 1, total: parts.length, progress: processed / length })
+		send({ type: 'partial', text, done: index + 1, total: parts.length, progress: processed / length, ...decoding > 0 && { tokensPerSecond: decoded / decoding } })
 	}
 	const speed = seconds / ((performance.now() - started) / 1000)
 	logInfo(`Transcribed in ${since(started)}, ${speed.toFixed(1)}× real time`)
