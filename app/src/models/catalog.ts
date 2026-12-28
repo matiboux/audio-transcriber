@@ -267,7 +267,8 @@ export function resolveLanguage(model: SpeechModel, chosen: string, pageLocale =
 		return model.languageCodes?.includes(chosen) ?? true ? chosen || null : null
 	}
 
-	return [ chosen, pageLocale ].find(code => code && (model.languageCodes?.includes(code) ?? true)) ?? 'en'
+	return [ chosen, pageLocale, 'en' ].find(code => code && (model.languageCodes?.includes(code) ?? true))
+		?? model.languageCodes![0]!
 }
 
 export const modelFamilies = [ ...new Set(speechModels.map(model => model.family)) ]
