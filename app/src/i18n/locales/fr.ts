@@ -107,6 +107,13 @@ const locale = {
 	'Tiny and very fast, in Spanish, Italian and Portuguese.': 'Minuscule et très rapide, en espagnol, italien et portugais.',
 	'License: {0}': 'Licence : {0}',
 	'Model by {0}, from {1} on Hugging Face': 'Modèle de {0}, depuis {1} sur Hugging Face',
+	'Credits': 'Crédits',
+	'The license and source of each model are on its card.': 'La licence et la source de chaque modèle sont sur sa fiche.',
+	'by {0}': 'par {0}',
+	'runs the models': 'exécute les modèles',
+	'runs the TinyASR models, downloaded from GitHub': 'exécute les modèles TinyASR, téléchargé depuis GitHub',
+	'finds who speaks when': 'repère qui parle et quand',
+	'compares voices': 'compare les voix',
 	'Very large model, needs a powerful computer.': 'Très gros modèle, nécessite un ordinateur puissant.',
 	// Model sorting
 	'Score': 'Score',

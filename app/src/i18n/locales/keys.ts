@@ -105,6 +105,13 @@ export const localeKeys = [
 	'Tiny and very fast, in Spanish, Italian and Portuguese.',
 	'License: {0}',
 	'Model by {0}, from {1} on Hugging Face',
+	'Credits',
+	'The license and source of each model are on its card.',
+	'by {0}',
+	'runs the models',
+	'runs the TinyASR models, downloaded from GitHub',
+	'finds who speaks when',
+	'compares voices',
 	'Very large model, needs a powerful computer.',
 	// Model sorting
 	'Score',
