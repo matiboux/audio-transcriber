@@ -102,6 +102,9 @@ const locale = {
 	'Fast on English, in lowercase without punctuation.': 'Rapide en anglais, en minuscules et sans ponctuation.',
 	'Accurate in 14 languages, in a mid-sized download.': 'Précis en 14 langues, avec un téléchargement moyen.',
 	'Very large and accurate, in 14 languages.': 'Très gros et précis, en 14 langues.',
+	'Tiny and very fast, in English, Russian and Ukrainian.': 'Minuscule et très rapide, en anglais, russe et ukrainien.',
+	'Tiny and very fast, in French and German.': 'Minuscule et très rapide, en français et allemand.',
+	'Tiny and very fast, in Spanish, Italian and Portuguese.': 'Minuscule et très rapide, en espagnol, italien et portugais.',
 	'Very large model, needs a powerful computer.': 'Très gros modèle, nécessite un ordinateur puissant.',
 	// Model sorting
 	'Score': 'Score',

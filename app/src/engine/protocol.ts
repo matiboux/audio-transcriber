@@ -43,6 +43,8 @@ export interface DownloadRequest
 	backend: Backend
 	dtype: Weights['dtype']
 	dataFiles: readonly string[]
+	/** Set for the models Transformers.js cannot run, their engine is downloaded too */
+	runtime?: 'tinyasr' | undefined
 	/** Set when the files are not for Transformers.js to list */
 	files?: readonly string[] | undefined
 	revision?: string | undefined

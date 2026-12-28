@@ -5,6 +5,7 @@ import { formatSize } from '~/audio/format'
 import { logInfo, since } from '~/debug/log'
 import { cacheModelFiles, weightFiles } from '~/models/cache'
 import type { DownloadRequest, DownloadResponse } from './protocol'
+import { fetchEngine } from './tinyasr/source'
 
 /** Least time between two reports of progress */
 const PROGRESS_MS = 250
@@ -40,6 +41,10 @@ self.onmessage = async ({ data }: MessageEvent<DownloadRequest>) =>
 				send({ type: 'progress', loaded })
 			}
 		}, revision)
+		if (data.runtime === 'tinyasr')
+		{
+			await fetchEngine()
+		}
 		logInfo(`Downloaded ${repo} in ${since(started)}: ${fetched} files fetched (${formatSize(loaded)}),`
 			+ ` ${files.length - fetched} already stored or not offered`)
 		send({ type: 'done' })

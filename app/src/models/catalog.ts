@@ -17,7 +17,7 @@ export interface SpeechModel
 {
 	id: string
 	name: string
-	family: 'Whisper' | 'Distil-Whisper' | 'Moonshine' | 'Parakeet' | 'Cohere'
+	family: 'Whisper' | 'Distil-Whisper' | 'Moonshine' | 'Parakeet' | 'Cohere' | 'TinyASR'
 	/** Hugging Face repository of the ONNX weights */
 	repo: string
 	/** Commit of the repository to use, instead of its latest */
@@ -48,6 +48,26 @@ const hybrid = { encoder_model: 'fp32', decoder_model_merged: 'q4' } as const
 const quantized = { encoder_model: 'q4', decoder_model_merged: 'q4' } as const
 
 const single = (type: Dtype) => ({ model: type })
+
+/** Telegram's models come in packs of a few languages, each with the same two helpers */
+const tinyAsr = (pack: string, downloadMB: number) => ({
+	repo: 'TelegramMessenger/TinyASR',
+	revision: '7a22af6ecb5b28aab96afb92be6b528b079a4d7d',
+	runtime: 'tinyasr',
+	languages: 'multilingual',
+	segmentTimestamps: true,
+	backends: {
+		wasm: {
+			dtype: single('q4'),
+			// In this order for the worker
+			files: [ `models/${pack}.tzf.gz`, 'models/silero_vad.onnx.gz', 'models/tinypar.tpar.gz' ],
+			downloadMB,
+		},
+	},
+	memoryGB: 1,
+	speed: 5,
+	accuracy: 3,
+} as const)
 
 export type Capability = 'timestamps' | 'language-detection' | 'clean-mode'
 
@@ -247,6 +267,30 @@ export const speechModels = [
 		speed: 1,
 		accuracy: 5,
 		description: 'Very large and accurate, in 14 languages.',
+	},
+	{
+		id: 'tinyasr-en-ru-uk',
+		name: 'TinyASR EN·RU·UK',
+		family: 'TinyASR',
+		...tinyAsr('en-ru-uk', 36),
+		languageCodes: [ 'en', 'ru', 'uk' ],
+		description: 'Tiny and very fast, in English, Russian and Ukrainian.',
+	},
+	{
+		id: 'tinyasr-fr-de',
+		name: 'TinyASR FR·DE',
+		family: 'TinyASR',
+		...tinyAsr('fr-de', 35),
+		languageCodes: [ 'fr', 'de' ],
+		description: 'Tiny and very fast, in French and German.',
+	},
+	{
+		id: 'tinyasr-es-it-pt',
+		name: 'TinyASR ES·IT·PT',
+		family: 'TinyASR',
+		...tinyAsr('en-es-it-pt', 35),
+		languageCodes: [ 'es', 'it', 'pt' ],
+		description: 'Tiny and very fast, in Spanish, Italian and Portuguese.',
 	},
 ] as const satisfies readonly SpeechModel[]
 

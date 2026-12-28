@@ -77,7 +77,7 @@ export function createDownloader(spawn: () => DownloadWorker = createWorker, onD
 			}
 		}
 		worker.onerror = event => fail(event.message || 'The download stopped unexpectedly')
-		worker.postMessage({ repo: model.repo, revision: model.revision, backend, dtype, dataFiles, files } satisfies DownloadRequest)
+		worker.postMessage({ repo: model.repo, revision: model.revision, runtime: model.runtime, backend, dtype, dataFiles, files } satisfies DownloadRequest)
 	}
 
 	return { state, start, cancel }

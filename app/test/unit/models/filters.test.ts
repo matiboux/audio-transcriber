@@ -17,7 +17,9 @@ describe('filterModels', () =>
 		// Hindi is not among the languages of Cohere models
 		const hindi = filterModels(speechModels, { ...noFilters, language: 'hi' })
 		expect(hindi.map(model => model.family)).not.toContain('Cohere')
-		expect(filterModels(speechModels, { ...noFilters, language: 'en' })).toHaveLength(speechModels.length)
+		// Every model knows English, except the ones made for a few other languages
+		expect(speechModels.filter(model => !filterModels(speechModels, { ...noFilters, language: 'en' }).includes(model))
+			.map(model => model.id)).toEqual([ 'tinyasr-fr-de', 'tinyasr-es-it-pt' ])
 	})
 
 	test('splits models by memory without overlap', () =>

@@ -100,6 +100,9 @@ export const localeKeys = [
 	'Fast on English, in lowercase without punctuation.',
 	'Accurate in 14 languages, in a mid-sized download.',
 	'Very large and accurate, in 14 languages.',
+	'Tiny and very fast, in English, Russian and Ukrainian.',
+	'Tiny and very fast, in French and German.',
+	'Tiny and very fast, in Spanish, Italian and Portuguese.',
 	'Very large model, needs a powerful computer.',
 	// Model sorting
 	'Score',

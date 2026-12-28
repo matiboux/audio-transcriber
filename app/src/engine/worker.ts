@@ -10,8 +10,12 @@ import { formatTimestamps } from '~/audio/timestamps'
 import type { Word } from '~/audio/timestamps'
 import type { EngineRequest, EngineResponse } from './protocol'
 import { setVerbose } from './runtime'
+import { loadTinyAsr } from './tinyasr/load'
+import type { TinyAsr } from './tinyasr/load'
 
 let transcriber: AutomaticSpeechRecognitionPipeline | null = null
+/** Set instead for TinyASR, which has its own engine */
+let tinyAsr: TinyAsr | null = null
 
 /** Also notes when tokens come out, which tells where the time of a part goes */
 class Stopping extends InterruptableStoppingCriteria
@@ -44,6 +48,13 @@ async function handle(request: EngineRequest)
 		const name = `${request.repo} on ${request.backend} (${Object.values(request.dtype).join(', ')})`
 		logInfo(`Loading ${name}`)
 		const started = performance.now()
+		if (request.runtime === 'tinyasr')
+		{
+			tinyAsr = await loadTinyAsr(request, send)
+			logInfo(`Loaded ${name} in ${since(started)}`)
+			send({ type: 'ready' })
+			return
+		}
 		let preparing = false
 		transcriber = await pipeline('automatic-speech-recognition', request.repo, {
 			device: request.backend,
@@ -71,7 +82,7 @@ async function handle(request: EngineRequest)
 		return
 	}
 
-	if (!transcriber)
+	if (!transcriber && !tinyAsr)
 	{
 		throw new Error('No model loaded')
 	}
@@ -122,7 +133,8 @@ async function handle(request: EngineRequest)
 		}
 		const partStarted = performance.now()
 		stopping.tokens = 0
-		const output = await transcriber(input, {
+		// TinyASR always knows the language and the time of each word
+		const output = tinyAsr ? tinyAsr(input, language!) : await transcriber!(input, {
 			stopping_criteria: stopping,
 			...language && { language },
 			...mode && { transcript_mode: mode },
