@@ -39,6 +39,15 @@ describe('speech model catalog', () =>
 		expect(resolveLanguage(getSpeechModel('tinyasr-es-it-pt'), '', 'en')).toBe('es')
 	})
 
+	test('credits the author and license of every model', () =>
+	{
+		for (const { author, license } of speechModels)
+		{
+			expect(author).toBeTruthy()
+			expect(license.url).toMatch(/^https:/)
+		}
+	})
+
 	test('has translatable descriptions', () =>
 	{
 		for (const { description } of speechModels)

@@ -13,12 +13,23 @@ export interface Weights
 	downloadMB: number
 }
 
+export interface License
+{
+	name: string
+	/** Full text of the license */
+	url: string
+}
+
 export interface SpeechModel
 {
 	id: string
 	name: string
 	family: 'Whisper' | 'Distil-Whisper' | 'Moonshine' | 'Parakeet' | 'Cohere' | 'TinyASR'
-	/** Hugging Face repository of the ONNX weights */
+	/** Who trained the model, to credit them */
+	author: string
+	/** License of the model */
+	license: License
+	/** Hugging Face repository of the weights */
 	repo: string
 	/** Commit of the repository to use, instead of its latest */
 	revision?: string
@@ -43,6 +54,10 @@ export interface SpeechModel
 	description: string
 }
 
+const apache = { name: 'Apache 2.0', url: 'https://www.apache.org/licenses/LICENSE-2.0' }
+const ccBy = { name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/legalcode' }
+const mit = (repository: string) => ({ name: 'MIT', url: `https://github.com/${repository}/blob/main/LICENSE` })
+
 const compact = { encoder_model: 'q8', decoder_model_merged: 'q8' } as const
 const hybrid = { encoder_model: 'fp32', decoder_model_merged: 'q4' } as const
 const quantized = { encoder_model: 'q4', decoder_model_merged: 'q4' } as const
@@ -53,6 +68,8 @@ const single = (type: Dtype) => ({ model: type })
 const tinyAsr = (pack: string, downloadMB: number) => ({
 	repo: 'TelegramMessenger/TinyASR',
 	revision: '7a22af6ecb5b28aab96afb92be6b528b079a4d7d',
+	author: 'Telegram',
+	license: { name: 'GPL 3.0 or later', url: 'https://huggingface.co/TelegramMessenger/TinyASR/blob/7a22af6ecb5b28aab96afb92be6b528b079a4d7d/LICENSE' },
 	runtime: 'tinyasr',
 	languages: 'multilingual',
 	segmentTimestamps: true,
@@ -102,6 +119,8 @@ export const speechModels = [
 		id: 'whisper-tiny',
 		name: 'Whisper Tiny',
 		family: 'Whisper',
+		author: 'OpenAI',
+		license: apache,
 		repo: 'onnx-community/whisper-tiny',
 		languages: 'multilingual',
 		segmentTimestamps: true,
@@ -118,6 +137,8 @@ export const speechModels = [
 		id: 'whisper-base',
 		name: 'Whisper Base',
 		family: 'Whisper',
+		author: 'OpenAI',
+		license: apache,
 		repo: 'onnx-community/whisper-base',
 		languages: 'multilingual',
 		segmentTimestamps: true,
@@ -134,6 +155,8 @@ export const speechModels = [
 		id: 'whisper-small',
 		name: 'Whisper Small',
 		family: 'Whisper',
+		author: 'OpenAI',
+		license: apache,
 		repo: 'onnx-community/whisper-small',
 		languages: 'multilingual',
 		segmentTimestamps: true,
@@ -150,6 +173,8 @@ export const speechModels = [
 		id: 'whisper-large-v3-turbo',
 		name: 'Whisper Large v3 Turbo',
 		family: 'Whisper',
+		author: 'OpenAI',
+		license: mit('openai/whisper'),
 		repo: 'onnx-community/whisper-large-v3-turbo',
 		languages: 'multilingual',
 		segmentTimestamps: true,
@@ -165,6 +190,8 @@ export const speechModels = [
 		id: 'moonshine-base',
 		name: 'Moonshine Base',
 		family: 'Moonshine',
+		author: 'Useful Sensors',
+		license: mit('moonshine-ai/moonshine'),
 		repo: 'onnx-community/moonshine-base-ONNX',
 		languages: 'english',
 		backends: {
@@ -179,6 +206,8 @@ export const speechModels = [
 		id: 'distil-whisper-small-en',
 		name: 'Distil-Whisper Small',
 		family: 'Distil-Whisper',
+		author: 'Hugging Face',
+		license: mit('huggingface/distil-whisper'),
 		repo: 'onnx-community/distil-small.en',
 		languages: 'english',
 		backends: {
@@ -194,6 +223,8 @@ export const speechModels = [
 		id: 'distil-whisper-large-v3.5',
 		name: 'Distil-Whisper Large v3.5',
 		family: 'Distil-Whisper',
+		author: 'Hugging Face',
+		license: mit('huggingface/distil-whisper'),
 		repo: 'onnx-community/distil-large-v3.5-ONNX',
 		languages: 'english',
 		backends: {
@@ -208,6 +239,8 @@ export const speechModels = [
 		id: 'moonshine-tiny',
 		name: 'Moonshine Tiny',
 		family: 'Moonshine',
+		author: 'Useful Sensors',
+		license: mit('moonshine-ai/moonshine'),
 		repo: 'onnx-community/moonshine-tiny-ONNX',
 		languages: 'english',
 		backends: {
@@ -222,6 +255,8 @@ export const speechModels = [
 		id: 'parakeet-ctc-0.6b',
 		name: 'Parakeet CTC 0.6B',
 		family: 'Parakeet',
+		author: 'NVIDIA',
+		license: ccBy,
 		repo: 'onnx-community/parakeet-ctc-0.6b-ONNX',
 		languages: 'english',
 		backends: {
@@ -237,6 +272,8 @@ export const speechModels = [
 		id: 'cohere-transcribe-2-nano',
 		name: 'Cohere Transcribe 2 Nano',
 		family: 'Cohere',
+		author: 'Cohere',
+		license: apache,
 		repo: 'onnx-community/cohere-transcribe-2.0-nano-ONNX',
 		languages: 'multilingual',
 		languageCodes: cohereLanguages,
@@ -255,6 +292,8 @@ export const speechModels = [
 		id: 'cohere-transcribe-2',
 		name: 'Cohere Transcribe 2',
 		family: 'Cohere',
+		author: 'Cohere',
+		license: apache,
 		repo: 'onnx-community/cohere-transcribe-2.0-ONNX',
 		languages: 'multilingual',
 		languageCodes: cohereLanguages,
