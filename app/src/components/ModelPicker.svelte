@@ -158,7 +158,7 @@ function select(id: string)
 				<p class="relative flex items-center gap-1 text-xs text-gray-600">
 					<span class="icon icon-[mdi--harddisk]"></span>
 					{_('Storage: {0} used, {1} free', formatSize(device.usedStorageMB * 1e6), formatSize(device.freeStorageMB * 1e6))}
-					<InfoTooltip text={_('The browser sets this limit, which can be lower than the free space on the disk.')} />
+					<InfoTooltip text={`${_('The browser sets this limit, which can be lower than the free space on the disk.')} ${_('Downloads unused for {0} days are deleted.', UNUSED_DAYS_BEFORE_DELETION)}`} />
 				</p>
 			{/if}
 		</div>
@@ -345,12 +345,6 @@ function select(id: string)
 				</li>
 			{/each}
 		</ul>
-
-		{#if cachedIds.length > 0}
-			<p class="text-center text-xs text-gray-500">
-				{_('Downloads unused for {0} days are deleted.', UNUSED_DAYS_BEFORE_DELETION)}
-			</p>
-		{/if}
 	</div>
 </dialog>
 
