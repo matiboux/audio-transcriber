@@ -55,7 +55,8 @@ export const localeKeys = [
 	'Made with love by',
 	'and',
 	'Data privacy',
-	'This website uses no cookies and does no tracking.',
+	'This website uses no cookies.',
+	'Anonymized usage statistics (Umami) and error and performance reports (GlitchTip) help us improve it. They never include your audio or transcriptions.',
 	// Compatibility
 	'This browser cannot run models (WebAssembly is missing).',
 	'Needs WebGPU, which this browser or device does not provide.',

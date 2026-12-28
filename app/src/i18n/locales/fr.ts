@@ -57,7 +57,8 @@ const locale = {
 	'Made with love by': 'Créé avec amour par',
 	'and': 'et',
 	'Data privacy': 'Confidentialité des données',
-	'This website uses no cookies and does no tracking.': 'Ce site n’utilise aucun cookie et ne fait aucun suivi.',
+	'This website uses no cookies.': 'Ce site n’utilise aucun cookie.',
+	'Anonymized usage statistics (Umami) and error and performance reports (GlitchTip) help us improve it. They never include your audio or transcriptions.': 'Des statistiques d’utilisation anonymisées (Umami) et des rapports d’erreurs et de performances (GlitchTip) nous aident à l’améliorer. Ils ne contiennent jamais votre audio ni vos transcriptions.',
 	// Compatibility
 	'This browser cannot run models (WebAssembly is missing).': 'Ce navigateur ne peut pas exécuter de modèles (WebAssembly est absent).',
 	'Needs WebGPU, which this browser or device does not provide.': 'Nécessite WebGPU, que ce navigateur ou cet appareil ne fournit pas.',
