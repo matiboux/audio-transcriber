@@ -55,6 +55,17 @@ const statuses = {
 	{/if}
 {/snippet}
 
+{#snippet credits()}
+	<div class="flex items-center gap-1 text-base text-gray-500">
+		<InfoTooltip class="text-gray-500 hover:text-blue-700" text={_('License: {0}', model.license.name)} href={model.license.url}>
+			<span class="icon icon-[mdi--scale-balance]"></span>
+		</InfoTooltip>
+		<InfoTooltip class="text-gray-500 hover:text-blue-700" text={_('Model by {0}, from {1} on Hugging Face', model.author, model.repo)} href={`https://huggingface.co/${model.repo}`}>
+			<span class="icon icon-[mdi--link-variant]"></span>
+		</InfoTooltip>
+	</div>
+{/snippet}
+
 {#snippet warnings()}
 	{#each compatibility?.reasons ?? [] as reason (reason)}
 		<p class="text-xs text-amber-700">{_(reason)}</p>
@@ -70,7 +81,10 @@ const statuses = {
 >
 	<div class={['flex flex-col gap-2', compact && 'min-w-0 sm:flex-1 sm:basis-80']}>
 		<div class={['flex flex-wrap items-center gap-x-3', !compact && 'justify-between']}>
-			<h3 class="font-semibold text-gray-900">{model.name}</h3>
+			<div class="flex items-center gap-2">
+				<h3 class="font-semibold text-gray-900">{model.name}</h3>
+				{@render credits()}
+			</div>
 			{@render statusLabel()}
 		</div>
 		<ul class="flex flex-wrap gap-1.5 text-xs text-gray-700 [&_li_.icon]:text-[1.1em]">

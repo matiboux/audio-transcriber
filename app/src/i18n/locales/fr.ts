@@ -105,6 +105,8 @@ const locale = {
 	'Tiny and very fast, in English, Russian and Ukrainian.': 'Minuscule et très rapide, en anglais, russe et ukrainien.',
 	'Tiny and very fast, in French and German.': 'Minuscule et très rapide, en français et allemand.',
 	'Tiny and very fast, in Spanish, Italian and Portuguese.': 'Minuscule et très rapide, en espagnol, italien et portugais.',
+	'License: {0}': 'Licence : {0}',
+	'Model by {0}, from {1} on Hugging Face': 'Modèle de {0}, depuis {1} sur Hugging Face',
 	'Very large model, needs a powerful computer.': 'Très gros modèle, nécessite un ordinateur puissant.',
 	// Model sorting
 	'Score': 'Score',

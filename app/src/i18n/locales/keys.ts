@@ -103,6 +103,8 @@ export const localeKeys = [
 	'Tiny and very fast, in English, Russian and Ukrainian.',
 	'Tiny and very fast, in French and German.',
 	'Tiny and very fast, in Spanish, Italian and Portuguese.',
+	'License: {0}',
+	'Model by {0}, from {1} on Hugging Face',
 	'Very large model, needs a powerful computer.',
 	// Model sorting
 	'Score',
