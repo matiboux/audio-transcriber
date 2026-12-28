@@ -48,6 +48,7 @@ export function createDownloader(spawn: () => DownloadWorker = createWorker, onD
 		const { dtype, dataFiles = [], downloadMB } = getWeights(model, backend)
 		const fail = (error: string) =>
 		{
+			console.error(`Download of ${model.id} failed: ${error}`)
 			stop()
 			state.set({ modelId: model.id, progress: 0, error })
 		}
