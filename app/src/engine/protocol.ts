@@ -21,7 +21,7 @@ export interface TranscriptionOptions
 }
 
 export type EngineRequest =
-	| { type: 'load', repo: string, backend: Backend, dtype: Weights['dtype'], files: readonly string[], debug: boolean }
+	| { type: 'load', repo: string, revision?: string | undefined, runtime?: 'tinyasr' | undefined, backend: Backend, dtype: Weights['dtype'], files: readonly string[], debug: boolean }
 	| { type: 'transcribe', audio: Float32Array, language: string | null, options: TranscriptionOptions }
 	/** Stops the transcription in progress, keeping the model */
 	| { type: 'cancel' }
@@ -43,6 +43,11 @@ export interface DownloadRequest
 	backend: Backend
 	dtype: Weights['dtype']
 	dataFiles: readonly string[]
+	/** Set for the models Transformers.js cannot run, their engine is downloaded too */
+	runtime?: 'tinyasr' | undefined
+	/** Set when the files are not for Transformers.js to list */
+	files?: readonly string[] | undefined
+	revision?: string | undefined
 }
 
 export type DownloadResponse =

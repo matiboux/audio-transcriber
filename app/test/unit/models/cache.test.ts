@@ -47,6 +47,37 @@ describe('deleteModelFiles', () =>
 	})
 })
 
+describe('models sharing a repository', () =>
+{
+	const english = getSpeechModel('tinyasr-en-ru-uk')
+	const french = getSpeechModel('tinyasr-fr-de')
+	const path = (file: string) => `${french.repo}/resolve/${french.revision}/${file}`
+	const shared = [ path('models/silero_vad.onnx.gz'), path('models/tinypar.tpar.gz') ]
+	const packs = [ path('models/en-ru-uk.tzf.gz'), path('models/fr-de.tzf.gz') ]
+
+	test('are told apart by their own files', async () =>
+	{
+		stubCache([ packs[1]!, ...shared ])
+
+		expect(await isModelCached(french)).toBe(true)
+		expect(await hasModelFiles(french)).toBe(true)
+		expect(await isModelCached(english)).toBe(false)
+		expect(await hasModelFiles(english)).toBe(false)
+	})
+
+	test('keep the shared files until the last one is deleted', async () =>
+	{
+		const remaining = stubCache([ ...packs, ...shared ])
+
+		await deleteModelFiles(french)
+		expect(await isModelCached(english)).toBe(true)
+		expect(await hasModelFiles(french)).toBe(false)
+
+		await deleteModelFiles(english)
+		expect(remaining()).toEqual([])
+	})
+})
+
 describe('weight files', () =>
 {
 	const cohere = getSpeechModel('cohere-transcribe-2-nano')

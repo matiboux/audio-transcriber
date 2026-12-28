@@ -6,8 +6,10 @@ Online audio transcription tool for recordings and meetings.
 ## Transcription models
 
 Models run in the browser with [Transformers.js](https://github.com/huggingface/transformers.js),
-on WebGPU when available and on WebAssembly otherwise. Audio never leaves the device.
-The weights are downloaded from Hugging Face on first use, then cached by the browser.
+on WebGPU when available and on WebAssembly otherwise. TinyASR runs with
+[its own WebAssembly engine](app/src/engine/tinyasr/README.md), on the processor. Audio never leaves the device.
+The weights are downloaded from Hugging Face on first use, then cached by the browser,
+as is the TinyASR engine from GitHub.
 
 The catalog is in [`app/src/models/catalog.ts`](app/src/models/catalog.ts).
 
@@ -15,16 +17,16 @@ The catalog is in [`app/src/models/catalog.ts`](app/src/models/catalog.ts).
 
 What each family can do, and what the app currently offers (✅ offered, ➖ the model can but the app does not, ❌ no).
 
-| Capability | Whisper | Distil-Whisper | Moonshine | Parakeet CTC | Cohere Transcribe 2 |
-| --- | --- | --- | --- | --- | --- |
-| Languages | 99+ (16 offered) | English | English | English | 14 |
-| Language detection | ➖ [1] | ❌ | ❌ | ❌ | ✅ |
-| Translation to English | ➖ [2] | ❌ | ❌ | ❌ | ❌ |
-| Segment timestamps | ✅ | ➖ [3] | ❌ | ❌ | ❌ |
-| Word timestamps | ➖ [4] | ➖ [4] | ❌ | ❌ | ✅ |
-| Verbatim or clean mode | ❌ | ❌ | ❌ | ❌ | ✅ |
-| Punctuation and capitals | ✅ | ✅ | ✅ | ❌ [5] | ✅ |
-| Speaker diarization [6] | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Capability | Whisper | Distil-Whisper | Moonshine | Parakeet CTC | Cohere Transcribe 2 | TinyASR |
+| --- | --- | --- | --- | --- | --- | --- |
+| Languages | 99+ (16 offered) | English | English | English | 14 | 8, in three packs [7] |
+| Language detection | ➖ [1] | ❌ | ❌ | ❌ | ✅ | ➖ [8] |
+| Translation to English | ➖ [2] | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Segment timestamps | ✅ | ➖ [3] | ❌ | ❌ | ❌ | ✅ |
+| Word timestamps | ➖ [4] | ➖ [4] | ❌ | ❌ | ✅ | ➖ [9] |
+| Verbatim or clean mode | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ |
+| Punctuation and capitals | ✅ | ✅ | ✅ | ❌ [5] | ✅ | ✅ |
+| Speaker diarization [6] | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 1. Whisper identifies languages, but Transformers.js does not implement it yet and falls back to English,
    so the app always sends a language.
@@ -35,6 +37,10 @@ What each family can do, and what the app currently offers (✅ offered, ➖ the
    (e.g. `onnx-community/whisper-base_timestamped`). The ones in the catalog do not have them.
 5. [Parakeet CTC](https://huggingface.co/nvidia/parakeet-ctc-0.6b) writes in the lowercase English alphabet.
 6. No speech model does it by itself, see below.
+7. [Telegram TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) covers 75 languages. The catalog has
+   the packs for English, Russian and Ukrainian, for French and German, and for Spanish, Italian and Portuguese.
+8. A separate model, `tinylid`, does it.
+9. The engine times each word, which the app groups into lines.
 
 The table follows the model cards and the Transformers.js version pinned by the app.
 
@@ -93,3 +99,6 @@ The site will be available at [http://localhost:8080](http://localhost:8080).
 Copyright (c) 2024-2025 [Matiboux](https://github.com/matiboux) ([matiboux.me](https://matiboux.me))
 
 Licensed under the [MIT License](https://opensource.org/license/MIT). You can see a copy in the [LICENSE](LICENSE) file.
+
+The [TinyASR engine](app/src/engine/tinyasr/README.md), which browsers download from its own repository,
+is licensed under the GNU GPL v3.0 or later.

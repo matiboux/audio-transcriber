@@ -1,22 +1,34 @@
+import { speechModels } from './catalog'
 import type { Dtype, SpeechModel, Weights } from './catalog'
 import { EMBEDDING_REPO, SEGMENTATION_REPO } from '~/diarization/pipeline'
 
 const suffixes: Record<Dtype, string> = { fp32: '', q4: '_q4', q8: '_quantized' }
 
 /** Cache filled by Transformers.js, read directly to avoid loading the library */
-const CACHE_NAME = 'transformers-cache'
+export const CACHE_NAME = 'transformers-cache'
 
 /** Weight files a backend needs, as paths in the repository */
-export function weightFiles({ dtype, dataFiles = [] }: Pick<Weights, 'dtype' | 'dataFiles'>): string[]
+export function weightFiles({ dtype, dataFiles = [], files }: Pick<Weights, 'dtype' | 'dataFiles'> & { files?: readonly string[] | undefined }): string[]
 {
+	if (files)
+	{
+		return [ ...files ]
+	}
+
 	return Object.entries(dtype)
 		.map(([ name, type ]) => `${name}${suffixes[type]}.onnx`)
 		.concat(dataFiles)
 		.map(file => `onnx/${file}`)
 }
 
-/** Stored files of a model, whatever the backend */
-async function modelRequests(model: SpeechModel)
+/** Files named by the catalog, none for the models Transformers.js lists itself */
+const namedFiles = (model: SpeechModel) =>
+	Object.values(model.backends).flatMap(weights => weights.files ?? [])
+
+const isFile = (url: string, files: readonly string[]) => files.some(file => url.endsWith(`/${file}`))
+
+/** Stored files of the repository of a model */
+async function repoRequests(model: SpeechModel)
 {
 	const cache = await globalThis.caches?.open(CACHE_NAME)
 	const requests = (await cache?.keys() ?? [])
@@ -25,13 +37,43 @@ async function modelRequests(model: SpeechModel)
 	return { cache, requests }
 }
 
+/**
+ * Stored files of a model, whatever the backend. Several models can come from one repository,
+ * and share some of its files: those are left to the other models stored.
+ */
+async function modelRequests(model: SpeechModel)
+{
+	const { cache, requests } = await repoRequests(model)
+	const named = namedFiles(model)
+	if (named.length === 0)
+	{
+		return { cache, requests }
+	}
+
+	const others = speechModels
+		.filter((other: SpeechModel) => other.repo === model.repo && other.id !== model.id)
+		.map(namedFiles)
+	const stored = (files: readonly string[]) => requests.some(({ url }) => isFile(url, files))
+	// A model is stored once one of the files only it uses is
+	const ownFiles = (files: string[], rest: string[][]) => files.filter(file => !rest.some(other => other.includes(file)))
+	if (!stored(ownFiles(named, others)))
+	{
+		return { cache, requests: [] }
+	}
+	const kept = others.filter(files => stored(ownFiles(files, [ named ]))).flat()
+
+	return { cache, requests: requests.filter(({ url }) => isFile(url, named) && !isFile(url, kept)) }
+}
+
 /** Whether the weights of a model are already stored by the browser, for any backend */
 export async function isModelCached(model: SpeechModel): Promise<boolean>
 {
-	const urls = (await modelRequests(model)).requests.map(request => request.url)
+	const urls = (await repoRequests(model)).requests.map(request => request.url)
 
 	return Object.values(model.backends).some(weights =>
-		weightFiles(weights).every(file => urls.some(url => url.endsWith(`/${file}`))),
+		weightFiles(weights).every(file => urls.some(url => url.endsWith(model.revision
+			? `/resolve/${model.revision}/${file}`
+			: `/${file}`))),
 	)
 }
 
@@ -101,6 +143,9 @@ function inBlocks(onBytes: (bytes: number) => void)
 	})
 }
 
+export const modelFileUrl = (repo: string, file: string, revision = 'main') =>
+	`https://huggingface.co/${repo}/resolve/${revision}/${file}`
+
 /**
  * Stores files of a model where Transformers.js looks for them,
  * without loading anything into memory. Returns how many had to be fetched.
@@ -109,6 +154,7 @@ export async function cacheModelFiles(
 	repo: string,
 	files: readonly string[],
 	onBytes: (bytes: number) => void,
+	revision?: string,
 ): Promise<number>
 {
 	let fetched = 0
@@ -116,7 +162,7 @@ export async function cacheModelFiles(
 
 	for (const file of files)
 	{
-		const url = `https://huggingface.co/${repo}/resolve/main/${file}`
+		const url = modelFileUrl(repo, file, revision)
 		if (await cache.match(url))
 		{
 			continue
@@ -124,7 +170,7 @@ export async function cacheModelFiles(
 
 		const response = await fetch(url)
 		// Some configuration files are optional, the weights are not
-		if (response.status === 404 && !file.startsWith('onnx/'))
+		if (response.status === 404 && !file.startsWith('onnx/') && !file.startsWith('models/'))
 		{
 			continue
 		}

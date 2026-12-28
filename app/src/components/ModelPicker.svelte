@@ -2,6 +2,7 @@
 import { onMount } from 'svelte'
 
 import ConfirmDialog from './ConfirmDialog.svelte'
+import CreditsDialog from './CreditsDialog.svelte'
 import DownloadButton from './DownloadButton.svelte'
 import InfoTooltip from './InfoTooltip.svelte'
 import ModelCard from './ModelCard.svelte'
@@ -53,6 +54,7 @@ let download = $state.raw<DownloadState | null>(null)
 let dialog: HTMLDialogElement
 let searchInput: HTMLInputElement
 let confirmation: ConfirmDialog
+let creditsDialog: CreditsDialog
 
 onMount(() =>
 {
@@ -139,20 +141,26 @@ function select(id: string)
 	onclick={event => event.target === dialog && dialog.close()}
 >
 	<div class="flex flex-col gap-4 p-4 sm:p-6">
-		<div class="flex items-center justify-between gap-4">
-			<div class="flex flex-col gap-1">
+		<div class="flex flex-col gap-1">
+			<div class="flex items-center justify-between gap-4">
 				<h2 id="model-picker-title" class="text-xl font-bold">{_('Choose a model')}</h2>
-				{#if device?.usedStorageMB != null && device.freeStorageMB !== null}
-					<p class="relative flex items-center gap-1 text-xs text-gray-600">
-						<span class="icon icon-[mdi--harddisk]"></span>
-						{_('Storage: {0} used, {1} free', formatSize(device.usedStorageMB * 1e6), formatSize(device.freeStorageMB * 1e6))}
-						<InfoTooltip text={_('The browser sets this limit, which can be lower than the free space on the disk.')} />
-					</p>
-				{/if}
+				<div class="flex gap-2">
+					<button type="button" class="btn btn-secondary" aria-haspopup="dialog" title={_('Credits')} onclick={() => creditsDialog.open()}>
+						<span class="icon icon-[mdi--copyright]"></span>
+						<span class="sr-only sm:not-sr-only">{_('Credits')}</span>
+					</button>
+					<button type="button" class="btn btn-secondary" onclick={() => dialog.close()}>
+						{_('Close')}
+					</button>
+				</div>
 			</div>
-			<button type="button" class="btn btn-secondary" onclick={() => dialog.close()}>
-				{_('Close')}
-			</button>
+			{#if device?.usedStorageMB != null && device.freeStorageMB !== null}
+				<p class="relative flex items-center gap-1 text-xs text-gray-600">
+					<span class="icon icon-[mdi--harddisk]"></span>
+					{_('Storage: {0} used, {1} free', formatSize(device.usedStorageMB * 1e6), formatSize(device.freeStorageMB * 1e6))}
+					<InfoTooltip text={`${_('The browser sets this limit, which can be lower than the free space on the disk.')} ${_('Downloads unused for {0} days are deleted.', UNUSED_DAYS_BEFORE_DELETION)}`} />
+				</p>
+			{/if}
 		</div>
 
 		<div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
@@ -337,13 +345,9 @@ function select(id: string)
 				</li>
 			{/each}
 		</ul>
-
-		{#if cachedIds.length > 0}
-			<p class="text-center text-xs text-gray-500">
-				{_('Downloads unused for {0} days are deleted.', UNUSED_DAYS_BEFORE_DELETION)}
-			</p>
-		{/if}
 	</div>
 </dialog>
+
+<CreditsDialog bind:this={creditsDialog} {locale} />
 
 <ConfirmDialog bind:this={confirmation} {locale} confirmLabel={_('Delete')} />

@@ -45,7 +45,7 @@ export function createDownloader(spawn: () => DownloadWorker = createWorker, onD
 			return
 		}
 
-		const { dtype, dataFiles = [], downloadMB } = getWeights(model, backend)
+		const { dtype, dataFiles = [], files, downloadMB } = getWeights(model, backend)
 		const fail = (error: string) =>
 		{
 			console.error(`Download of ${model.id} failed: ${error}`)
@@ -78,7 +78,7 @@ export function createDownloader(spawn: () => DownloadWorker = createWorker, onD
 			}
 		}
 		worker.onerror = event => fail(event.message || 'The download stopped unexpectedly')
-		worker.postMessage({ repo: model.repo, backend, dtype, dataFiles } satisfies DownloadRequest)
+		worker.postMessage({ repo: model.repo, revision: model.revision, runtime: model.runtime, backend, dtype, dataFiles, files } satisfies DownloadRequest)
 	}
 
 	return { state, start, cancel }

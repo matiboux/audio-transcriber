@@ -32,6 +32,22 @@ describe('speech model catalog', () =>
 		expect(resolveLanguage(cohere, 'de', 'fr')).toBe('de')
 	})
 
+	test('falls back to a language of the model when it lacks English', () =>
+	{
+		expect(resolveLanguage(getSpeechModel('tinyasr-fr-de'), '', 'fr')).toBe('fr')
+		expect(resolveLanguage(getSpeechModel('tinyasr-fr-de'), 'de', 'fr')).toBe('de')
+		expect(resolveLanguage(getSpeechModel('tinyasr-es-it-pt'), '', 'en')).toBe('es')
+	})
+
+	test('credits the author and license of every model', () =>
+	{
+		for (const { author, license } of speechModels)
+		{
+			expect(author).toBeTruthy()
+			expect(license.url).toMatch(/^https:/)
+		}
+	})
+
 	test('has translatable descriptions', () =>
 	{
 		for (const { description } of speechModels)
