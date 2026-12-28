@@ -116,7 +116,7 @@ export function createEngine(spawn: () => EngineWorker = createWorker)
 			try
 			{
 				await request(
-					{ type: 'load', repo: model.repo, backend, dtype: weights.dtype, files: weightFiles(weights), debug: debugging() },
+					{ type: 'load', repo: model.repo, revision: model.revision, runtime: model.runtime, backend, dtype: weights.dtype, files: weightFiles(weights), debug: debugging() },
 					'ready',
 					response =>
 					{

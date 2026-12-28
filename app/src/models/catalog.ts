@@ -7,6 +7,8 @@ export interface Weights
 	dtype: Readonly<Record<string, Dtype>>
 	/** Weights stored beside the ONNX files, also needed to run the model */
 	dataFiles?: readonly string[]
+	/** Paths in the repository, for models not laid out as Transformers.js expects */
+	files?: readonly string[]
 	/** Approximate download */
 	downloadMB: number
 }
@@ -18,6 +20,10 @@ export interface SpeechModel
 	family: 'Whisper' | 'Distil-Whisper' | 'Moonshine' | 'Parakeet' | 'Cohere'
 	/** Hugging Face repository of the ONNX weights */
 	repo: string
+	/** Commit of the repository to use, instead of its latest */
+	revision?: string
+	/** Set for the models Transformers.js cannot run */
+	runtime?: 'tinyasr'
 	languages: 'multilingual' | 'english'
 	/** Languages of a multilingual model, when it covers only a few */
 	languageCodes?: readonly string[]
