@@ -73,9 +73,9 @@ export function groupModels<T extends SpeechModel>(
 	return [ ...models ].sort((a, b) => group(a) - group(b))
 }
 
-// English-only models are left out, the app is used in several languages
+// Models for English or a few languages are left out, the app is used in several
 export const defaultModelId = sortModels(
-	speechModels.filter(model => model.languages === 'multilingual' && model.memoryGB <= DEFAULT_MEMORY_BUDGET_GB),
+	speechModels.filter((model: SpeechModel) => model.languages === 'multilingual' && !model.languageCodes && model.memoryGB <= DEFAULT_MEMORY_BUDGET_GB),
 	'score',
 )[0]!.id
 
