@@ -31,7 +31,7 @@ export const credits: readonly Credit[] = [
 		name: 'tinyasr',
 		author: 'dkaraush',
 		source: 'https://github.com/dkaraush/tinyasr',
-		license: { name: 'GPL 3.0 or later', url: 'https://github.com/dkaraush/tinyasr/blob/39021c5372df3d311c9968583c60331e03ab097b/LICENSE' },
+		license: { name: 'Apache 2.0', url: 'https://github.com/dkaraush/tinyasr/blob/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/LICENSE' },
 		role: 'runs the TinyASR models, downloaded from GitHub',
 	},
 	{

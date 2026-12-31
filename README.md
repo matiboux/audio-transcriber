@@ -101,4 +101,4 @@ Copyright (c) 2024-2025 [Matiboux](https://github.com/matiboux) ([matiboux.me](h
 Licensed under the [MIT License](https://opensource.org/license/MIT). You can see a copy in the [LICENSE](LICENSE) file.
 
 The [TinyASR engine](app/src/engine/tinyasr/README.md), which browsers download from its own repository,
-is licensed under the GNU GPL v3.0 or later.
+is licensed under the Apache License 2.0.

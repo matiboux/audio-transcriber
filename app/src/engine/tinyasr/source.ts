@@ -1,8 +1,8 @@
-// The browser downloads the TinyASR engine from its repository: it is GPL-3.0, neither committed
+// The browser downloads the TinyASR engine from its repository when needed: it is neither committed
 // nor served with the app, see README.md
 import { CACHE_NAME } from '~/models/cache'
 
-const COMMIT = '39021c5372df3d311c9968583c60331e03ab097b'
+const COMMIT = 'c2e03f26442ab2e4b9e14c3919a85eede2f86d84'
 
 interface Build
 {
