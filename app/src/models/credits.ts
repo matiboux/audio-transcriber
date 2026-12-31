@@ -32,7 +32,7 @@ export const credits: readonly Credit[] = [
 		author: 'dkaraush',
 		source: 'https://github.com/dkaraush/tinyasr',
 		license: { name: 'Apache 2.0', url: 'https://github.com/dkaraush/tinyasr/blob/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/LICENSE' },
-		role: 'runs the TinyASR models, downloaded from GitHub',
+		role: 'runs the TinyASR models',
 	},
 	{
 		name: 'pyannote segmentation 3.0',

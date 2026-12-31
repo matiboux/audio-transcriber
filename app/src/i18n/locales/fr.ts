@@ -112,7 +112,7 @@ const locale = {
 	'The license and source of each model are on its card.': 'La licence et la source de chaque modèle sont sur sa fiche.',
 	'by {0}': 'par {0}',
 	'runs the models': 'exécute les modèles',
-	'runs the TinyASR models, downloaded from GitHub': 'exécute les modèles TinyASR, téléchargé depuis GitHub',
+	'runs the TinyASR models': 'exécute les modèles TinyASR',
 	'finds who speaks when': 'repère qui parle et quand',
 	'compares voices': 'compare les voix',
 	'Very large model, needs a powerful computer.': 'Très gros modèle, nécessite un ordinateur puissant.',

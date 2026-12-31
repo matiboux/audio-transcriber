@@ -110,7 +110,7 @@ export const localeKeys = [
 	'The license and source of each model are on its card.',
 	'by {0}',
 	'runs the models',
-	'runs the TinyASR models, downloaded from GitHub',
+	'runs the TinyASR models',
 	'finds who speaks when',
 	'compares voices',
 	'Very large model, needs a powerful computer.',
