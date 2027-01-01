@@ -59,3 +59,11 @@ test('shows the 404 page for unknown routes', async ({ page }) =>
 	const response = await page.goto('/does-not-exist')
 	expect(response?.status()).toBe(404)
 });
+
+test('is isolated by its service worker from the second visit', async ({ page }) =>
+{
+	await page.goto('/')
+	await page.evaluate(() => navigator.serviceWorker.ready)
+	await page.reload()
+	expect(await page.evaluate(() => crossOriginIsolated)).toBe(true)
+});
