@@ -41,6 +41,23 @@ on:
       # Application files
       - 'app/**'
 
+  # Run on push on production branches
+  push:
+    branches:
+      # Production
+      - main
+    paths:
+      # CI/CD files
+      - '.github/workflows/check.yml'
+      - 'docker-compose.yml'
+      - 'docker-compose.cicd.yml'
+      - '.github/actions/**'
+      - 'scripts/**'
+      - '.gitleaks-baseline.json'
+      - '.env'
+      # Application files
+      - 'app/**'
+
   # Run on manual triggers
   workflow_dispatch:
 
