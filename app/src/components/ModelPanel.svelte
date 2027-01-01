@@ -77,11 +77,11 @@ onMount(() =>
 		showTimestamps.subscribe(value => timestamps = value),
 		diarization.subscribe(value => diarize = value),
 		speakerCount.subscribe(value => speakers = value),
-		savedSpeakerCounts.subscribe(value => savedCounts = value),
+		savedSpeakerCounts.subscribe(value => savedCounts = [ ...value ]),
 		diarizer.loadedOn.subscribe(value => speakersOn = value),
 		diarizationCached.subscribe(value => speakersCached = value),
 		device.subscribe(value => deviceInfo = value),
-		cachedModelIds.subscribe(value => cachedIds = value),
+		cachedModelIds.subscribe(value => cachedIds = [ ...value ]),
 		activeJob.subscribe(value => job = value),
 		downloader.state.subscribe(value => download = value),
 		engine.state.subscribe(value =>
@@ -103,7 +103,10 @@ onMount(() =>
 
 	return () =>
 	{
-		unsubscribers.forEach(unsubscribe => unsubscribe())
+		for (const unsubscribe of unsubscribers)
+		{
+			unsubscribe()
+		}
 		engine.unload()
 	}
 })

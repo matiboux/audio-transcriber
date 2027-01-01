@@ -1,0 +1,9 @@
+// Svelte components, which `astro check` does not look into
+{
+	"extends": "./tsconfig.json",
+	"include": [
+		"${configDir}/.astro/types.d.ts",
+		"${configDir}/src/env.d.ts",
+		"${configDir}/src/**/*.svelte"
+	]
+}

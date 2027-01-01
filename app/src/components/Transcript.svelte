@@ -85,7 +85,7 @@ function keep(result: string, duration: number | null)
 {
 	const timed = cues
 	identified
-		.then(key => key && saveTranscript({ recording: key, text: result, cues: timed, took: duration }))
+		.then(key => key ? saveTranscript({ recording: key, text: result, cues: timed, took: duration }) : undefined)
 		.catch(error => console.error(error))
 }
 
@@ -108,7 +108,10 @@ onMount(() =>
 	{
 		mounted = false
 		savedSpeakerCounts.set([])
-		unsubscribers.forEach(unsubscribe => unsubscribe())
+		for (const unsubscribe of unsubscribers)
+		{
+			unsubscribe()
+		}
 		if (activeJob.get() === recording.url)
 		{
 			cancel()
@@ -312,7 +315,7 @@ function save(content: string, type: string, extension: string)
 	const url = URL.createObjectURL(new Blob([ content ], { type }))
 	const link = document.createElement('a')
 	link.href = url
-	link.download = recording.filename.replace(/\.[^.]+$/, '') + (partial ? '_partial' : '') + `.${extension}`
+	link.download = `${recording.filename.replace(/\.[^.]+$/, '')}${partial ? '_partial' : ''}.${extension}`
 	link.click()
 	URL.revokeObjectURL(url)
 }

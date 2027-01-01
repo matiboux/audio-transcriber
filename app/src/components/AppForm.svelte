@@ -121,7 +121,10 @@ onMount(() =>
 	{
 		destroyed = true
 		navigator.mediaDevices?.removeEventListener('devicechange', listMicrophones)
-		unsubscribers.forEach(unsubscribe => unsubscribe())
+		for (const unsubscribe of unsubscribers)
+		{
+			unsubscribe()
+		}
 		cancelAnimationFrame(frame)
 		session?.stop()
 		// Kept, to be offered back
@@ -139,7 +142,10 @@ async function listMicrophones()
 
 function clearRecordings()
 {
-	recordings.forEach(({ url }) => URL.revokeObjectURL(url))
+	for (const { url } of recordings)
+	{
+		URL.revokeObjectURL(url)
+	}
 	recordings = []
 }
 

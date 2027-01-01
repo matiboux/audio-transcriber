@@ -1,8 +1,9 @@
 {
 	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
 	"files": {
-		"includes": ["src/**/*.ts", "scripts/**/*.ts", "test/**/*.ts", "*.ts", "*.mjs"]
+		"includes": ["src/**/*.ts", "src/**/*.svelte", "src/**/*.astro", "public/sw.js", "scripts/**/*.ts", "test/**/*.ts", "*.ts", "*.mjs"]
 	},
+	"html": { "experimentalFullSupportEnabled": true },
 	"formatter": { "enabled": false },
 	"assist": { "enabled": false },
 	"linter": {
@@ -12,5 +13,22 @@
 			"style": { "noNonNullAssertion": "off" },
 			"suspicious": { "noExplicitAny": "off" }
 		}
-	}
+	},
+	"overrides": [
+		{
+			"includes": ["**/*.svelte", "**/*.astro"],
+			"linter": {
+				"rules": {
+					"correctness": { "noUnusedVariables": "off", "noUnusedImports": "off" },
+					"style": { "useConst": "off", "useImportType": "off" },
+					"complexity": { "noUselessFragments": "off" },
+					"a11y": {
+						"useKeyWithClickEvents": "off",
+						"useMediaCaption": "off",
+						"useSemanticElements": "off"
+					}
+				}
+			}
+		}
+	]
 }
