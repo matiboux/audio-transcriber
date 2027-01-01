@@ -66,6 +66,15 @@ The number of speakers is guessed unless set. Expect mistakes with overlapping v
 similar voices, very short answers and noisy recordings.
 
 
+### Offline use and speed
+
+A service worker ([`app/public/sw.js`](app/public/sw.js)) keeps the app files in the browser, so the app can be
+installed and opened without a network once it was visited twice. It also makes the page
+[cross-origin isolated](https://developer.mozilla.org/en-US/docs/Web/API/Window/crossOriginIsolated),
+which lets models run on several processor threads. It takes effect from the second visit, in Chromium and Firefox.
+Safari does not support the `credentialless` mode it relies on, and stays on one thread.
+
+
 ## Getting started
 
 ### Development
