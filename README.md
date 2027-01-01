@@ -44,6 +44,10 @@ What each family can do, and what the app currently offers (✅ offered, ➖ the
 
 The table follows the model cards and the Transformers.js version pinned by the app.
 
+### Subtitles
+
+A transcript with timestamps or speakers can also be downloaded as SRT or WebVTT subtitles.
+
 ### Speaker diarization
 
 Speakers are identified before transcribing, then each of their turns is transcribed on its own,

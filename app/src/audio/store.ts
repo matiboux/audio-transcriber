@@ -1,5 +1,6 @@
 import type { Turn } from '~/diarization/turns'
 import type { Recording } from './capture'
+import type { Cue } from './timestamps'
 
 const DATABASE = 'audio-transcriber'
 const STORE = 'recordings'
@@ -12,6 +13,8 @@ export interface SavedTranscript
 	/** Fingerprint of the recording it was made from */
 	recording: string
 	text: string
+	/** Timed lines, for subtitles */
+	cues?: Cue[] | undefined
 	/** Seconds the transcription took, `null` when it was given up before the end */
 	took: number | null
 }

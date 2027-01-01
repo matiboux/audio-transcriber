@@ -6,6 +6,9 @@ import TaskTime from './TaskTime.svelte'
 
 import { decodeAudio } from '~/audio/decode'
 import { formatTimeSpan } from '~/audio/format'
+import { formatSubtitles } from '~/audio/subtitles'
+import type { SubtitleFormat } from '~/audio/subtitles'
+import type { Cue } from '~/audio/timestamps'
 import { fingerprint, loadSavedSpeakerCounts, loadSpeakerTurns, loadTranscript, saveSpeakerTurns, saveTranscript } from '~/audio/store'
 import type { Recording } from '~/audio/capture'
 import { logInfo } from '~/debug/log'
@@ -34,6 +37,7 @@ let { locale, recording }: Props = $props()
 const _ = $derived(i18nFactory(locale))
 
 let text = $state('')
+let cues = $state.raw<Cue[]>([])
 let progress = $state.raw<TranscriptionProgress | null>(null)
 let errorMessage = $state<string | null>(null)
 let job = $state<string | null>(null)
@@ -72,14 +76,16 @@ async function restore()
 	if (saved && mounted && run === 0)
 	{
 		text = saved.text
+		cues = saved.cues ?? []
 		took = saved.took
 	}
 }
 
 function keep(result: string, duration: number | null)
 {
+	const timed = cues
 	identified
-		.then(key => key && saveTranscript({ recording: key, text: result, took: duration }))
+		.then(key => key && saveTranscript({ recording: key, text: result, cues: timed, took: duration }))
 		.catch(error => console.error(error))
 }
 
@@ -137,6 +143,7 @@ export async function transcribe()
 	errorMessage = null
 	progress = null
 	text = ''
+	cues = []
 	copied = false
 	speakersProgress = 0
 	speakersStep = 'loading'
@@ -241,6 +248,7 @@ export async function transcribe()
 					// What was copied no longer is the whole of it
 					copied = copied && text === update.text
 					text = update.text
+					cues = update.cues ?? []
 					// Kept as it grows, in case the page is closed before the end
 					if (text)
 					{
@@ -299,15 +307,20 @@ async function copy()
 	copied = true
 }
 
-function download()
+function save(content: string, type: string, extension: string)
 {
-	const url = URL.createObjectURL(new Blob([ text ], { type: 'text/plain' }))
+	const url = URL.createObjectURL(new Blob([ content ], { type }))
 	const link = document.createElement('a')
 	link.href = url
-	link.download = recording.filename.replace(/\.[^.]+$/, '') + (partial ? '_partial' : '') + '.txt'
+	link.download = recording.filename.replace(/\.[^.]+$/, '') + (partial ? '_partial' : '') + `.${extension}`
 	link.click()
 	URL.revokeObjectURL(url)
 }
+
+const download = () => save(text, 'text/plain', 'txt')
+
+const downloadSubtitles = (format: SubtitleFormat) =>
+	save(formatSubtitles(cues, format), format === 'vtt' ? 'text/vtt' : 'application/x-subrip', format)
 </script>
 
 <div bind:this={element} class={['flex flex-col gap-2', !running && !text && !errorMessage && 'hidden']}>
@@ -373,6 +386,14 @@ function download()
 				<span class="icon icon-[mdi--download]"></span>
 				{partial ? _('Download partial text') : _('Download text')}
 			</button>
+			{#if cues.length > 0}
+				{#each [ 'srt', 'vtt' ] as const as format (format)}
+					<button type="button" class="btn btn-secondary text-sm" onclick={() => downloadSubtitles(format)}>
+						<span class="icon icon-[mdi--subtitles-outline]"></span>
+						{format.toUpperCase()}
+					</button>
+				{/each}
+			{/if}
 			{#if took !== null}
 				<span class="ml-auto text-sm text-gray-500">
 					<span class="icon icon-[mdi--timer-outline] icon-align"></span>
