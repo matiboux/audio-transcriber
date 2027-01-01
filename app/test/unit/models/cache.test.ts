@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
-import { cacheModelFiles, deleteModelFiles, deleteUnusedWeights, hasModelFiles, isModelCached, weightFiles } from '~/models/cache'
+import { cacheModelFiles, deleteModelFiles, deleteOldRevisions, deleteUnusedWeights, hasModelFiles, isModelCached, weightFiles } from '~/models/cache'
 import { getSpeechModel } from '~/models/ranking'
 
 function stubCache(files: string[])
@@ -75,6 +75,21 @@ describe('models sharing a repository', () =>
 
 		await deleteModelFiles(english)
 		expect(remaining()).toEqual([])
+	})
+})
+
+describe('deleteOldRevisions', () =>
+{
+	test('removes the other revisions of that repository only', async () =>
+	{
+		const { repo, revision } = getSpeechModel('tinyasr-fr-de')
+		const current = `${repo}/resolve/${revision}/models/fr-de.tzf.gz`
+		const other = `${repo}-other/resolve/old/models/fr-de.tzf.gz`
+		const remaining = stubCache([ current, `${repo}/resolve/old/models/fr-de.tzf.gz`, other ])
+
+		await deleteOldRevisions(repo, revision!)
+
+		expect(remaining()).toEqual([ `https://huggingface.co/${current}`, `https://huggingface.co/${other}` ])
 	})
 })
 

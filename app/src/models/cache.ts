@@ -99,6 +99,16 @@ export async function deleteUnusedWeights(model: SpeechModel): Promise<void>
 		.map(request => cache!.delete(request)))
 }
 
+/** Deletes the stored files of other revisions of a repository, which nothing reads anymore */
+export async function deleteOldRevisions(repo: string, revision: string): Promise<void>
+{
+	const cache = await caches.open(CACHE_NAME)
+	const current = modelFileUrl(repo, '', revision)
+	await Promise.all((await cache.keys())
+		.filter(({ url }) => url.startsWith(`https://huggingface.co/${repo}/resolve/`) && !url.startsWith(current))
+		.map(request => cache.delete(request)))
+}
+
 /** Writing many small chunks to the cache is slow in some browsers */
 const BLOCK_BYTES = 4e6
 
