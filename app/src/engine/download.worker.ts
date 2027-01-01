@@ -3,7 +3,7 @@ import { ModelRegistry } from '@huggingface/transformers'
 
 import { formatSize } from '~/audio/format'
 import { logInfo, since } from '~/debug/log'
-import { cacheModelFiles, weightFiles } from '~/models/cache'
+import { cacheModelFiles, deleteOldRevisions, weightFiles } from '~/models/cache'
 import type { DownloadRequest, DownloadResponse } from './protocol'
 import { fetchEngine } from './tinyasr/source'
 
@@ -44,6 +44,8 @@ self.onmessage = async ({ data }: MessageEvent<DownloadRequest>) =>
 		if (data.runtime === 'tinyasr')
 		{
 			await fetchEngine()
+			// Only once the new files are all stored, so a failed update keeps the old ones
+			await deleteOldRevisions(repo, revision!)
 		}
 		logInfo(`Downloaded ${repo} in ${since(started)}: ${fetched} files fetched (${formatSize(loaded)}),`
 			+ ` ${files.length - fetched} already stored or not offered`)

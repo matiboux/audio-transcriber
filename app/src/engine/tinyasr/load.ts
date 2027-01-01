@@ -1,5 +1,5 @@
 // Fetches the files of a TinyASR model, then starts its engine with them
-import { cacheModelFiles, CACHE_NAME, modelFileUrl } from '~/models/cache'
+import { cacheModelFiles, CACHE_NAME, deleteOldRevisions, modelFileUrl } from '~/models/cache'
 import type { EngineResponse } from '../protocol'
 import { fetchEngine } from './source'
 import { createTinyAsr } from './tinyasr'
@@ -29,6 +29,10 @@ export async function loadTinyAsr(
 		loaded += bytes
 		send({ type: 'progress', loaded })
 	}, revision)
+	if (revision)
+	{
+		await deleteOldRevisions(repo, revision)
+	}
 	send({ type: 'preparing' })
 
 	const [ wasm, model, vad, paragraphs ] = await Promise.all([
