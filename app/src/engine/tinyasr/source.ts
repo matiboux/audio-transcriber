@@ -1,18 +1,7 @@
-// The browser downloads the TinyASR engine from its repository: it is GPL-3.0, neither committed
-// nor served with the app, see README.md
+// The engine is only downloaded when a TinyASR model is used, from the files served by the app
 import { CACHE_NAME } from '~/models/cache'
-
-const COMMIT = '39021c5372df3d311c9968583c60331e03ab097b'
-
-interface Build
-{
-	file: string
-	sha256: string
-}
-
-/** Needs relaxed SIMD, which not every browser has */
-const relaxed: Build = { file: 'tinyasr-relaxed.wasm', sha256: '02f5b68c069a71596817992adfdfeb1657e979b39fdb9463c48ecbef7acf1e1d' }
-const plain: Build = { file: 'tinyasr.wasm', sha256: 'feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7' }
+import { DIRECTORY, plain, relaxed } from './release'
+import type { ReleaseFile } from './release'
 
 async function matches(data: ArrayBuffer, sha256: string): Promise<boolean>
 {
@@ -21,9 +10,9 @@ async function matches(data: ArrayBuffer, sha256: string): Promise<boolean>
 }
 
 /** Reads a build stored by the browser, or downloads it. Only the expected code is ever returned. */
-async function fetchBuild({ file, sha256 }: Build): Promise<ArrayBuffer>
+async function fetchBuild({ file, sha256 }: ReleaseFile): Promise<ArrayBuffer>
 {
-	const url = `https://raw.githubusercontent.com/dkaraush/tinyasr/${COMMIT}/web/${file}`
+	const url = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${DIRECTORY}/${file}`
 	const cache = await caches.open(CACHE_NAME)
 
 	const stored = await (await cache.match(url))?.arrayBuffer()

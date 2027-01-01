@@ -9,7 +9,7 @@ Models run in the browser with [Transformers.js](https://github.com/huggingface/
 on WebGPU when available and on WebAssembly otherwise. TinyASR runs with
 [its own WebAssembly engine](app/src/engine/tinyasr/README.md), on the processor. Audio never leaves the device.
 The weights are downloaded from Hugging Face on first use, then cached by the browser,
-as is the TinyASR engine from GitHub.
+as is the TinyASR engine, served by the app.
 
 The catalog is in [`app/src/models/catalog.ts`](app/src/models/catalog.ts).
 
@@ -100,5 +100,5 @@ Copyright (c) 2024-2025 [Matiboux](https://github.com/matiboux) ([matiboux.me](h
 
 Licensed under the [MIT License](https://opensource.org/license/MIT). You can see a copy in the [LICENSE](LICENSE) file.
 
-The [TinyASR engine](app/src/engine/tinyasr/README.md), which browsers download from its own repository,
-is licensed under the GNU GPL v3.0 or later.
+The [TinyASR engine](app/src/engine/tinyasr/README.md), which the build downloads from its repository and the app serves,
+is licensed under the Apache License 2.0.

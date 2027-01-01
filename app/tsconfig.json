@@ -23,6 +23,7 @@
     "${configDir}/.astro/types.d.ts",
     "${configDir}/src",
     "${configDir}/test",
+    "${configDir}/scripts",
     "${configDir}/*.ts"
   ],
   "exclude": [

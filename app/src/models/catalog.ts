@@ -67,9 +67,9 @@ const single = (type: Dtype) => ({ model: type })
 /** Telegram's models come in packs of a few languages, each with the same two helpers */
 const tinyAsr = (pack: string, downloadMB: number) => ({
 	repo: 'TelegramMessenger/TinyASR',
-	revision: '7a22af6ecb5b28aab96afb92be6b528b079a4d7d',
+	revision: '0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239',
 	author: 'Telegram',
-	license: { name: 'GPL 3.0 or later', url: 'https://huggingface.co/TelegramMessenger/TinyASR/blob/7a22af6ecb5b28aab96afb92be6b528b079a4d7d/LICENSE' },
+	license: { name: 'Apache 2.0', url: 'https://huggingface.co/TelegramMessenger/TinyASR/blob/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/LICENSE' },
 	runtime: 'tinyasr',
 	languages: 'multilingual',
 	segmentTimestamps: true,
