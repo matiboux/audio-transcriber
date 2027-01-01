@@ -20,15 +20,11 @@ name: Check CI
 
 on:
 
-  # Run on pull requests to primary branches
-  pull_request:
+  # Run on push on production branches
+  push:
     branches:
       # Production
       - main
-      # Staging
-      - staging
-      # Development
-      - dev
     paths:
       # CI/CD files
       - '.github/workflows/check.yml'
@@ -41,11 +37,15 @@ on:
       # Application files
       - 'app/**'
 
-  # Run on push on production branches
-  push:
+  # Run on pull requests to primary branches
+  pull_request:
     branches:
       # Production
       - main
+      # Staging
+      - staging
+      # Development
+      - dev
     paths:
       # CI/CD files
       - '.github/workflows/check.yml'
