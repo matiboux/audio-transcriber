@@ -20,8 +20,8 @@ importers:
         specifier: ^9.1.7
         version: 9.1.7(@types/node@26.6.12)(astro@7.5.3(@types/node@26.6.12)(jiti@2.7.0)(sass@2.3.0)(yaml@2.9.1))(jiti@2.7.0)(sass@2.3.0)(svelte@5.63.0)(typescript@6.0.3)(yaml@2.9.1)
       '@huggingface/transformers':
-        specifier: 4.4.0-next.2
-        version: 4.4.0-next.2(@types/node@26.6.12)
+        specifier: 4.4.0
+        version: 4.4.0(@types/node@26.6.12)
       '@iconify-json/mdi':
         specifier: ^1.2.3
         version: 1.2.3
@@ -420,8 +420,8 @@ packages:
   '@huggingface/tokenizers@0.3.0':
     resolution: {integrity: sha512-QcDF5ptcpX7hy2UBY2cMfNXnixwlvnIfEb8KQQU+UrrpPJZ9DCCuD5aBYfhrAQB0Q/IL7R3aOOXKoCWEUUJkUA==}
 
-  '@huggingface/transformers@4.4.0-next.2':
-    resolution: {integrity: sha512-QJqNKVPc1x3exEW8kwSJz7UgA1Dhp2ci+8QPAvmpY8/AaeU6Lx36RhzVeaLtYNkYwOcoTosnZGgC8wg4wCkuEg==}
+  '@huggingface/transformers@4.4.0':
+    resolution: {integrity: sha512-QVUBzFXaUDpzPHCCNmSVSEUX/zWByHlJe4R0ci6uQaio0j8DAhHpzLjTESIfL6s5BMyIajmjTpc4YHPndVXOsw==}
 
   '@iconify-json/mdi@1.2.3':
     resolution: {integrity: sha512-O3cLwbDOK7NNDf2ihaQOH5F9JglnulNDFV7WprU2dSoZu3h3cWH//h74uQAB87brHmvFVxIOkuBX2sZSzYhScg==}
@@ -2743,7 +2743,7 @@ snapshots:
 
   '@huggingface/tokenizers@0.3.0': {}
 
-  '@huggingface/transformers@4.4.0-next.2(@types/node@26.6.12)':
+  '@huggingface/transformers@4.4.0(@types/node@26.6.12)':
     dependencies:
       '@huggingface/jinja': 0.5.13
       '@huggingface/tokenizers': 0.3.0
