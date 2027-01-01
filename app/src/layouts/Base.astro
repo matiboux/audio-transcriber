@@ -25,6 +25,8 @@ export interface Props
 	themeColor?: string | undefined
 	viewportScale?: number | undefined
 	favicon?: ImageMetadata | string | undefined
+	appleTouchIcon?: string | undefined
+	manifest?: string | undefined
 	socialTitle?: string | I18nKeys | true | undefined
 	socialDescription?: string | I18nKeys | true | undefined
 	socialImage?: URL | string | undefined
@@ -95,6 +97,13 @@ const formatsToType = {
 					[typeof Astro.props.favicon === 'string' ? Astro.props.favicon.split('.').pop()! : Astro.props.favicon.format]
 				}
 			/>
+		}
+
+		{Astro.props.appleTouchIcon &&
+			<link rel="apple-touch-icon" href={Astro.props.appleTouchIcon} />
+		}
+		{Astro.props.manifest &&
+			<link rel="manifest" href={Astro.props.manifest} />
 		}
 
 		{title && (

@@ -14,6 +14,8 @@ export interface Site
 	themeColor?: BaseProps['themeColor']
 	viewportScale?: BaseProps['viewportScale']
 	favicon?: BaseProps['favicon']
+	appleTouchIcon?: BaseProps['appleTouchIcon']
+	manifest?: BaseProps['manifest']
 	socialTitle?: BaseProps['socialTitle']
 	socialDescription?: BaseProps['socialDescription']
 	socialImage?: BaseProps['socialImage']
@@ -21,6 +23,8 @@ export interface Site
 	socialType?: BaseProps['socialType']
 	socialTwitterCard?: BaseProps['socialTwitterCard']
 }
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 
 export const site: Site = {
 	lang: 'en',
@@ -35,6 +39,13 @@ export const site: Site = {
 	viewportScale: 1,
 	socialTitle: true,
 	socialDescription: true,
+	favicon: `${base}/favicon.svg`,
+	appleTouchIcon: `${base}/apple-touch-icon.png`,
+	manifest: `${base}/manifest.json`,
+	// Has to be a full address, which is only known once the site one is set
+	socialImage: import.meta.env.SITE ? new URL(`${base}/social.png`, import.meta.env.SITE).href : undefined,
+	socialType: 'website',
+	socialTwitterCard: 'summary_large_image',
 }
 
 export const githubRepositoryUrl: string = (
