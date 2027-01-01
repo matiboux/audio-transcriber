@@ -44,6 +44,9 @@ on:
   # Run on manual triggers
   workflow_dispatch:
 
+  # Run before deploying, see deploy.yml
+  workflow_call:
+
 # Set default GITHUB_TOKEN permissions for the workflow
 permissions:
   contents: read

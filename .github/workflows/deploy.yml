@@ -39,15 +39,31 @@ concurrency:
 
 jobs:
 
+  # Checks job, nothing is deployed when one of them fails
+  checks:
+    name: Checks
+    uses: ./.github/workflows/check.yml
+
+    # Only run if:
+    # - Deploys are not disabled
+    if: |
+      vars.CI_DISABLE_DEPLOYS != 'true'
+
   # Build job
   build:
     name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
+    # Job dependencies
+    needs:
+      - checks
+
     # Only run if:
     # - Deploys are not disabled
+    # - No check failed (they are skipped when disabled)
     if: |
+      !failure() && !cancelled() &&
       vars.CI_DISABLE_DEPLOYS != 'true'
 
     steps:
@@ -158,6 +174,11 @@ jobs:
     # Job dependencies
     needs:
       - build
+
+    # Skipped checks would otherwise skip this job too
+    if: |
+      !failure() && !cancelled() &&
+      needs.build.result == 'success'
 
     # Set GITHUB_TOKEN permissions for the job
     permissions:
