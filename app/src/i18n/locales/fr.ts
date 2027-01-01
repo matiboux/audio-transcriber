@@ -167,7 +167,7 @@ const locale = {
 	// Privacy
 	'Your audio and transcriptions are processed on your device and are never uploaded.': 'Votre audio et vos transcriptions sont traités sur votre appareil et ne sont jamais envoyés.',
 	'Models are downloaded from Hugging Face, without sending it any audio or transcription.': 'Les modèles sont téléchargés depuis Hugging Face, sans lui envoyer d’audio ni de transcription.',
-	'Your last recording, your settings and the models are kept in this browser only.': 'Votre dernier enregistrement, vos réglages et les modèles sont conservés uniquement dans ce navigateur.',
+	'Your last recording, its transcript, your settings and the models are kept in this browser only.': 'Votre dernier enregistrement, sa transcription, vos réglages et les modèles sont conservés uniquement dans ce navigateur.',
 	'The model is downloaded once from Hugging Face.': 'Le modèle est téléchargé une seule fois depuis Hugging Face.',
 	// Audio player
 	'Play': 'Lire',

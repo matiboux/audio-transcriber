@@ -6,7 +6,7 @@ import TaskTime from './TaskTime.svelte'
 
 import { decodeAudio } from '~/audio/decode'
 import { formatTimeSpan } from '~/audio/format'
-import { fingerprint, loadSavedSpeakerCounts, loadSpeakerTurns, saveSpeakerTurns } from '~/audio/store'
+import { fingerprint, loadSavedSpeakerCounts, loadSpeakerTurns, loadTranscript, saveSpeakerTurns, saveTranscript } from '~/audio/store'
 import type { Recording } from '~/audio/capture'
 import { logInfo } from '~/debug/log'
 import { diarizer } from '~/diarization/diarizer'
@@ -60,6 +60,29 @@ const partial = $derived(running || took === null)
 const speed = $derived(progress?.tokensPerSecond === undefined ? null : `${progress.tokensPerSecond.toFixed(1)} tokens/s`)
 const steps = $derived(1 + Number(findsSpeakers) + Number(loadsFirst))
 
+// Hashing reads the whole recording, so it is only done once
+let identified: Promise<string | null>
+
+/** Brings back what was transcribed of this recording, possibly before a reload */
+async function restore()
+{
+	const key = await identified
+	const saved = key ? await loadTranscript(key) : null
+	// Too late if a new transcription was started meanwhile
+	if (saved && mounted && run === 0)
+	{
+		text = saved.text
+		took = saved.took
+	}
+}
+
+function keep(result: string, duration: number | null)
+{
+	identified
+		.then(key => key && saveTranscript({ recording: key, text: result, took: duration }))
+		.catch(error => console.error(error))
+}
+
 onMount(() =>
 {
 	const unsubscribers = [
@@ -67,11 +90,13 @@ onMount(() =>
 		engine.state.subscribe(value => engineState = value),
 	]
 	mounted = true
+	identified = fingerprint(recording.blob).catch(() => null)
 	// Tells the page what was saved for this recording, possibly before a reload
-	fingerprint(recording.blob)
+	identified
 		.then(key => key ? loadSavedSpeakerCounts(key, DIARIZATION_VERSION) : [])
 		.then(counts => mounted && savedSpeakerCounts.set(counts))
 		.catch(error => console.error(error))
+	restore().catch(error => console.error(error))
 
 	return () =>
 	{
@@ -118,7 +143,7 @@ export async function transcribe()
 	// Finding the speakers takes a while, so it is only done once per recording and setting
 	const diarize = diarization.get()
 	const speakers = speakerCount.get()
-	const key = diarize ? await fingerprint(recording.blob).catch(() => null) : null
+	const key = diarize ? await identified : null
 	const saved = key ? await loadSpeakerTurns(key, speakers, DIARIZATION_VERSION).catch(() => null) : null
 	if (current !== run)
 	{
@@ -216,6 +241,11 @@ export async function transcribe()
 					// What was copied no longer is the whole of it
 					copied = copied && text === update.text
 					text = update.text
+					// Kept as it grows, in case the page is closed before the end
+					if (text)
+					{
+						keep(text, null)
+					}
 				}
 			}, {
 				...turns && { turns },
@@ -238,6 +268,7 @@ export async function transcribe()
 		{
 			took = (performance.now() - startedAt) / 1000
 			completed = true
+			keep(text, took)
 		}
 	}
 	catch (error)

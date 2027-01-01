@@ -5,6 +5,16 @@ const DATABASE = 'audio-transcriber'
 const STORE = 'recordings'
 const LAST = 'last'
 const SPEAKERS = 'speakers'
+const TRANSCRIPT = 'transcript'
+
+export interface SavedTranscript
+{
+	/** Fingerprint of the recording it was made from */
+	recording: string
+	text: string
+	/** Seconds the transcription took, `null` when it was given up before the end */
+	took: number | null
+}
 
 /** Speakers found in one recording, for each speaker count asked for */
 interface SpeakerCache
@@ -23,7 +33,7 @@ function request<T>(source: IDBRequest<T>): Promise<T>
 		})
 }
 
-async function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T>
+export async function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T>
 {
 	const opening = indexedDB.open(DATABASE, 1)
 	opening.onupgradeneeded = () => opening.result.createObjectStore(STORE)
@@ -91,4 +101,16 @@ export async function saveSpeakerTurns(recording: string, speakers: number, vers
 	const previous = await loadSpeakerCache(recording, version)
 	const cache: SpeakerCache = { recording, version, turns: { ...previous?.turns, [speakers]: turns } }
 	await withStore('readwrite', store => store.put(cache, SPEAKERS))
+}
+
+/** Only the transcript of the latest recording is kept, as only that one is */
+export async function saveTranscript(transcript: SavedTranscript): Promise<void>
+{
+	await withStore('readwrite', store => store.put(transcript, TRANSCRIPT))
+}
+
+export async function loadTranscript(recording: string): Promise<SavedTranscript | null>
+{
+	const transcript = await withStore<SavedTranscript | undefined>('readonly', store => store.get(TRANSCRIPT))
+	return transcript?.recording === recording ? transcript : null
 }

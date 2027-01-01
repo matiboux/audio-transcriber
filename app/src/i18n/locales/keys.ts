@@ -165,7 +165,7 @@ export const localeKeys = [
 	// Privacy
 	'Your audio and transcriptions are processed on your device and are never uploaded.',
 	'Models are downloaded from Hugging Face, without sending it any audio or transcription.',
-	'Your last recording, your settings and the models are kept in this browser only.',
+	'Your last recording, its transcript, your settings and the models are kept in this browser only.',
 	'The model is downloaded once from Hugging Face.',
 	// Audio player
 	'Play',
