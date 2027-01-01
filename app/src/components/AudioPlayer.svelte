@@ -2,7 +2,15 @@
 import { formatDuration } from '~/audio/format'
 import { i18nFactory } from '~/i18n'
 
-let { locale, src }: { locale?: string | undefined, src: string } = $props()
+interface Props
+{
+	locale?: string | undefined
+	src: string
+	/** Called once the length is known, in seconds */
+	onDuration?: (seconds: number) => void
+}
+
+let { locale, src, onDuration }: Props = $props()
 
 const _ = $derived(i18nFactory(locale))
 
@@ -23,6 +31,7 @@ function onLoadedMetadata()
 	if (Number.isFinite(audio.duration))
 	{
 		duration = audio.duration
+		onDuration?.(duration)
 		return
 	}
 
@@ -39,6 +48,7 @@ function onDurationChange()
 	}
 
 	duration = audio.duration
+	onDuration?.(duration)
 	if (probing)
 	{
 		probing = false

@@ -31,6 +31,7 @@ export const localeKeys = [
 	'A recording was interrupted before it was saved.',
 	'Recover',
 	'Discard',
+	'This is a long recording. Transcribing it needs a lot of memory and may crash the page on this device.',
 	'Microphone',
 	'Screen audio',
 	'Both',

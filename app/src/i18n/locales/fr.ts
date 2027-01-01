@@ -33,6 +33,7 @@ const locale = {
 	'A recording was interrupted before it was saved.': 'Un enregistrement a été interrompu avant d’être sauvegardé.',
 	'Recover': 'Récupérer',
 	'Discard': 'Supprimer',
+	'This is a long recording. Transcribing it needs a lot of memory and may crash the page on this device.': 'Cet enregistrement est long. Le transcrire demande beaucoup de mémoire et peut faire planter la page sur cet appareil.',
 	'Microphone': 'Microphone',
 	'Screen audio': 'Son de l’écran',
 	'Both': 'Les deux',

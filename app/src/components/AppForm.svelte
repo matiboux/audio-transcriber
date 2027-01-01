@@ -11,12 +11,14 @@ import type { Backup, Interrupted } from '~/audio/backup'
 import { CaptureError, startCapture } from '~/audio/capture'
 import type { CaptureErrorCode, CaptureSession, Recording, RecordingKind, SourceType } from '~/audio/capture'
 import { formatDuration, formatSize } from '~/audio/format'
+import { isTooLong } from '~/audio/length'
 import { loadRecordings, saveRecordings } from '~/audio/store'
 import { getScreenAudioSupport, isFirefox, screenAudioConfirmed } from '~/audio/support'
 import type { ScreenAudioSupport } from '~/audio/support'
+import type { DeviceInfo } from '~/models/compatibility'
 import { engine } from '~/engine/engine'
 import { i18nFactory } from '~/i18n'
-import { refreshDevice } from '~/models/device'
+import { device, refreshDevice } from '~/models/device'
 import { deleteUnusedModels } from '~/models/expiry'
 
 interface Props
@@ -66,6 +68,9 @@ let lastRecordings = $state.raw<Recording[]>([])
 let saving = $state<'saved' | 'pending' | 'failed'>('saved')
 // A capture cut short by the page closing, offered back
 let interrupted = $state.raw<Interrupted | null>(null)
+// Length of each recording shown, once its player knows it
+let durations = $state<Record<string, number>>({})
+let deviceInfo = $state.raw<DeviceInfo | null>(null)
 let elapsed = $state(0)
 let size = $state(0)
 let level = $state(0)
@@ -87,6 +92,7 @@ const activeSource = $derived<SourceType>(screenAudio ? source : 'microphone')
 const mainRecording = $derived(
 	phase === 'done' ? recordings.find(({ kind }) => kind === 'combined') ?? recordings[0] : undefined,
 )
+const long = $derived(!!mainRecording && isTooLong(durations[mainRecording.url] ?? 0, deviceInfo))
 const busy = $derived(phase === 'starting' || phase === 'recording' || phase === 'stopping')
 
 onMount(() =>
@@ -94,6 +100,7 @@ onMount(() =>
 	firefox = isFirefox(navigator.userAgent)
 	// Read the stored preferences after hydration, the server only knows the defaults
 	const unsubscribers = [
+		device.subscribe(value => deviceInfo = value),
 		selectedSource.subscribe(value => source = value),
 		selectedMicrophone.subscribe(value => microphoneId = value),
 		screenAudioConfirmed.subscribe(value => screenSupport = getScreenAudioSupport(navigator, value)),
@@ -383,7 +390,7 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 								{_('Download')}
 							</a>
 						</div>
-						<AudioPlayer {locale} src={recording.url} />
+						<AudioPlayer {locale} src={recording.url} onDuration={seconds => durations[recording.url] = seconds} />
 					</li>
 				{/each}
 			</ul>
@@ -518,6 +525,13 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 				<button type="button" class="btn btn-secondary text-sm" onclick={dismissInterrupted}>{_('Discard')}</button>
 			</div>
 		</div>
+	{/if}
+
+	{#if long}
+		<p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+			<span class="icon icon-[mdi--alert] icon-align"></span>
+			{_('This is a long recording. Transcribing it needs a lot of memory and may crash the page on this device.')}
+		</p>
 	{/if}
 
 	<ModelPanel
