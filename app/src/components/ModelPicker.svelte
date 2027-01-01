@@ -66,7 +66,13 @@ onMount(() =>
 		engine.state.subscribe(value => engineState = value),
 		downloader.state.subscribe(value => download = value),
 	]
-	return () => unsubscribers.forEach(unsubscribe => unsubscribe())
+	return () =>
+	{
+		for (const unsubscribe of unsubscribers)
+		{
+			unsubscribe()
+		}
+	}
 })
 
 // Matches what the cards show, in the page language

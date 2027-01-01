@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { cacheModelFiles, deleteModelFiles, deleteOldRevisions, deleteUnusedWeights, hasModelFiles, isModelCached, weightFiles } from '~/models/cache'
+import type { SpeechModel } from '~/models/catalog'
 import { getSpeechModel } from '~/models/ranking'
+
+/** Any model, rather than the union of the catalog entries */
+const speechModel = (id: string): SpeechModel => getSpeechModel(id)
 
 function stubCache(files: string[])
 {
@@ -18,7 +22,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('isModelCached', () =>
 {
-	const model = getSpeechModel('parakeet-ctc-0.6b')
+	const model = speechModel('parakeet-ctc-0.6b')
 	const onnx = `${model.repo}/resolve/main/onnx`
 
 	test('needs the data files along with the model', async () =>
@@ -35,7 +39,7 @@ describe('deleteModelFiles', () =>
 {
 	test('removes the files of that model only', async () =>
 	{
-		const tiny = getSpeechModel('whisper-tiny')
+		const tiny = speechModel('whisper-tiny')
 		const other = `${tiny.repo}_timestamped/resolve/main/config.json`
 		const remaining = stubCache([ `${tiny.repo}/resolve/main/config.json`, other ])
 
@@ -49,8 +53,8 @@ describe('deleteModelFiles', () =>
 
 describe('models sharing a repository', () =>
 {
-	const english = getSpeechModel('tinyasr-en-ru-uk')
-	const french = getSpeechModel('tinyasr-fr-de')
+	const english = speechModel('tinyasr-en-ru-uk')
+	const french = speechModel('tinyasr-fr-de')
 	const path = (file: string) => `${french.repo}/resolve/${french.revision}/${file}`
 	const shared = [ path('models/silero_vad.onnx.gz'), path('models/tinypar.tpar.gz') ]
 	const packs = [ path('models/en-ru-uk.tzf.gz'), path('models/fr-de.tzf.gz') ]
@@ -82,7 +86,7 @@ describe('deleteOldRevisions', () =>
 {
 	test('removes the other revisions of that repository only', async () =>
 	{
-		const { repo, revision } = getSpeechModel('tinyasr-fr-de')
+		const { repo, revision } = speechModel('tinyasr-fr-de')
 		const current = `${repo}/resolve/${revision}/models/fr-de.tzf.gz`
 		const other = `${repo}-other/resolve/old/models/fr-de.tzf.gz`
 		const remaining = stubCache([ current, `${repo}/resolve/old/models/fr-de.tzf.gz`, other ])
@@ -95,7 +99,7 @@ describe('deleteOldRevisions', () =>
 
 describe('weight files', () =>
 {
-	const cohere = getSpeechModel('cohere-transcribe-2-nano')
+	const cohere = speechModel('cohere-transcribe-2-nano')
 
 	test('are named after the precision asked for, the encoder included', () =>
 	{
