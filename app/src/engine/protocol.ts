@@ -1,3 +1,4 @@
+import type { Cue } from '~/audio/timestamps'
 import type { Backend, Weights } from '~/models/catalog'
 
 export interface SpeakerTurn
@@ -32,7 +33,7 @@ export type EngineResponse =
 	| { type: 'preparing' }
 	| { type: 'ready' }
 	/** `done` counts the finished parts, `progress` is the share of the audio they cover */
-	| { type: 'partial', text: string, done: number, total: number, progress: number, tokensPerSecond?: number }
+	| { type: 'partial', text: string, done: number, total: number, progress: number, tokensPerSecond?: number, cues?: Cue[] }
 	| { type: 'done', text: string }
 	| { type: 'cancelled' }
 	| { type: 'error', message: string }

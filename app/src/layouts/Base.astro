@@ -1,5 +1,6 @@
 ---
 import type { ImageMetadata } from 'astro'
+import { APP_ENV } from 'astro:env/client'
 
 import type { I18nKeys } from '~/i18n/types.d.ts'
 
@@ -54,6 +55,9 @@ const socialDescription =
 	typeof Astro.props.socialDescription !== 'string' && Astro.props.socialDescription !== undefined
 	? (Astro.props.socialDescription === true ? title : _(Astro.props.socialDescription))
 	: Astro.props.socialDescription
+
+// Only the deployed site is counted, not development nor tests
+const analytics = import.meta.env.PROD && APP_ENV === 'prod'
 
 const socialUrl = Astro.props.socialUrl === true ? Astro.site : Astro.props.socialUrl
 
@@ -135,7 +139,9 @@ const formatsToType = {
 			<meta name="twitter:card" content={Astro.props.socialTwitterCard} />
 		}
 
-				<script is:inline defer src="https://u.mtbx.it/tw.js" data-website-id="c3fa306e-a33e-487f-a56d-219ec9ade7b2"></script>
+		{analytics &&
+			<script is:inline defer src="https://u.mtbx.it/tw.js" data-website-id="c3fa306e-a33e-487f-a56d-219ec9ade7b2"></script>
+		}
 
 		<script>
 			import '~/monitoring/sentry'

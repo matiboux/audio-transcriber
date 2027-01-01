@@ -28,6 +28,10 @@ export const localeKeys = [
 	'No audio was shared. Enable audio sharing in the screen sharing dialog.',
 	'Audio capture failed: {0}',
 	'This file is not an audio file.',
+	'A recording was interrupted before it was saved.',
+	'Recover',
+	'Discard',
+	'This is a long recording. Transcribing it needs a lot of memory and may crash the page on this device.',
 	'Microphone',
 	'Screen audio',
 	'Both',
@@ -165,7 +169,7 @@ export const localeKeys = [
 	// Privacy
 	'Your audio and transcriptions are processed on your device and are never uploaded.',
 	'Models are downloaded from Hugging Face, without sending it any audio or transcription.',
-	'Your last recording, your settings and the models are kept in this browser only.',
+	'Your last recording, its transcript, your settings and the models are kept in this browser only.',
 	'The model is downloaded once from Hugging Face.',
 	// Audio player
 	'Play',

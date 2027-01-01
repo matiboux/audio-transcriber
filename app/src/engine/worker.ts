@@ -6,8 +6,8 @@ import { SAMPLE_RATE } from '~/audio/decode'
 import { formatDuration } from '~/audio/format'
 import { splitAudio } from '~/audio/split'
 import { logDebug, logInfo, since } from '~/debug/log'
-import { formatTimestamps } from '~/audio/timestamps'
-import type { Word } from '~/audio/timestamps'
+import { formatCues, groupWords } from '~/audio/timestamps'
+import type { Cue, Word } from '~/audio/timestamps'
 import type { EngineRequest, EngineResponse } from './protocol'
 import { setVerbose } from './runtime'
 import { loadTinyAsr } from './tinyasr/load'
@@ -112,6 +112,8 @@ async function handle(request: EngineRequest)
 	const words: Word[] = []
 	const lines: { turn: object, start: string, label: string, text: string }[] = []
 	let text = ''
+	// Timed lines, for subtitles: only with speaker turns or timestamps
+	let cues: Cue[] = []
 	// Parts differ a lot in length, so progress is measured in audio rather than in parts
 	const length = parts.reduce((sum, part) => sum + part.segment.length, 0)
 	let processed = 0
@@ -153,6 +155,12 @@ async function handle(request: EngineRequest)
 
 		if (turn.label !== null)
 		{
+			// Each part apart, a whole turn can be too long to be read at once
+			if (said)
+			{
+				cues.push({ start: offset, end: offset + segment.length / SAMPLE_RATE, text: `${turn.label}: ${said}` })
+			}
+
 			const last = lines.at(-1)
 			if (last?.turn === turn)
 			{
@@ -173,7 +181,8 @@ async function handle(request: EngineRequest)
 			{
 				words.push({ text: word, timestamp: [ offset + start, offset + (end ?? duration) ] })
 			}
-			text = formatTimestamps(words)
+			cues = groupWords(words)
+			text = formatCues(cues)
 		}
 		else
 		{
@@ -193,7 +202,7 @@ async function handle(request: EngineRequest)
 					+ ` then ${stopping.tokens - 1} tokens at ${rate.toFixed(1)} tokens/s`
 				: ''))
 		processed += segment.length
-		send({ type: 'partial', text, done: index + 1, total: parts.length, progress: processed / length, ...decoding > 0 && { tokensPerSecond: decoded / decoding } })
+		send({ type: 'partial', text, done: index + 1, total: parts.length, progress: processed / length, ...cues.length > 0 && { cues }, ...decoding > 0 && { tokensPerSecond: decoded / decoding } })
 	}
 	const speed = seconds / ((performance.now() - started) / 1000)
 	logInfo(`Transcribed in ${since(started)}, ${speed.toFixed(1)}× real time`)

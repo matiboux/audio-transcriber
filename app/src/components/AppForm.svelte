@@ -6,15 +6,19 @@ import AudioPlayer from './AudioPlayer.svelte'
 import ModelPanel from './ModelPanel.svelte'
 import SourcePicker from './SourcePicker.svelte'
 import Transcript from './Transcript.svelte'
+import { createBackup, discardInterrupted, findInterrupted } from '~/audio/backup'
+import type { Backup, Interrupted } from '~/audio/backup'
 import { CaptureError, startCapture } from '~/audio/capture'
 import type { CaptureErrorCode, CaptureSession, Recording, RecordingKind, SourceType } from '~/audio/capture'
 import { formatDuration, formatSize } from '~/audio/format'
+import { isTooLong } from '~/audio/length'
 import { loadRecordings, saveRecordings } from '~/audio/store'
 import { getScreenAudioSupport, isFirefox, screenAudioConfirmed } from '~/audio/support'
 import type { ScreenAudioSupport } from '~/audio/support'
+import type { DeviceInfo } from '~/models/compatibility'
 import { engine } from '~/engine/engine'
 import { i18nFactory } from '~/i18n'
-import { refreshDevice } from '~/models/device'
+import { device, refreshDevice } from '~/models/device'
 import { deleteUnusedModels } from '~/models/expiry'
 
 interface Props
@@ -62,6 +66,11 @@ let errorDetail = $state('')
 // Kept to come back to it until a new recording replaces it
 let lastRecordings = $state.raw<Recording[]>([])
 let saving = $state<'saved' | 'pending' | 'failed'>('saved')
+// A capture cut short by the page closing, offered back
+let interrupted = $state.raw<Interrupted | null>(null)
+// Length of each recording shown, once its player knows it
+let durations = $state<Record<string, number>>({})
+let deviceInfo = $state.raw<DeviceInfo | null>(null)
 let elapsed = $state(0)
 let size = $state(0)
 let level = $state(0)
@@ -70,6 +79,7 @@ let silentMicrophone = $state<string | null>(null)
 let dragging = $state(false)
 
 let session: CaptureSession | null = null
+let backup: Backup | null = null
 let frame = 0
 let destroyed = false
 let fileInput: HTMLInputElement
@@ -82,6 +92,7 @@ const activeSource = $derived<SourceType>(screenAudio ? source : 'microphone')
 const mainRecording = $derived(
 	phase === 'done' ? recordings.find(({ kind }) => kind === 'combined') ?? recordings[0] : undefined,
 )
+const long = $derived(!!mainRecording && isTooLong(durations[mainRecording.url] ?? 0, deviceInfo))
 const busy = $derived(phase === 'starting' || phase === 'recording' || phase === 'stopping')
 
 onMount(() =>
@@ -89,6 +100,7 @@ onMount(() =>
 	firefox = isFirefox(navigator.userAgent)
 	// Read the stored preferences after hydration, the server only knows the defaults
 	const unsubscribers = [
+		device.subscribe(value => deviceInfo = value),
 		selectedSource.subscribe(value => source = value),
 		selectedMicrophone.subscribe(value => microphoneId = value),
 		screenAudioConfirmed.subscribe(value => screenSupport = getScreenAudioSupport(navigator, value)),
@@ -99,6 +111,9 @@ onMount(() =>
 		.finally(refreshDevice)
 
 	restoreRecordings()
+	findInterrupted()
+		.then(found => interrupted = found)
+		.catch(error => console.error(error))
 	listMicrophones()
 	navigator.mediaDevices?.addEventListener('devicechange', listMicrophones)
 
@@ -109,6 +124,8 @@ onMount(() =>
 		unsubscribers.forEach(unsubscribe => unsubscribe())
 		cancelAnimationFrame(frame)
 		session?.stop()
+		// Kept, to be offered back
+		backup?.close()
 		clearRecordings()
 	}
 })
@@ -133,27 +150,55 @@ function showRecordings(results: Recording[])
 	phase = 'done'
 }
 
-// Saves a new recording or file over the previous one
-function keepRecordings(results: Recording[])
+// Saves a new recording or file over the previous one.
+// `saved` is called once it is, so that copies of it can be deleted.
+function keepRecordings(results: Recording[], saved?: () => Promise<void>)
 {
 	showRecordings(results)
 
 	// An empty capture must not overwrite a real recording
 	if (results.every(({ blob }) => blob.size === 0))
 	{
+		saved?.().catch(error => console.error(error))
 		return
 	}
 
 	lastRecordings = results
 	saving = 'pending'
 	saveRecordings(results).then(
-		() => saving = 'saved',
+		() =>
+		{
+			saving = 'saved'
+			saved?.().catch(error => console.error(error))
+		},
 		error =>
 		{
 			console.error(error)
 			saving = 'failed'
 		},
 	)
+}
+
+function recover()
+{
+	if (!interrupted || busy)
+	{
+		return
+	}
+
+	const { id, recordings: found } = interrupted
+	interrupted = null
+	reset()
+	keepRecordings(found, () => discardInterrupted(id))
+}
+
+function dismissInterrupted()
+{
+	if (interrupted)
+	{
+		discardInterrupted(interrupted.id).catch(error => console.error(error))
+		interrupted = null
+	}
 }
 
 async function restoreRecordings()
@@ -188,15 +233,18 @@ async function start()
 	reset()
 	phase = 'starting'
 	const requested = activeSource
+	const copy = createBackup()
 
 	try
 	{
-		const started = await startCapture(requested, keepIndividual, stop, microphoneId)
+		const started = await startCapture(requested, keepIndividual, stop, microphoneId, copy.write)
 		if (destroyed)
 		{
 			await started.stop()
+			await copy.discard()
 			return
 		}
+		backup = copy
 		session = started
 		if (requested !== 'microphone')
 		{
@@ -206,6 +254,7 @@ async function start()
 	catch (error)
 	{
 		console.error(error)
+		copy.discard().catch(failure => console.error(failure))
 		errorMessage = error instanceof CaptureError
 			? errorMessages[error.code]
 			: 'Audio capture failed: {0}'
@@ -247,7 +296,11 @@ async function stop()
 	level = 0
 	const results = await session.stop()
 	session = null
-	keepRecordings(results)
+	const copy = backup
+	backup = null
+	// Released even when saving fails, to be offered back after a reload
+	await copy?.close()
+	keepRecordings(results, copy?.discard)
 }
 
 function loadFile(file: File | undefined)
@@ -337,7 +390,7 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 								{_('Download')}
 							</a>
 						</div>
-						<AudioPlayer {locale} src={recording.url} />
+						<AudioPlayer {locale} src={recording.url} onDuration={seconds => durations[recording.url] = seconds} />
 					</li>
 				{/each}
 			</ul>
@@ -460,6 +513,26 @@ function onBeforeUnload(event: BeforeUnloadEvent)
 			</p>
 		{/if}
 	</div>
+
+	{#if interrupted && !busy}
+		<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-800" role="status">
+			<p>
+				<span class="icon icon-[mdi--alert] icon-align"></span>
+				{_('A recording was interrupted before it was saved.')}
+			</p>
+			<div class="flex gap-2">
+				<button type="button" class="btn btn-primary text-sm" onclick={recover}>{_('Recover')}</button>
+				<button type="button" class="btn btn-secondary text-sm" onclick={dismissInterrupted}>{_('Discard')}</button>
+			</div>
+		</div>
+	{/if}
+
+	{#if long}
+		<p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+			<span class="icon icon-[mdi--alert] icon-align"></span>
+			{_('This is a long recording. Transcribing it needs a lot of memory and may crash the page on this device.')}
+		</p>
+	{/if}
 
 	<ModelPanel
 		{locale}

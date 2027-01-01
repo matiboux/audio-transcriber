@@ -39,6 +39,9 @@ export interface CaptureSession
 	stop: () => Promise<Recording[]>
 }
 
+/** Receives the audio of each track as it is recorded */
+export type DataListener = (kind: RecordingKind, chunk: Blob, type: string) => void
+
 const TIMESLICE_MS = 500
 /** Even a quiet room is louder than this with a working microphone */
 const SILENCE_PEAK = 0.001
@@ -137,6 +140,7 @@ export async function startCapture(
 	keepIndividual: boolean,
 	onSourceEnded: () => void,
 	microphoneId = '',
+	onData: DataListener = () => {},
 ): Promise<CaptureSession>
 {
 	if (!globalThis.navigator?.mediaDevices || !globalThis.MediaRecorder)
@@ -147,7 +151,7 @@ export async function startCapture(
 	const streams = await openStreams(source, microphoneId)
 	try
 	{
-		return await record(streams, source, keepIndividual, onSourceEnded)
+		return await record(streams, source, keepIndividual, onSourceEnded, onData)
 	}
 	catch (error)
 	{
@@ -161,6 +165,7 @@ async function record(
 	source: SourceType,
 	keepIndividual: boolean,
 	onSourceEnded: () => void,
+	onData: DataListener,
 ): Promise<CaptureSession>
 {
 	const audioContext = new AudioContext()
@@ -213,6 +218,7 @@ async function record(
 			{
 				chunks.push(event.data)
 				size += event.data.size
+				onData(kind, event.data, recorder.mimeType || 'audio/webm')
 			}
 			const stopped = new Promise<void>(resolve => recorder.addEventListener('stop', () => resolve()))
 			recorder.start(TIMESLICE_MS)

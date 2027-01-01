@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
-import { fingerprint, loadRecordings, loadSavedSpeakerCounts, loadSpeakerTurns, saveRecordings, saveSpeakerTurns } from '~/audio/store'
+import { fingerprint, loadRecordings, loadSavedSpeakerCounts, loadSpeakerTurns, loadTranscript, saveRecordings, saveSpeakerTurns, saveTranscript } from '~/audio/store'
 
 /** Just enough of IndexedDB for one store */
 function stubDatabase(failWrites = false)
@@ -54,6 +54,19 @@ describe('recording store', () =>
 	{
 		stubDatabase(true)
 		await expect(saveRecordings([ recording ])).rejects.toThrow('QuotaExceededError')
+	})
+})
+
+describe('transcript store', () =>
+{
+	test('gives back the transcript of the same recording only', async () =>
+	{
+		stubDatabase()
+		const transcript = { recording: 'a', text: 'Hello', took: 3 }
+		await saveTranscript(transcript)
+
+		expect(await loadTranscript('a')).toEqual(transcript)
+		expect(await loadTranscript('b')).toBeNull()
 	})
 })
 

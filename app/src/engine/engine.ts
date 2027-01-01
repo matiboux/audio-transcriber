@@ -1,5 +1,6 @@
 import { atom } from 'nanostores'
 
+import type { Cue } from '~/audio/timestamps'
 import { debugging } from '~/debug/log'
 import { weightFiles } from '~/models/cache'
 import type { Backend, SpeechModel } from '~/models/catalog'
@@ -23,6 +24,8 @@ export interface TranscriptionProgress
 	progress: number
 	/** Speed of the decoder so far, for the models that have one */
 	tokensPerSecond?: number
+	/** Timed lines so far, when the text has times or speakers */
+	cues?: Cue[]
 }
 
 export type EngineWorker = Pick<Worker, 'postMessage' | 'terminate' | 'onmessage' | 'onerror'>

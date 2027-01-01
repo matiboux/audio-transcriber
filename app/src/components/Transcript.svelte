@@ -6,7 +6,10 @@ import TaskTime from './TaskTime.svelte'
 
 import { decodeAudio } from '~/audio/decode'
 import { formatTimeSpan } from '~/audio/format'
-import { fingerprint, loadSavedSpeakerCounts, loadSpeakerTurns, saveSpeakerTurns } from '~/audio/store'
+import { formatSubtitles } from '~/audio/subtitles'
+import type { SubtitleFormat } from '~/audio/subtitles'
+import type { Cue } from '~/audio/timestamps'
+import { fingerprint, loadSavedSpeakerCounts, loadSpeakerTurns, loadTranscript, saveSpeakerTurns, saveTranscript } from '~/audio/store'
 import type { Recording } from '~/audio/capture'
 import { logInfo } from '~/debug/log'
 import { diarizer } from '~/diarization/diarizer'
@@ -34,6 +37,7 @@ let { locale, recording }: Props = $props()
 const _ = $derived(i18nFactory(locale))
 
 let text = $state('')
+let cues = $state.raw<Cue[]>([])
 let progress = $state.raw<TranscriptionProgress | null>(null)
 let errorMessage = $state<string | null>(null)
 let job = $state<string | null>(null)
@@ -60,6 +64,31 @@ const partial = $derived(running || took === null)
 const speed = $derived(progress?.tokensPerSecond === undefined ? null : `${progress.tokensPerSecond.toFixed(1)} tokens/s`)
 const steps = $derived(1 + Number(findsSpeakers) + Number(loadsFirst))
 
+// Hashing reads the whole recording, so it is only done once
+let identified: Promise<string | null>
+
+/** Brings back what was transcribed of this recording, possibly before a reload */
+async function restore()
+{
+	const key = await identified
+	const saved = key ? await loadTranscript(key) : null
+	// Too late if a new transcription was started meanwhile
+	if (saved && mounted && run === 0)
+	{
+		text = saved.text
+		cues = saved.cues ?? []
+		took = saved.took
+	}
+}
+
+function keep(result: string, duration: number | null)
+{
+	const timed = cues
+	identified
+		.then(key => key && saveTranscript({ recording: key, text: result, cues: timed, took: duration }))
+		.catch(error => console.error(error))
+}
+
 onMount(() =>
 {
 	const unsubscribers = [
@@ -67,11 +96,13 @@ onMount(() =>
 		engine.state.subscribe(value => engineState = value),
 	]
 	mounted = true
+	identified = fingerprint(recording.blob).catch(() => null)
 	// Tells the page what was saved for this recording, possibly before a reload
-	fingerprint(recording.blob)
+	identified
 		.then(key => key ? loadSavedSpeakerCounts(key, DIARIZATION_VERSION) : [])
 		.then(counts => mounted && savedSpeakerCounts.set(counts))
 		.catch(error => console.error(error))
+	restore().catch(error => console.error(error))
 
 	return () =>
 	{
@@ -112,13 +143,14 @@ export async function transcribe()
 	errorMessage = null
 	progress = null
 	text = ''
+	cues = []
 	copied = false
 	speakersProgress = 0
 	speakersStep = 'loading'
 	// Finding the speakers takes a while, so it is only done once per recording and setting
 	const diarize = diarization.get()
 	const speakers = speakerCount.get()
-	const key = diarize ? await fingerprint(recording.blob).catch(() => null) : null
+	const key = diarize ? await identified : null
 	const saved = key ? await loadSpeakerTurns(key, speakers, DIARIZATION_VERSION).catch(() => null) : null
 	if (current !== run)
 	{
@@ -216,6 +248,12 @@ export async function transcribe()
 					// What was copied no longer is the whole of it
 					copied = copied && text === update.text
 					text = update.text
+					cues = update.cues ?? []
+					// Kept as it grows, in case the page is closed before the end
+					if (text)
+					{
+						keep(text, null)
+					}
 				}
 			}, {
 				...turns && { turns },
@@ -238,6 +276,7 @@ export async function transcribe()
 		{
 			took = (performance.now() - startedAt) / 1000
 			completed = true
+			keep(text, took)
 		}
 	}
 	catch (error)
@@ -268,15 +307,20 @@ async function copy()
 	copied = true
 }
 
-function download()
+function save(content: string, type: string, extension: string)
 {
-	const url = URL.createObjectURL(new Blob([ text ], { type: 'text/plain' }))
+	const url = URL.createObjectURL(new Blob([ content ], { type }))
 	const link = document.createElement('a')
 	link.href = url
-	link.download = recording.filename.replace(/\.[^.]+$/, '') + (partial ? '_partial' : '') + '.txt'
+	link.download = recording.filename.replace(/\.[^.]+$/, '') + (partial ? '_partial' : '') + `.${extension}`
 	link.click()
 	URL.revokeObjectURL(url)
 }
+
+const download = () => save(text, 'text/plain', 'txt')
+
+const downloadSubtitles = (format: SubtitleFormat) =>
+	save(formatSubtitles(cues, format), format === 'vtt' ? 'text/vtt' : 'application/x-subrip', format)
 </script>
 
 <div bind:this={element} class={['flex flex-col gap-2', !running && !text && !errorMessage && 'hidden']}>
@@ -342,6 +386,14 @@ function download()
 				<span class="icon icon-[mdi--download]"></span>
 				{partial ? _('Download partial text') : _('Download text')}
 			</button>
+			{#if cues.length > 0}
+				{#each [ 'srt', 'vtt' ] as const as format (format)}
+					<button type="button" class="btn btn-secondary text-sm" onclick={() => downloadSubtitles(format)}>
+						<span class="icon icon-[mdi--subtitles-outline]"></span>
+						{format.toUpperCase()}
+					</button>
+				{/each}
+			{/if}
 			{#if took !== null}
 				<span class="ml-auto text-sm text-gray-500">
 					<span class="icon icon-[mdi--timer-outline] icon-align"></span>

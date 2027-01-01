@@ -30,6 +30,10 @@ const locale = {
 	'No audio was shared. Enable audio sharing in the screen sharing dialog.': 'Aucun son n’a été partagé. Activez le partage audio dans la fenêtre de partage d’écran.',
 	'Audio capture failed: {0}': 'La capture audio a échoué : {0}',
 	'This file is not an audio file.': 'Ce fichier n’est pas un fichier audio.',
+	'A recording was interrupted before it was saved.': 'Un enregistrement a été interrompu avant d’être sauvegardé.',
+	'Recover': 'Récupérer',
+	'Discard': 'Supprimer',
+	'This is a long recording. Transcribing it needs a lot of memory and may crash the page on this device.': 'Cet enregistrement est long. Le transcrire demande beaucoup de mémoire et peut faire planter la page sur cet appareil.',
 	'Microphone': 'Microphone',
 	'Screen audio': 'Son de l’écran',
 	'Both': 'Les deux',
@@ -167,7 +171,7 @@ const locale = {
 	// Privacy
 	'Your audio and transcriptions are processed on your device and are never uploaded.': 'Votre audio et vos transcriptions sont traités sur votre appareil et ne sont jamais envoyés.',
 	'Models are downloaded from Hugging Face, without sending it any audio or transcription.': 'Les modèles sont téléchargés depuis Hugging Face, sans lui envoyer d’audio ni de transcription.',
-	'Your last recording, your settings and the models are kept in this browser only.': 'Votre dernier enregistrement, vos réglages et les modèles sont conservés uniquement dans ce navigateur.',
+	'Your last recording, its transcript, your settings and the models are kept in this browser only.': 'Votre dernier enregistrement, sa transcription, vos réglages et les modèles sont conservés uniquement dans ce navigateur.',
 	'The model is downloaded once from Hugging Face.': 'Le modèle est téléchargé une seule fois depuis Hugging Face.',
 	// Audio player
 	'Play': 'Lire',

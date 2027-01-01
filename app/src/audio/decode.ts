@@ -7,13 +7,20 @@ export async function decodeAudio(blob: Blob): Promise<Float32Array>
 	try
 	{
 		const audio = await context.decodeAudioData(await blob.arrayBuffer())
-		const mono = new Float32Array(audio.length)
-		for (let channel = 0; channel < audio.numberOfChannels; channel++)
+		// Mixed into the first channel, a long recording has no memory to spare for a copy
+		const mono = audio.getChannelData(0)
+		const channels = audio.numberOfChannels
+		if (channels > 1)
 		{
-			const data = audio.getChannelData(channel)
+			const others = Array.from({ length: channels - 1 }, (_, index) => audio.getChannelData(index + 1))
 			for (let i = 0; i < mono.length; i++)
 			{
-				mono[i]! += data[i]! / audio.numberOfChannels
+				let sum = mono[i]!
+				for (const other of others)
+				{
+					sum += other[i]!
+				}
+				mono[i] = sum / channels
 			}
 		}
 		return mono
