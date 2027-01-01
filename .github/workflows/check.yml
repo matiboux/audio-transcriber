@@ -20,6 +20,23 @@ name: Check CI
 
 on:
 
+  # Run on push on production branches
+  push:
+    branches:
+      # Production
+      - main
+    paths:
+      # CI/CD files
+      - '.github/workflows/check.yml'
+      - 'docker-compose.yml'
+      - 'docker-compose.cicd.yml'
+      - '.github/actions/**'
+      - 'scripts/**'
+      - '.gitleaks-baseline.json'
+      - '.env'
+      # Application files
+      - 'app/**'
+
   # Run on pull requests to primary branches
   pull_request:
     branches:
