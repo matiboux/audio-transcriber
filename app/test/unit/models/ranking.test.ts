@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest'
 
 import { speechModels } from '~/models/catalog'
-import { defaultModelId, getSpeechModel, groupModels, scoreModel, sortModels } from '~/models/ranking'
+import type { SpeechModel } from '~/models/catalog'
+import { defaultModelId, getSpeechModel, groupModels, largestMemory, scoreModel, sortModels } from '~/models/ranking'
 
 const ids = (models: { id: string }[]) => models.map(({ id }) => id)
 
@@ -18,8 +19,9 @@ describe('scoreModel', () =>
 
 	test('rewards a lighter model with equal ratings', () =>
 	{
-		const model = getSpeechModel('whisper-small')
-		expect(scoreModel({ ...model, memoryGB: 1 })).toBeGreaterThan(scoreModel(model))
+		const model: SpeechModel = getSpeechModel('whisper-small')
+		const backends = { wasm: { ...model.backends.wasm!, memoryGB: 1 } }
+		expect(scoreModel({ ...model, backends })).toBeGreaterThan(scoreModel(model))
 	})
 })
 
@@ -62,6 +64,6 @@ describe('default model', () =>
 
 		expect(model.id).toBe('whisper-base')
 		expect(model.languages).toBe('multilingual')
-		expect(model.memoryGB).toBeLessThanOrEqual(2)
+		expect(largestMemory(model)).toBeLessThanOrEqual(2)
 	})
 })

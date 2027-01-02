@@ -1,5 +1,6 @@
 import { capabilities } from './catalog'
 import type { Capability, SpeechModel } from './catalog'
+import { largestMemory } from './ranking'
 
 export type MemoryRange = 'light' | 'heavy'
 
@@ -34,6 +35,7 @@ export function filterModels<T extends SpeechModel>(
 	models: readonly T[],
 	filters: ModelFilters,
 	downloadedIds: readonly string[] = [],
+	getMemoryGB: (model: T) => number = largestMemory,
 ): T[]
 {
 	const { families, language, memory } = filters
@@ -44,7 +46,7 @@ export function filterModels<T extends SpeechModel>(
 		&& (families.length === 0 || families.includes(model.family))
 		&& (!language || supportsLanguage(model, language))
 		&& filters.capabilities.every(capability => capabilities[capability].has(model))
-		&& (memory.length === 0 || memory.some(range => memoryRanges[range].includes(model.memoryGB))),
+		&& (memory.length === 0 || memory.some(range => memoryRanges[range].includes(getMemoryGB(model)))),
 	)
 }
 

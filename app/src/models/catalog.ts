@@ -11,6 +11,8 @@ export interface Weights
 	files?: readonly string[]
 	/** Approximate download */
 	downloadMB: number
+	/** Approximate memory needed to run the model */
+	memoryGB: number
 }
 
 export interface License
@@ -42,8 +44,6 @@ export interface SpeechModel
 	detectsLanguage?: boolean
 	/** Weights to use on each backend the model can run on */
 	backends: Partial<Record<Backend, Weights>>
-	/** Approximate memory needed to run the model */
-	memoryGB: number
 	/** Whether the model offers transcript modes and word timestamps */
 	transcriptOptions?: boolean
 	/** Whether the model times the phrases it writes, but not each word */
@@ -79,9 +79,9 @@ const tinyAsr = (pack: string, downloadMB: number) => ({
 			// In this order for the worker
 			files: [ `models/${pack}.tzf.gz`, 'models/silero_vad.onnx.gz', 'models/tinypar.tpar.gz' ],
 			downloadMB,
+			memoryGB: 1,
 		},
 	},
-	memoryGB: 1,
 	speed: 5,
 	accuracy: 3,
 } as const)
@@ -125,10 +125,9 @@ export const speechModels = [
 		languages: 'multilingual',
 		segmentTimestamps: true,
 		backends: {
-			webgpu: { dtype: hybrid, downloadMB: 120 },
-			wasm: { dtype: compact, downloadMB: 41 },
+			webgpu: { dtype: hybrid, downloadMB: 120, memoryGB: 1 },
+			wasm: { dtype: compact, downloadMB: 41, memoryGB: 1 },
 		},
-		memoryGB: 1,
 		speed: 5,
 		accuracy: 1,
 		description: 'Fastest option, for quick drafts and modest devices.',
@@ -143,10 +142,9 @@ export const speechModels = [
 		languages: 'multilingual',
 		segmentTimestamps: true,
 		backends: {
-			webgpu: { dtype: hybrid, downloadMB: 206 },
-			wasm: { dtype: compact, downloadMB: 77 },
+			webgpu: { dtype: hybrid, downloadMB: 206, memoryGB: 1 },
+			wasm: { dtype: compact, downloadMB: 77, memoryGB: 1 },
 		},
-		memoryGB: 1,
 		speed: 4,
 		accuracy: 2,
 		description: 'Good balance for most devices.',
@@ -161,10 +159,9 @@ export const speechModels = [
 		languages: 'multilingual',
 		segmentTimestamps: true,
 		backends: {
-			webgpu: { dtype: hybrid, downloadMB: 586 },
-			wasm: { dtype: compact, downloadMB: 249 },
+			webgpu: { dtype: hybrid, downloadMB: 586, memoryGB: 2 },
+			wasm: { dtype: compact, downloadMB: 249, memoryGB: 2 },
 		},
-		memoryGB: 2,
 		speed: 3,
 		accuracy: 3,
 		description: 'Noticeably more accurate, needs a recent computer.',
@@ -179,9 +176,8 @@ export const speechModels = [
 		languages: 'multilingual',
 		segmentTimestamps: true,
 		backends: {
-			webgpu: { dtype: quantized, downloadMB: 759 },
+			webgpu: { dtype: quantized, downloadMB: 759, memoryGB: 6 },
 		},
-		memoryGB: 6,
 		speed: 2,
 		accuracy: 5,
 		description: 'Most accurate, for powerful computers with a graphics card.',
@@ -195,9 +191,8 @@ export const speechModels = [
 		repo: 'onnx-community/moonshine-base-ONNX',
 		languages: 'english',
 		backends: {
-			wasm: { dtype: compact, downloadMB: 63 },
+			wasm: { dtype: compact, downloadMB: 63, memoryGB: 1 },
 		},
-		memoryGB: 1,
 		speed: 5,
 		accuracy: 3,
 		description: 'Small and quick, English speech only.',
@@ -211,10 +206,9 @@ export const speechModels = [
 		repo: 'onnx-community/distil-small.en',
 		languages: 'english',
 		backends: {
-			webgpu: { dtype: hybrid, downloadMB: 538 },
-			wasm: { dtype: compact, downloadMB: 172 },
+			webgpu: { dtype: hybrid, downloadMB: 538, memoryGB: 2 },
+			wasm: { dtype: compact, downloadMB: 172, memoryGB: 2 },
 		},
-		memoryGB: 2,
 		speed: 4,
 		accuracy: 3,
 		description: 'A lighter Whisper Small, English speech only.',
@@ -228,9 +222,8 @@ export const speechModels = [
 		repo: 'onnx-community/distil-large-v3.5-ONNX',
 		languages: 'english',
 		backends: {
-			webgpu: { dtype: quantized, downloadMB: 726 },
+			webgpu: { dtype: quantized, downloadMB: 726, memoryGB: 6 },
 		},
-		memoryGB: 6,
 		speed: 3,
 		accuracy: 4,
 		description: 'Near Large accuracy for English, at a higher speed.',
@@ -244,9 +237,8 @@ export const speechModels = [
 		repo: 'onnx-community/moonshine-tiny-ONNX',
 		languages: 'english',
 		backends: {
-			wasm: { dtype: compact, downloadMB: 28 },
+			wasm: { dtype: compact, downloadMB: 28, memoryGB: 1 },
 		},
-		memoryGB: 1,
 		speed: 5,
 		accuracy: 2,
 		description: 'The smallest download, English speech only.',
@@ -260,10 +252,9 @@ export const speechModels = [
 		repo: 'onnx-community/parakeet-ctc-0.6b-ONNX',
 		languages: 'english',
 		backends: {
-			webgpu: { dtype: single('q4'), dataFiles: [ 'model_q4.onnx_data' ], downloadMB: 643 },
-			wasm: { dtype: single('q8'), dataFiles: [ 'model_quantized.onnx_data' ], downloadMB: 612 },
+			webgpu: { dtype: single('q4'), dataFiles: [ 'model_q4.onnx_data' ], downloadMB: 643, memoryGB: 3 },
+			wasm: { dtype: single('q8'), dataFiles: [ 'model_quantized.onnx_data' ], downloadMB: 612, memoryGB: 3 },
 		},
-		memoryGB: 3,
 		speed: 4,
 		accuracy: 4,
 		description: 'Fast on English, in lowercase without punctuation.',
@@ -280,10 +271,9 @@ export const speechModels = [
 		detectsLanguage: true,
 		transcriptOptions: true,
 		backends: {
-			webgpu: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 544 },
-			wasm: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 544 },
+			webgpu: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 544, memoryGB: 3 },
+			wasm: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 544, memoryGB: 3 },
 		},
-		memoryGB: 3,
 		speed: 3,
 		accuracy: 4,
 		description: 'Accurate in 14 languages, in a mid-sized download.',
@@ -300,9 +290,8 @@ export const speechModels = [
 		detectsLanguage: true,
 		transcriptOptions: true,
 		backends: {
-			webgpu: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'encoder_model_q4.onnx_data_1', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 2286 },
+			webgpu: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'encoder_model_q4.onnx_data_1', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 2286, memoryGB: 8 },
 		},
-		memoryGB: 8,
 		speed: 1,
 		accuracy: 5,
 		description: 'Very large and accurate, in 14 languages.',

@@ -86,7 +86,10 @@ const sorts: { key: SortKey, label: string }[] = [
 	{ key: 'memory', label: 'RAM' },
 ]
 
-const matches = $derived(searchItems(filterModels(speechModels, filters, cachedIds), query, model => [
+// Of the backend this device would use
+const weightsHere = (model: typeof speechModels[number]) =>
+	getWeights(model, device ? assessModel(model, device).backends[0] : undefined)
+const matches = $derived(searchItems(filterModels(speechModels, filters, cachedIds, model => weightsHere(model).memoryGB), query, model => [
 	model.name,
 	model.languages === 'english' ? _('English only') : _('Multilingual'),
 	_(model.description),
@@ -94,9 +97,7 @@ const matches = $derived(searchItems(filterModels(speechModels, filters, cachedI
 	...capabilityIds.filter(id => capabilities[id].has(model)).map(id => _(capabilities[id].label)),
 ].join(' ')))
 // Sorts by the download shown on the cards, which depends on the device
-const sorted = $derived(sortModels(matches, sortKey, model =>
-	getWeights(model, device ? assessModel(model, device).backends[0] : undefined).downloadMB,
-))
+const sorted = $derived(sortModels(matches, sortKey, model => weightsHere(model).downloadMB, model => weightsHere(model).memoryGB))
 const results = $derived(grouped ? groupModels(sorted, selectedId, cachedIds) : sorted)
 
 export function open()

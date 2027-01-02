@@ -16,8 +16,12 @@ export function getWeights(model: SpeechModel, backend?: Backend): Weights
 const smallestDownload = (model: SpeechModel) =>
 	Math.min(...Object.values(model.backends).map(({ downloadMB }) => downloadMB))
 
+/** What a model may need, whichever backend runs it */
+export const largestMemory = (model: SpeechModel) =>
+	Math.max(...Object.values(model.backends).map(({ memoryGB }) => memoryGB))
+
 const downloads = speechModels.map(smallestDownload)
-const memories = speechModels.map(model => model.memoryGB)
+const memories = speechModels.map(largestMemory)
 
 /** 1 for the smallest value of the catalog, 0 for the largest, on a logarithmic scale */
 function lightness(value: number, values: number[])
@@ -34,7 +38,7 @@ export function scoreModel(model: SpeechModel): number
 		SCORE_WEIGHTS.accuracy * (model.accuracy - 1) / 4
 		+ SCORE_WEIGHTS.speed * (model.speed - 1) / 4
 		+ SCORE_WEIGHTS.size * lightness(smallestDownload(model), downloads)
-		+ SCORE_WEIGHTS.memory * lightness(model.memoryGB, memories)
+		+ SCORE_WEIGHTS.memory * lightness(largestMemory(model), memories)
 	))
 }
 
@@ -45,6 +49,7 @@ export function sortModels<T extends SpeechModel>(
 	models: readonly T[],
 	key: SortKey,
 	getDownloadMB: (model: T) => number = smallestDownload,
+	getMemoryGB: (model: T) => number = largestMemory,
 ): T[]
 {
 	const rank: Record<SortKey, (model: T) => number> = {
@@ -52,7 +57,7 @@ export function sortModels<T extends SpeechModel>(
 		speed: model => -model.speed,
 		accuracy: model => -model.accuracy,
 		size: getDownloadMB,
-		memory: model => model.memoryGB,
+		memory: getMemoryGB,
 	}
 
 	return [ ...models ].sort((a, b) =>
@@ -75,7 +80,7 @@ export function groupModels<T extends SpeechModel>(
 
 // Models for English or a few languages are left out, the app is used in several
 export const defaultModelId = sortModels(
-	speechModels.filter((model: SpeechModel) => model.languages === 'multilingual' && !model.languageCodes && model.memoryGB <= DEFAULT_MEMORY_BUDGET_GB),
+	speechModels.filter((model: SpeechModel) => model.languages === 'multilingual' && !model.languageCodes && largestMemory(model) <= DEFAULT_MEMORY_BUDGET_GB),
 	'score',
 )[0]!.id
 
