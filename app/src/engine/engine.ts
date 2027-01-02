@@ -1,7 +1,10 @@
 import { atom } from 'nanostores'
 
 import type { Cue } from '~/audio/timestamps'
+import { SAMPLE_RATE } from '~/audio/decode'
 import { debugging } from '~/debug/log'
+import { benchmarking } from '~/debug/usage'
+import type { GpuUsage } from '~/debug/usage'
 import { weightFiles } from '~/models/cache'
 import type { Backend, SpeechModel } from '~/models/catalog'
 import type { EngineRequest, EngineResponse, TranscriptionOptions } from './protocol'
@@ -39,6 +42,18 @@ export class CancelledError extends Error
 	}
 }
 
+/** What the last model to load cost, kept after it is unloaded */
+export interface EngineUsage
+{
+	modelId: string
+	backend: Backend
+	loadSeconds: number | null
+	/** Of the last transcription that completed */
+	transcription: { audioSeconds: number, seconds: number, tokensPerSecond: number | null } | null
+	/** Only measured on WebGPU, when benchmarking */
+	gpu: GpuUsage | null
+}
+
 const idle: EngineState = { status: 'idle', modelId: null, backend: null, progress: 0 }
 
 const createWorker = (): EngineWorker =>
@@ -51,6 +66,16 @@ const createWorker = (): EngineWorker =>
 export function createEngine(spawn: () => EngineWorker = createWorker)
 {
 	const state = atom<EngineState>(idle)
+	const usage = atom<EngineUsage | null>(null)
+
+	function measured(changes: Partial<EngineUsage>)
+	{
+		const current = usage.get()
+		if (current)
+		{
+			usage.set({ ...current, ...changes })
+		}
+	}
 
 	let worker: EngineWorker | null = null
 	let loading: { modelId: string, promise: Promise<void> } | null = null
@@ -73,6 +98,10 @@ export function createEngine(spawn: () => EngineWorker = createWorker)
 				abort = reject
 				worker!.onmessage = ({ data }: MessageEvent<EngineResponse>) =>
 				{
+					if ('usage' in data && data.usage)
+					{
+						measured({ gpu: data.usage })
+					}
 					if (data.type === 'cancelled')
 					{
 						reject(new CancelledError())
@@ -116,10 +145,12 @@ export function createEngine(spawn: () => EngineWorker = createWorker)
 			const weights = model.backends[backend]!
 			worker = spawn()
 			state.set({ status: 'loading', modelId: model.id, backend, progress: 0 })
+			usage.set({ modelId: model.id, backend, loadSeconds: null, transcription: null, gpu: null })
+			const started = performance.now()
 			try
 			{
 				await request(
-					{ type: 'load', repo: model.repo, revision: model.revision, runtime: model.runtime, backend, dtype: weights.dtype, files: weightFiles(weights), debug: debugging() },
+					{ type: 'load', repo: model.repo, revision: model.revision, runtime: model.runtime, backend, dtype: weights.dtype, files: weightFiles(weights), debug: debugging(), benchmark: benchmarking() },
 					'ready',
 					response =>
 					{
@@ -137,6 +168,7 @@ export function createEngine(spawn: () => EngineWorker = createWorker)
 					},
 				)
 				state.set({ status: 'ready', modelId: model.id, backend, progress: 1 })
+				measured({ loadSeconds: (performance.now() - started) / 1000 })
 				return
 			}
 			catch (error)
@@ -198,10 +230,23 @@ export function createEngine(spawn: () => EngineWorker = createWorker)
 		}
 
 		state.set({ ...state.get(), status: 'transcribing' })
+		// The samples are handed over to the worker, count them first
+		const audioSeconds = audio.length / SAMPLE_RATE
+		const started = performance.now()
+		let tokensPerSecond: number | null = null
+		// Not to show the last run as if it was this one
+		measured({ transcription: null })
 		const response = request(
 			{ type: 'transcribe', audio, language, options },
 			'done',
-			update => update.type === 'partial' && onProgress(update),
+			update =>
+			{
+				if (update.type === 'partial')
+				{
+					tokensPerSecond = update.tokensPerSecond ?? tokensPerSecond
+					onProgress(update)
+				}
+			},
 			[ audio.buffer as ArrayBuffer ],
 		)
 		settled = response.then(ready, error =>
@@ -219,7 +264,9 @@ export function createEngine(spawn: () => EngineWorker = createWorker)
 
 		try
 		{
-			return (await response as { text: string }).text
+			const { text } = await response as { text: string }
+			measured({ transcription: { audioSeconds, seconds: (performance.now() - started) / 1000, tokensPerSecond } })
+			return text
 		}
 		finally
 		{
@@ -236,7 +283,7 @@ export function createEngine(spawn: () => EngineWorker = createWorker)
 		}
 	}
 
-	return { state, load, unload, transcribe, cancelTranscription, settled: () => settled }
+	return { state, usage, load, unload, transcribe, cancelTranscription, settled: () => settled }
 }
 
 export const engine = createEngine()
