@@ -8,6 +8,8 @@ import { splitAudio } from '~/audio/split'
 import { logDebug, logInfo, since } from '~/debug/log'
 import { formatCues, groupWords } from '~/audio/timestamps'
 import type { Cue, Word } from '~/audio/timestamps'
+import { trackGpuMemory } from '~/debug/usage'
+import type { GpuUsage } from '~/debug/usage'
 import type { EngineRequest, EngineResponse } from './protocol'
 import { setVerbose } from './runtime'
 import { loadTinyAsr } from './tinyasr/load'
@@ -35,9 +37,13 @@ class Stopping extends InterruptableStoppingCriteria
 
 const stopping = new Stopping()
 
+/** Set when benchmarking */
+let gpuUsage: (() => GpuUsage) | null = null
+
 function send(response: EngineResponse)
 {
-	self.postMessage(response)
+	const measured = response.type === 'ready' || response.type === 'partial' || response.type === 'done'
+	self.postMessage(measured && gpuUsage ? { ...response, usage: gpuUsage() } : response)
 }
 
 async function handle(request: EngineRequest)
@@ -45,6 +51,8 @@ async function handle(request: EngineRequest)
 	if (request.type === 'load')
 	{
 		setVerbose(request.debug)
+		// Before the model creates its buffers
+		gpuUsage = request.benchmark && request.backend === 'webgpu' ? trackGpuMemory() : null
 		const name = `${request.repo} on ${request.backend} (${Object.values(request.dtype).join(', ')})`
 		logInfo(`Loading ${name}`)
 		const started = performance.now()

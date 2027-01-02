@@ -6,7 +6,9 @@ import InfoTooltip from './InfoTooltip.svelte'
 import LoadingProgress from './LoadingProgress.svelte'
 import ModelCard from './ModelCard.svelte'
 import ModelPicker from './ModelPicker.svelte'
+import UsageInfo from './UsageInfo.svelte'
 import { formatSize } from '~/audio/format'
+import { benchmarking } from '~/debug/usage'
 import { diarizer } from '~/diarization/diarizer'
 import { downloader } from '~/engine/download'
 import type { DownloadState } from '~/engine/download'
@@ -56,6 +58,7 @@ let job = $state<string | null>(null)
 let download = $state.raw<DownloadState | null>(null)
 let errorMessage = $state<string | null>(null)
 let picker: ModelPicker
+let showUsage = $state(false)
 
 const model = $derived(getSpeechModel(modelId))
 const cached = $derived(cachedIds.includes(model.id))
@@ -70,6 +73,7 @@ const compatibility = $derived(deviceInfo ? assessModel(model, deviceInfo, cache
 
 onMount(() =>
 {
+	showUsage = benchmarking()
 	const unsubscribers = [
 		selectedModelId.subscribe(value => modelId = value),
 		selectedLanguage.subscribe(value => language = value),
@@ -328,6 +332,10 @@ async function openPicker()
 			{/if}
 		</div>
 	</div>
+
+	{#if showUsage}
+		<UsageInfo />
+	{/if}
 </section>
 
 <ModelPicker bind:this={picker} {locale} selectedId={model.id} device={deviceInfo} {cachedIds} onSelect={select} />

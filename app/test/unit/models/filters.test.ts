@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import { speechModels } from '~/models/catalog'
 import { countFilters, filterModels, noFilters, parseFilters } from '~/models/filters'
+import { largestMemory } from '~/models/ranking'
 
 describe('filterModels', () =>
 {
@@ -27,7 +28,7 @@ describe('filterModels', () =>
 		const light = filterModels(speechModels, { ...noFilters, memory: [ 'light' ] })
 		const heavy = filterModels(speechModels, { ...noFilters, memory: [ 'heavy' ] })
 		expect(light.length + heavy.length).toBe(speechModels.length)
-		expect(light.every(model => model.memoryGB <= 2)).toBe(true)
+		expect(light.every(model => largestMemory(model) <= 2)).toBe(true)
 	})
 
 	test('keeps the downloaded models, when there are any', () =>
@@ -47,7 +48,7 @@ describe('filterModels', () =>
 	test('combines filters', () =>
 	{
 		const filters = { ...noFilters, families: [ 'Whisper' ], language: 'fr', memory: [ 'heavy' as const ] }
-		expect(filterModels(speechModels, filters).map(model => model.id)).toEqual([ 'whisper-large-v3-turbo' ])
+		expect(filterModels(speechModels, filters).map(model => model.id)).toEqual([ 'whisper-small', 'whisper-large-v3-turbo' ])
 		expect(countFilters(filters)).toBe(3)
 	})
 })

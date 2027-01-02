@@ -37,6 +37,14 @@ describe('assessModel', () =>
 		expect(reasons).toContain('There may not be enough free space to download it.')
 	})
 
+	test('counts the memory of the backend it would use', () =>
+	{
+		const base = getSpeechModel('whisper-base')
+		const slight = { ...desktop, memoryGB: 2 }
+		expect(assessModel(base, slight).reasons).toContain('Your device may not have enough memory.')
+		expect(assessModel(base, { ...slight, webgpu: false }).reasons).not.toContain('Your device may not have enough memory.')
+	})
+
 	test('ignores storage for downloaded models', () =>
 	{
 		expect(assessModel(small, phone, true).reasons).not.toContain('There may not be enough free space to download it.')

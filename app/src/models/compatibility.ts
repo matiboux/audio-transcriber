@@ -77,32 +77,35 @@ export function assessModel(model: SpeechModel, device: DeviceInfo, cached = fal
 		reasons.push(reason)
 	}
 
+	// Of the backend tried first
+	const { memoryGB, downloadMB } = model.backends[backends[0]!]!
+
 	// Browsers cap the reported memory, so only low values are conclusive
-	if (device.memoryGB !== null && device.memoryGB < 8 && model.memoryGB > device.memoryGB / 2)
+	if (device.memoryGB !== null && device.memoryGB < 8 && memoryGB > device.memoryGB / 2)
 	{
 		warn('Your device may not have enough memory.')
 	}
-	if (model.memoryGB >= 8)
+	if (memoryGB >= 5)
 	{
 		warn('Very large model, needs a powerful computer.')
 	}
-	if (device.mobile && model.memoryGB >= 2)
+	if (device.mobile && memoryGB >= 1.5)
 	{
 		warn('Probably too large for a phone or tablet.')
 	}
 	if (
 		!cached
 		&& device.freeStorageMB !== null
-		&& device.freeStorageMB < model.backends[backends[0]!]!.downloadMB * 1.2
+		&& device.freeStorageMB < downloadMB * 1.2
 	)
 	{
 		warn('There may not be enough free space to download it.')
 	}
-	if (backends[0] === 'wasm' && (model.memoryGB >= 2 || (device.cores ?? 4) < 4))
+	if (backends[0] === 'wasm' && (memoryGB >= 1.5 || (device.cores ?? 4) < 4))
 	{
 		warn('Will run on the processor, expect it to be slow.')
 	}
-	if (device.memoryGB === null && model.memoryGB >= 2)
+	if (device.memoryGB === null && memoryGB >= 1.5)
 	{
 		notes.push('Device RAM unknown: compatibility is estimated.')
 	}

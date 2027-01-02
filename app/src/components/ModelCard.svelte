@@ -119,7 +119,7 @@ const statuses = {
 			{/if}
 			<li class="rounded-full bg-gray-100 px-2 py-1">
 				<span class="icon icon-[mdi--memory] icon-align"></span>
-				{_('~{0} GB RAM', model.memoryGB)}
+				{_('~{0} GB RAM', weights.memoryGB.toLocaleString(locale ?? 'en'))}
 			</li>
 		</ul>
 		{#if features.length > 0}
