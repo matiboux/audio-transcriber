@@ -11,7 +11,14 @@ export interface Weights
 	files?: readonly string[]
 	/** Approximate download */
 	downloadMB: number
-	/** Approximate memory needed to run the model */
+	/**
+	 * Approximate memory needed to run the model. Measured in January 2027:
+	 * - CPU: peak of the whole headless Chromium on Linux over a blank page,
+	 *   on 28 s of speech.
+	 * - WebGPU: the `?benchmark` panel in Chrome on Windows, peak GPU buffers
+	 *   plus the highest page memory seen, which may not occur at the same time.
+	 * Rounded to the nearest half GB. Values without a note were not measured.
+	 */
 	memoryGB: number
 }
 
@@ -79,7 +86,8 @@ const tinyAsr = (pack: string, downloadMB: number) => ({
 			// In this order for the worker
 			files: [ `models/${pack}.tzf.gz`, 'models/silero_vad.onnx.gz', 'models/tinypar.tpar.gz' ],
 			downloadMB,
-			memoryGB: 1,
+			// 0.2 GB, for each pack
+			memoryGB: 0.5,
 		},
 	},
 	speed: 5,
@@ -125,8 +133,10 @@ export const speechModels = [
 		languages: 'multilingual',
 		segmentTimestamps: true,
 		backends: {
+			// 60 s: 0.5 + 0.6 GB
 			webgpu: { dtype: hybrid, downloadMB: 120, memoryGB: 1 },
-			wasm: { dtype: compact, downloadMB: 41, memoryGB: 1 },
+			// 0.5-0.6 GB
+			wasm: { dtype: compact, downloadMB: 41, memoryGB: 0.5 },
 		},
 		speed: 5,
 		accuracy: 1,
@@ -142,7 +152,9 @@ export const speechModels = [
 		languages: 'multilingual',
 		segmentTimestamps: true,
 		backends: {
-			webgpu: { dtype: hybrid, downloadMB: 206, memoryGB: 1 },
+			// 60 s: 0.8 + 0.9 GB
+			webgpu: { dtype: hybrid, downloadMB: 206, memoryGB: 1.5 },
+			// 0.7-0.8 GB
 			wasm: { dtype: compact, downloadMB: 77, memoryGB: 1 },
 		},
 		speed: 4,
@@ -159,8 +171,10 @@ export const speechModels = [
 		languages: 'multilingual',
 		segmentTimestamps: true,
 		backends: {
-			webgpu: { dtype: hybrid, downloadMB: 586, memoryGB: 2 },
-			wasm: { dtype: compact, downloadMB: 249, memoryGB: 2 },
+			// 60 s: 1.4 + 1.2 GB
+			webgpu: { dtype: hybrid, downloadMB: 586, memoryGB: 2.5 },
+			// 1.4 GB
+			wasm: { dtype: compact, downloadMB: 249, memoryGB: 1.5 },
 		},
 		speed: 3,
 		accuracy: 3,
@@ -176,7 +190,8 @@ export const speechModels = [
 		languages: 'multilingual',
 		segmentTimestamps: true,
 		backends: {
-			webgpu: { dtype: quantized, downloadMB: 759, memoryGB: 6 },
+			// 60 s: 1.9 + 5.0 GB
+			webgpu: { dtype: quantized, downloadMB: 759, memoryGB: 7 },
 		},
 		speed: 2,
 		accuracy: 5,
@@ -191,6 +206,7 @@ export const speechModels = [
 		repo: 'onnx-community/moonshine-base-ONNX',
 		languages: 'english',
 		backends: {
+			// 0.6-0.8 GB. Page memory alone, on Windows: 0.3 GB
 			wasm: { dtype: compact, downloadMB: 63, memoryGB: 1 },
 		},
 		speed: 5,
@@ -206,8 +222,10 @@ export const speechModels = [
 		repo: 'onnx-community/distil-small.en',
 		languages: 'english',
 		backends: {
-			webgpu: { dtype: hybrid, downloadMB: 538, memoryGB: 2 },
-			wasm: { dtype: compact, downloadMB: 172, memoryGB: 2 },
+			// 60 s: 1.3 + 1.2 GB
+			webgpu: { dtype: hybrid, downloadMB: 538, memoryGB: 2.5 },
+			// 1.0-1.1 GB
+			wasm: { dtype: compact, downloadMB: 172, memoryGB: 1 },
 		},
 		speed: 4,
 		accuracy: 3,
@@ -222,7 +240,8 @@ export const speechModels = [
 		repo: 'onnx-community/distil-large-v3.5-ONNX',
 		languages: 'english',
 		backends: {
-			webgpu: { dtype: quantized, downloadMB: 726, memoryGB: 6 },
+			// 60 s: 1.7 + 2.2 GB
+			webgpu: { dtype: quantized, downloadMB: 726, memoryGB: 4 },
 		},
 		speed: 3,
 		accuracy: 4,
@@ -237,7 +256,8 @@ export const speechModels = [
 		repo: 'onnx-community/moonshine-tiny-ONNX',
 		languages: 'english',
 		backends: {
-			wasm: { dtype: compact, downloadMB: 28, memoryGB: 1 },
+			// 0.6 GB. Page memory alone, on Windows: 0.2 GB
+			wasm: { dtype: compact, downloadMB: 28, memoryGB: 0.5 },
 		},
 		speed: 5,
 		accuracy: 2,
@@ -252,8 +272,10 @@ export const speechModels = [
 		repo: 'onnx-community/parakeet-ctc-0.6b-ONNX',
 		languages: 'english',
 		backends: {
-			webgpu: { dtype: single('q4'), dataFiles: [ 'model_q4.onnx_data' ], downloadMB: 643, memoryGB: 3 },
-			wasm: { dtype: single('q8'), dataFiles: [ 'model_quantized.onnx_data' ], downloadMB: 612, memoryGB: 3 },
+			// 60 s: 0.9 + 0.6 GB
+			webgpu: { dtype: single('q4'), dataFiles: [ 'model_q4.onnx_data' ], downloadMB: 643, memoryGB: 1.5 },
+			// 1.6-1.8 GB
+			wasm: { dtype: single('q8'), dataFiles: [ 'model_quantized.onnx_data' ], downloadMB: 612, memoryGB: 2 },
 		},
 		speed: 4,
 		accuracy: 4,
@@ -271,8 +293,10 @@ export const speechModels = [
 		detectsLanguage: true,
 		transcriptOptions: true,
 		backends: {
-			webgpu: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 544, memoryGB: 3 },
-			wasm: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 544, memoryGB: 3 },
+			// 60-300 s: 0.9 + 0.6 GB
+			webgpu: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 544, memoryGB: 1.5 },
+			// 1.5-1.8 GB
+			wasm: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 544, memoryGB: 1.5 },
 		},
 		speed: 3,
 		accuracy: 4,
@@ -290,7 +314,8 @@ export const speechModels = [
 		detectsLanguage: true,
 		transcriptOptions: true,
 		backends: {
-			webgpu: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'encoder_model_q4.onnx_data_1', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 2286, memoryGB: 8 },
+			// 60-300 s: 2.5 + 2.2 GB
+			webgpu: { dtype: quantized, dataFiles: [ 'encoder_model_q4.onnx_data', 'encoder_model_q4.onnx_data_1', 'decoder_model_merged_q4.onnx_data' ], downloadMB: 2286, memoryGB: 5 },
 		},
 		speed: 1,
 		accuracy: 5,

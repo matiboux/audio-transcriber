@@ -48,7 +48,7 @@ describe('filterModels', () =>
 	test('combines filters', () =>
 	{
 		const filters = { ...noFilters, families: [ 'Whisper' ], language: 'fr', memory: [ 'heavy' as const ] }
-		expect(filterModels(speechModels, filters).map(model => model.id)).toEqual([ 'whisper-large-v3-turbo' ])
+		expect(filterModels(speechModels, filters).map(model => model.id)).toEqual([ 'whisper-small', 'whisper-large-v3-turbo' ])
 		expect(countFilters(filters)).toBe(3)
 	})
 })

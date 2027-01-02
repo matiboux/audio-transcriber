@@ -20,7 +20,7 @@ describe('scoreModel', () =>
 	test('rewards a lighter model with equal ratings', () =>
 	{
 		const model: SpeechModel = getSpeechModel('whisper-small')
-		const backends = { wasm: { ...model.backends.wasm!, memoryGB: 1 } }
+		const backends = { wasm: { ...model.backends.wasm!, memoryGB: 0.5 } }
 		expect(scoreModel({ ...model, backends })).toBeGreaterThan(scoreModel(model))
 	})
 })
@@ -31,7 +31,7 @@ describe('sortModels', () =>
 	{
 		expect(sortModels(speechModels, 'size')[0]!.id).toBe('moonshine-tiny')
 		expect(sortModels(speechModels, 'accuracy')[0]!.accuracy).toBe(5)
-		expect(sortModels(speechModels, 'memory').at(-1)!.id).toBe('cohere-transcribe-2')
+		expect(sortModels(speechModels, 'memory').at(-1)!.id).toBe('whisper-large-v3-turbo')
 	})
 
 	test('does not reorder the catalog itself', () =>
